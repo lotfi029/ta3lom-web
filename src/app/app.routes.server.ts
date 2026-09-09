@@ -1,39 +1,33 @@
 import { RenderMode, ServerRoute } from '@angular/ssr';
+import { PROGRAM_SLUGS, NEWS_SLUGS, ARTICLE_SLUGS } from './prerender-manifest';
 
-const API_URL = process.env['API_URL'] ?? 'http://localhost:3000';
-
-async function fetchSlugs(path: string): Promise<string[]> {
-  const res = await fetch(`${API_URL}${path}`);
-  if (!res.ok) {
-    throw new Error(`getPrerenderParams: ${path} -> HTTP ${res.status}`);
-  }
-  const body = (await res.json()) as { items: { slug: string }[] };
-  return body.items.map((item) => item.slug);
-}
-
+/**
+ * Part 0 (Session 2): these three routes used to independently `fetch()` the API for the same
+ * slugs `scripts/routes.mjs` already fetches to build sitemap.xml — two sources of truth that
+ * could drift (docs/architecture/02-routing-and-rendering.md:199). They now import the generated
+ * manifest instead; `routes.mjs` (run as the `prebuild` npm script) is the one place slugs are
+ * fetched from the API. See prerender-manifest.ts's own header comment.
+ */
 export const serverRoutes: ServerRoute[] = [
   {
     path: 'programs/:slug',
     renderMode: RenderMode.Prerender,
     async getPrerenderParams() {
-      const slugs = await fetchSlugs('/programs?size=100');
-      return slugs.map((slug) => ({ slug }));
+      return PROGRAM_SLUGS.map((slug) => ({ slug }));
     },
   },
   {
     path: 'media/news/:slug',
     renderMode: RenderMode.Prerender,
     async getPrerenderParams() {
-      const slugs = await fetchSlugs('/posts?kind=news&size=100');
-      return slugs.map((slug) => ({ slug }));
+      return NEWS_SLUGS.map((slug) => ({ slug }));
     },
   },
   {
     path: 'media/articles/:slug',
     renderMode: RenderMode.Prerender,
     async getPrerenderParams() {
-      const slugs = await fetchSlugs('/posts?kind=articles&size=100');
-      return slugs.map((slug) => ({ slug }));
+      return ARTICLE_SLUGS.map((slug) => ({ slug }));
     },
   },
   {

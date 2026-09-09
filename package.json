@@ -6,9 +6,14 @@
     "start": "ng serve",
     "prebuild": "node scripts/routes.mjs",
     "build": "ng build && node scripts/check-bundle-budget.mjs",
+    "build:ci": "node scripts/routes.mjs && ng build --configuration production,ci && node scripts/check-bundle-budget.mjs",
     "watch": "ng build --watch --configuration development",
-    "typecheck": "tsc -p tsconfig.app.json --noEmit",
+    "typecheck": "tsc -p tsconfig.app.json --noEmit && tsc -p tsconfig.spec.json --noEmit",
     "lint": "eslint . && stylelint \"src/**/*.css\"",
+    "test": "ng test",
+    "e2e": "playwright test",
+    "a11y": "node scripts/a11y.mjs",
+    "stub-api": "node scripts/stub-api.mjs",
     "types:pull": "node scripts/types-pull.mjs"
   },
   "private": true,
@@ -31,15 +36,20 @@
     "@angular/build": "^22.1.7",
     "@angular/cli": "^22.1.7",
     "@angular/compiler-cli": "^22.1.0",
+    "@axe-core/playwright": "^4.13.0",
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.63.0",
     "@types/node": "^20.17.19",
     "angular-eslint": "22.5.0",
+    "axe-core": "^4.13.0",
     "eslint": "^10.9.1",
     "eslint-plugin-boundaries": "^7.2.0",
+    "jsdom": "^30.0.1",
     "prettier": "^3.8.1",
     "stylelint": "^17.15.0",
     "stylelint-config-standard": "^40.0.0",
     "typescript": "~6.0.2",
-    "typescript-eslint": "8.69.0"
+    "typescript-eslint": "8.69.0",
+    "vitest": "^4.1.11"
   }
 }

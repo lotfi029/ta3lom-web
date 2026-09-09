@@ -17,11 +17,39 @@ jobs:
 
       - run: npm ci
 
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium
+
       - name: Typecheck
         run: npm run typecheck
 
       - name: Lint
         run: npm run lint
 
+      - name: Unit tests
+        run: npm test
+
+      # scripts/stub-api.mjs stands in for ta3lom-api, which needs MySQL and is not available
+      # here. It backs three separate things below: routes.mjs's prebuild fetch, the app's own
+      # httpResource() calls during prerendering (via the "ci" build configuration — see
+      # angular.json and environment.ci.ts), and the e2e/a11y runs against the built output.
+      - name: Start stub API
+        run: npm run stub-api &
+
+      - name: Wait for stub API
+        run: |
+          for i in $(seq 1 30); do
+            curl -sf http://localhost:3000/health && exit 0
+            sleep 1
+          done
+          echo "stub-api did not become healthy in time" >&2
+          exit 1
+
       - name: Build
-        run: npm run build
+        run: npm run build:ci
+
+      - name: Accessibility (axe-core, every route, both locales)
+        run: npm run a11y
+
+      - name: E2E (Playwright)
+        run: npm run e2e

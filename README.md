@@ -1,59 +1,70 @@
-# Ta3lom
+# ta3lom-web
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.1.7.
+Front end for **ta3lom.sa**, the website of جمعية التعلم الإلكتروني (E-Learning Association), a
+licensed non-profit in Riyadh. Bilingual Arabic/English, Arabic-first and right-to-left. Public
+pages are prerendered to static HTML and deployed to Hostinger with no Node process; content comes
+from the `ta3lom-api` REST API. See `CLAUDE.md` for the full architecture, conventions and
+non-negotiables — this file only covers running the project locally.
 
-## Development server
+## Stack
 
-To start a local development server, run:
+Angular 22 (standalone, zoneless, signals), Signal Forms, `httpResource()`, `@angular/ssr` in
+static prerender mode (two locale builds, `/ar` and `/en`), Vitest, Playwright, axe-core.
 
-```bash
-ng serve
-```
+## Running locally
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
-
-## Code scaffolding
-
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
-
-```bash
-ng generate component component-name
-```
-
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+There is no runnable `ta3lom-api` in most local setups (it needs MySQL). `scripts/stub-api.mjs`
+is a dependency-free, in-memory stand-in implementing the real API contract closely enough to
+develop and test against:
 
 ```bash
-ng generate --help
+npm install
+npm run stub-api          # in one terminal — listens on :3000
+npm start                 # in another — ng serve, localhost:4200, Arabic
 ```
 
-## Building
+`ng serve --configuration en --port 4201` serves the English build. The `ar`/`en` dev
+configurations already point at `http://localhost:3000`.
 
-To build the project run:
+## Commands
 
 ```bash
-ng build
+npm start                # ng serve, localhost:4200
+npm run build             # prebuild routes.mjs, then prerender both locales (real API_URL)
+npm run build:ci          # same, against the stub API — what CI runs
+npm run typecheck         # tsc, app + spec configs
+npm run lint               # eslint, includes the RTL/logical-CSS rules, plus stylelint
+npm test                  # vitest, unit + component specs
+npm run e2e                # playwright, against the built output
+npm run a11y               # axe-core over every prerendered route, both locales
+npm run stub-api            # the local stand-in API described above
+npm run types:pull          # copy api.types.ts from the API repo
 ```
 
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
+## Verifying a build end to end
 
 ```bash
-ng test
+npm run stub-api &
+npm run build:ci
+npm run a11y
+npm run e2e
 ```
 
-## Running end-to-end tests
+`npm run build` (without `:ci`) compiles against the real `environment.production.ts`
+(`https://api.ta3lom.sa`) — use it to build for actual deployment, not for local verification
+against the stub. See `environment.ci.ts` and the `"ci"` configuration in `angular.json` for how
+the two are kept separate.
 
-For end-to-end (e2e) testing, run:
+Two things that cost real time if forgotten:
 
-```bash
-ng e2e
-```
+- Serve the built site from `dist/ta3lom/browser`, **not** the `ar` subfolder — prerendered pages
+  reference `/ar/main.js` absolutely, so serving a locale folder as the root 404s every script.
+- `API_URL` as a shell environment variable only reaches Node-side scripts (`routes.mjs`). The
+  app's own fetching is compiled from `environment.ts` / `environment.production.ts` /
+  `environment.ci.ts` via `angular.json`'s `fileReplacements`.
 
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
+## Where things live
 
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+Read `CLAUDE.md` first, then `docs/architecture/` in this repo for module-level detail and
+`../../docs/` (this repo's siblings — architecture ADRs and the functional requirements) for the
+specification. Do not infer requirements from the code; they are written down.
