@@ -1,3 +1,17 @@
+/**
+ * The host sits in the hero's column flex container, so it defaults to `min-width: auto` and
+ * refuses to shrink below its own min-content — which the cards' `white-space: nowrap` labels
+ * push to ~880px. That overflowed the document at 320px and, because the hero is on the
+ * landing route, took the whole page's horizontal scroll with it. `min-width: 0` lets the flex
+ * item shrink; the cards already carry their own `min-width: 0` and `overflow: hidden`.
+ */
+:host {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
 .acc {
   display: flex;
   gap: var(--space-3);

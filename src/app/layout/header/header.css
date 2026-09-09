@@ -56,6 +56,29 @@
   font-weight: 400;
 }
 
+/**
+ * At 320px the brand (`flex: none`, so it never shrinks) plus .acts plus the gap overflowed
+ * the content box and pushed the whole document wider — every route scrolled horizontally,
+ * not just this header, in both locales (English is the tighter one: its .acts is 193px).
+ * Below 380px the wordmark gives way to the logo mark alone; the link keeps its accessible
+ * name from the svg's aria-label, and every control — language switch, donate, menu —
+ * survives, which hiding the donate CTA instead would not have done.
+ */
+@media (width < 380px) {
+  .wrap {
+    padding-inline: var(--space-4);
+    gap: var(--space-3);
+  }
+
+  .nm {
+    display: none;
+  }
+
+  .acts {
+    gap: var(--space-1);
+  }
+}
+
 .acts {
   display: flex;
   align-items: center;

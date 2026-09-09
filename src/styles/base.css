@@ -191,6 +191,26 @@ section.dark .sec-lede {
   color: rgb(255 255 255 / 65%);
 }
 
+/**
+ * The ghost button is transparent, so it inherits whatever surface is behind it — and its
+ * --ink label lands at 1.36:1 on the hero's --indigo, effectively invisible. Only shows up
+ * when the button is actually composed onto a dark section, which is why the per-file reviews
+ * missed it. White here is 11.7:1.
+ * Global, next to the other dark-surface overrides, because the equivalent rule inside
+ * button.css could never match: Angular's emulated encapsulation scopes every compound
+ * selector in a rule, the ancestor included, and .hero/section.dark are outside that component.
+ */
+.hero .btn.v-ghost,
+section.dark .btn.v-ghost {
+  color: #fff;
+  border-color: rgb(255 255 255 / 45%);
+}
+
+.hero .btn.v-ghost:hover:not(:disabled),
+section.dark .btn.v-ghost:hover:not(:disabled) {
+  border-color: #fff;
+}
+
 .sec-head {
   display: flex;
   flex-wrap: wrap;
@@ -206,6 +226,12 @@ section.dark .sec-lede {
   text-align: center;
 }
 
+/**
+ * Columns are minmax(0, 1fr), not 1fr: a bare `1fr` is really `minmax(auto, 1fr)`, so each
+ * column refuses to shrink below its content's min-content width. At 320px the two-up .g4
+ * (statistics, video and service cards) blew past the viewport and gave the landing route a
+ * horizontal scrollbar — most visibly in English, whose card headings are longer.
+ */
 .grid {
   display: grid;
   gap: var(--space-5);
@@ -213,27 +239,27 @@ section.dark .sec-lede {
 
 .g2,
 .g3 {
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .g4 {
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 @media (width >= 700px) {
   .g2,
   .g3 {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 @media (width >= 1000px) {
   .g3 {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .g4 {
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 
