@@ -455,6 +455,107 @@ html[dir='rtl'] .marquee .track {
 }
 
 /**
+ * Forms (Part 9). Global because the three submission forms — volunteer, media membership
+ * and contact — repeat the same field/label/error shape, and every field carries a real
+ * <label> (BR-10's rationale: the old site's forms had eight fields with no labels at all).
+ */
+.form {
+  max-width: 640px;
+}
+
+/* Required fields carry a visible marker, not just the `required` attribute the Signal Forms
+   schema already sets — BR-10's whole rationale is that the old forms told users nothing. */
+.form-legend {
+  color: var(--muted);
+  font-size: 0.85rem;
+  margin-block-end: var(--space-6);
+}
+
+.req {
+  color: var(--danger);
+}
+
+.field {
+  margin-block-end: var(--space-6);
+}
+
+.field label {
+  display: block;
+  font-weight: 500;
+  font-size: 0.92rem;
+  margin-block-end: var(--space-2);
+}
+
+.field input,
+.field select,
+.field textarea {
+  width: 100%;
+  font: inherit;
+  font-size: 0.95rem;
+  min-height: 44px;
+  padding-block: 10px;
+  padding-inline: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: #fff;
+  color: var(--ink);
+}
+
+.field textarea {
+  min-height: 140px;
+  resize: vertical;
+}
+
+.field input[aria-invalid='true'],
+.field select[aria-invalid='true'],
+.field textarea[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+.field-hint {
+  font-size: 0.82rem;
+  color: var(--muted);
+  margin-block-start: 4px;
+}
+
+/* Always rendered (empty when valid) so it can act as a live region that announces errors
+   as they appear, rather than being added to the DOM only once there is something to say. */
+.field-errors {
+  list-style: none;
+  margin: 0;
+  margin-block-start: 6px;
+  padding: 0;
+  color: var(--danger);
+  font-size: 0.85rem;
+}
+
+.field-errors:empty {
+  margin-block-start: 0;
+}
+
+.form-banner {
+  margin-block-end: var(--space-6);
+  padding-block: var(--space-4);
+  padding-inline: var(--space-5);
+  border-radius: var(--r);
+  border: 1px solid var(--danger);
+  color: var(--danger);
+  max-width: none;
+}
+
+.form-success {
+  padding: var(--space-8);
+  border-radius: var(--rc);
+  background: var(--tint);
+  max-width: 640px;
+}
+
+.form-success h2 {
+  font-size: 1.3rem;
+  margin-block-end: var(--space-3);
+}
+
+/**
  * Markdown body content (non-negotiable #14). The API sanitises on write and never emits an
  * h1 (FR-18) — the page owns its single h1, this class only styles h2 and below. Logical
  * properties throughout so list markers and the blockquote rule sit on the correct side in

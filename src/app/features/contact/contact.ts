@@ -1,0 +1,161 @@
+import { Component, ElementRef, computed, effect, inject, signal, viewChild } from '@angular/core';
+import {
+  FormField,
+  FormRoot,
+  email as emailValidator,
+  form,
+  maxLength,
+  pattern,
+  required,
+  submit,
+} from '@angular/forms/signals';
+import { I18nService } from '../../core/i18n';
+import { SeoService } from '../../core/seo.service';
+import { mapSubmissionError } from '../../core/signal-forms.util';
+import { ContactChannel, ContactChannelsData } from '../../core/contact-channels.data';
+import { ContactData, MessageType } from './contact.data';
+import { Button } from '../../shared/ui/button/button';
+
+interface ContactModel {
+  name: string;
+  email: string;
+  phone: string;
+  messageType: MessageType;
+  message: string;
+}
+
+const PHONE_PATTERN = /^0\d{2}\s?\d{3}\s?\d{4}$/;
+
+/** FR-25 / US-12. Abuse controls (FR-29) are the honeypot + elapsedMs, both checked server-side. */
+@Component({
+  selector: 'ta-contact',
+  imports: [FormRoot, FormField, Button],
+  templateUrl: './contact.html',
+  styleUrl: './contact.css',
+})
+export class Contact {
+  protected readonly i18n = inject(I18nService);
+  private readonly seo = inject(SeoService);
+  private readonly data = inject(ContactData);
+  private readonly contactChannels = inject(ContactChannelsData);
+
+  protected readonly title = this.i18n.pick('تواصل معنا', 'Contact us');
+  protected readonly lede = this.i18n.pick(
+    'استفسار أو شكوى أو اقتراح — نقرأ كل رسالة ونرد عليها.',
+    'An enquiry, a complaint or a suggestion — we read every message and reply.',
+  );
+
+  protected readonly nameLabel = this.i18n.pick('الاسم', 'Name');
+  protected readonly emailLabel = this.i18n.pick('البريد الإلكتروني', 'Email');
+  protected readonly phoneLabel = this.i18n.pick('رقم الجوال (اختياري)', 'Phone number (optional)');
+  protected readonly typeLabel = this.i18n.pick('نوع الرسالة', 'Message type');
+  protected readonly messageLabel = this.i18n.pick('الرسالة', 'Message');
+  /** The pattern itself stays a literal in the template, isolated with dir="ltr". */
+  protected readonly phoneHint = this.i18n.pick('مثال:', 'For example:');
+  protected readonly requiredLegend = this.i18n.pick('* حقل مطلوب', '* Required field');
+  protected readonly submitLabel = this.i18n.pick('إرسال', 'Send');
+  protected readonly sendingLabel = this.i18n.pick('جارٍ الإرسال…', 'Sending…');
+  protected readonly successTitle = this.i18n.pick('وصلتنا رسالتك', 'We received your message');
+  protected readonly successBody = this.i18n.pick(
+    'سنتواصل معك خلال يوم عمل واحد.',
+    "We'll be in touch within one business day.",
+  );
+  protected readonly rateLimitMessage = this.i18n.pick(
+    'تجاوزت عدد المحاولات المسموح بها. حاول مرة أخرى بعد قليل.',
+    "You've made too many attempts. Please try again a little later.",
+  );
+  protected readonly genericErrorMessage = this.i18n.pick(
+    'تعذر إرسال الرسالة. حاول مرة أخرى.',
+    'Could not send the message. Please try again.',
+  );
+  protected readonly channelsHeading = this.i18n.pick('بيانات التواصل', 'Contact details');
+  protected readonly channelsUnavailable = this.i18n.pick(
+    'معلومات التواصل غير متاحة حاليًا.',
+    'Contact information is currently unavailable.',
+  );
+
+  protected readonly messageTypes: { value: MessageType; label: string }[] = [
+    { value: 'enquiry', label: this.i18n.pick('استفسار', 'Enquiry') },
+    { value: 'complaint', label: this.i18n.pick('شكوى', 'Complaint') },
+    { value: 'suggestion', label: this.i18n.pick('اقتراح', 'Suggestion') },
+  ];
+
+  private readonly startedAt = Date.now();
+  private readonly honeypotRef = viewChild.required<ElementRef<HTMLInputElement>>('honeypot');
+  private readonly successHeading = viewChild<ElementRef<HTMLHeadingElement>>('successHeading');
+
+  protected readonly submitted = signal(false);
+  protected readonly submitting = signal(false);
+
+  protected readonly directChannels = computed(() =>
+    (this.contactChannels.list.value()?.items ?? []).filter(
+      (channel: ContactChannel) => channel.type === 'email' || channel.type === 'phone' || channel.type === 'whatsapp',
+    ),
+  );
+
+  protected readonly model = signal<ContactModel>({
+    name: '',
+    email: '',
+    phone: '',
+    messageType: 'enquiry',
+    message: '',
+  });
+
+  protected readonly contactForm = form(this.model, (f) => {
+    required(f.name, { message: this.i18n.pick('الاسم مطلوب.', 'Name is required.') });
+    required(f.email, { message: this.i18n.pick('البريد الإلكتروني مطلوب.', 'Email is required.') });
+    emailValidator(f.email, {
+      message: this.i18n.pick('أدخل بريدًا إلكترونيًا صحيحًا.', 'Enter a valid email address.'),
+    });
+    pattern(f.phone, PHONE_PATTERN, {
+      when: ({ value }) => value().length > 0,
+      message: this.i18n.pick('أدخل رقم جوال سعودي صحيح.', 'Enter a valid Saudi phone number.'),
+    });
+    required(f.message, { message: this.i18n.pick('اكتب رسالتك.', 'Write your message.') });
+    maxLength(f.message, 4000, {
+      message: this.i18n.pick('الحد الأقصى 4000 حرف.', 'The maximum is 4000 characters.'),
+    });
+  });
+
+  constructor() {
+    this.seo.set({
+      title: `${this.title} — ${this.i18n.pick('تعلم', 'ta3lom')}`,
+      description: this.lede,
+      canonical: `https://ta3lom.sa/${this.i18n.locale}/contact`,
+    });
+
+    // Move focus into the confirmation — see volunteer.ts (WCAG 2.4.3).
+    effect(() => {
+      this.successHeading()?.nativeElement.focus();
+    });
+  }
+
+  protected channelLabel(channel: ContactChannel): string {
+    return this.i18n.pick(channel.labelAr, channel.labelEn);
+  }
+
+  protected async onSubmit(): Promise<void> {
+    this.submitting.set(true);
+    const ok = await submit(this.contactForm, {
+      action: async (f) => {
+        const value = f().value();
+        try {
+          await this.data.submitContact({
+            name: value.name,
+            email: value.email,
+            phone: value.phone || undefined,
+            messageType: value.messageType,
+            message: value.message,
+            website: this.honeypotRef().nativeElement.value,
+            elapsedMs: Date.now() - this.startedAt,
+          });
+          return undefined;
+        } catch (error) {
+          return mapSubmissionError(f, error, this.rateLimitMessage, this.genericErrorMessage);
+        }
+      },
+    });
+    this.submitting.set(false);
+    if (ok) this.submitted.set(true);
+  }
+}

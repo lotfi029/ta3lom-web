@@ -1,0 +1,7 @@
+h1 {
+  margin-block-end: var(--space-3);
+}
+
+.sec-lede {
+  margin-block-end: var(--space-8);
+}

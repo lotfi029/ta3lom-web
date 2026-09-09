@@ -1,0 +1,148 @@
+<div class="wrap page">
+  <h1>{{ title }}</h1>
+  <p class="sec-lede">{{ lede }}</p>
+
+  @if (submitted()) {
+    <div class="form-success" role="status">
+      <h2 #successHeading tabindex="-1">{{ successTitle }}</h2>
+      <p>{{ successBody }}</p>
+    </div>
+  } @else {
+    <form class="form" [formRoot]="volunteerForm" (submit)="onSubmit()">
+      @if (volunteerForm().errors().length > 0) {
+        <p class="form-banner" role="alert">{{ volunteerForm().errors()[0].message }}</p>
+      }
+
+      <p class="form-legend">{{ requiredLegend }}</p>
+
+      <div class="field">
+        <label for="v-name">{{ nameLabel }} <span class="req" aria-hidden="true">*</span></label>
+        <input
+          id="v-name"
+          type="text"
+          autocomplete="name"
+          [formField]="volunteerForm.name"
+          [attr.aria-invalid]="volunteerForm.name().touched() && !volunteerForm.name().valid()"
+          [attr.aria-describedby]="volunteerForm.name().touched() && !volunteerForm.name().valid() ? 'v-name-error' : null"
+        />
+        <ul class="field-errors" id="v-name-error" aria-live="polite">
+          @if (volunteerForm.name().touched() && !volunteerForm.name().valid()) {
+            @for (err of volunteerForm.name().errors(); track $index) {
+              <li>{{ err.message }}</li>
+            }
+          }
+        </ul>
+      </div>
+
+      <div class="field">
+        <label for="v-phone">{{ phoneLabel }} <span class="req" aria-hidden="true">*</span></label>
+        <input
+          id="v-phone"
+          type="tel"
+          dir="ltr"
+          inputmode="tel"
+          autocomplete="tel"
+          placeholder="05X XXX XXXX"
+          [formField]="volunteerForm.phone"
+          [attr.aria-invalid]="volunteerForm.phone().touched() && !volunteerForm.phone().valid()"
+          [attr.aria-describedby]="
+            volunteerForm.phone().touched() && !volunteerForm.phone().valid()
+              ? 'v-phone-hint v-phone-error'
+              : 'v-phone-hint'
+          "
+        />
+        <p class="field-hint" id="v-phone-hint">{{ phoneHint }} <span dir="ltr">05X XXX XXXX</span></p>
+        <ul class="field-errors" id="v-phone-error" aria-live="polite">
+          @if (volunteerForm.phone().touched() && !volunteerForm.phone().valid()) {
+            @for (err of volunteerForm.phone().errors(); track $index) {
+              <li>{{ err.message }}</li>
+            }
+          }
+        </ul>
+      </div>
+
+      <div class="field">
+        <label for="v-email">{{ emailLabel }}</label>
+        <input
+          id="v-email"
+          type="email"
+          dir="ltr"
+          autocomplete="email"
+          [formField]="volunteerForm.email"
+          [attr.aria-invalid]="volunteerForm.email().touched() && !volunteerForm.email().valid()"
+          [attr.aria-describedby]="volunteerForm.email().touched() && !volunteerForm.email().valid() ? 'v-email-error' : null"
+        />
+        <ul class="field-errors" id="v-email-error" aria-live="polite">
+          @if (volunteerForm.email().touched() && !volunteerForm.email().valid()) {
+            @for (err of volunteerForm.email().errors(); track $index) {
+              <li>{{ err.message }}</li>
+            }
+          }
+        </ul>
+      </div>
+
+      <div class="field">
+        <label for="v-city">{{ cityLabel }}</label>
+        <input id="v-city" type="text" autocomplete="address-level2" [formField]="volunteerForm.city" />
+      </div>
+
+      <div class="field">
+        <label for="v-area">{{ areaLabel }} <span class="req" aria-hidden="true">*</span></label>
+        <input
+          id="v-area"
+          type="text"
+          [formField]="volunteerForm.area"
+          [attr.aria-invalid]="volunteerForm.area().touched() && !volunteerForm.area().valid()"
+          [attr.aria-describedby]="
+            volunteerForm.area().touched() && !volunteerForm.area().valid() ? 'v-area-hint v-area-error' : 'v-area-hint'
+          "
+        />
+        <p class="field-hint" id="v-area-hint">{{ areaHint }}</p>
+        <ul class="field-errors" id="v-area-error" aria-live="polite">
+          @if (volunteerForm.area().touched() && !volunteerForm.area().valid()) {
+            @for (err of volunteerForm.area().errors(); track $index) {
+              <li>{{ err.message }}</li>
+            }
+          }
+        </ul>
+      </div>
+
+      <div class="field">
+        <label for="v-hours">{{ hoursLabel }}</label>
+        <input
+          id="v-hours"
+          type="number"
+          dir="ltr"
+          inputmode="numeric"
+          [formField]="volunteerForm.hoursPerWeek"
+          [attr.aria-invalid]="volunteerForm.hoursPerWeek().touched() && !volunteerForm.hoursPerWeek().valid()"
+          [attr.aria-describedby]="
+            volunteerForm.hoursPerWeek().touched() && !volunteerForm.hoursPerWeek().valid() ? 'v-hours-error' : null
+          "
+        />
+        <ul class="field-errors" id="v-hours-error" aria-live="polite">
+          @if (volunteerForm.hoursPerWeek().touched() && !volunteerForm.hoursPerWeek().valid()) {
+            @for (err of volunteerForm.hoursPerWeek().errors(); track $index) {
+              <li>{{ err.message }}</li>
+            }
+          }
+        </ul>
+      </div>
+
+      <!--
+        Honeypot (FR-29). Deliberately outside the Signal Forms model: it is never a real
+        field, so it must not carry validation state. Hidden from sighted users and from
+        assistive tech, and skipped by keyboard — only a bot filling every input reaches it.
+        The API accepts it silently (still 202) and discards the submission.
+      -->
+      <div class="visually-hidden" aria-hidden="true">
+        <label for="v-website">{{ i18n.pick('الموقع الإلكتروني', 'Website') }}</label>
+        <input id="v-website" #honeypot type="text" name="website" tabindex="-1" autocomplete="off" />
+      </div>
+
+      <ta-button type="submit" variant="primary" [disabled]="submitting()">
+        {{ submitting() ? sendingLabel : submitLabel }}
+      </ta-button>
+    </form>
+  }
+</div>

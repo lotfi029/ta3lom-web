@@ -1,0 +1,156 @@
+<div class="wrap page">
+  <h1>{{ title }}</h1>
+  <p class="sec-lede">{{ lede }}</p>
+
+  <div class="contact-layout">
+    <div>
+      @if (submitted()) {
+        <div class="form-success" role="status">
+          <h2 #successHeading tabindex="-1">{{ successTitle }}</h2>
+          <p>{{ successBody }}</p>
+        </div>
+      } @else {
+        <form class="form" [formRoot]="contactForm" (submit)="onSubmit()">
+          @if (contactForm().errors().length > 0) {
+            <p class="form-banner" role="alert">{{ contactForm().errors()[0].message }}</p>
+          }
+
+          <p class="form-legend">{{ requiredLegend }}</p>
+
+          <div class="field">
+            <label for="c-name">{{ nameLabel }} <span class="req" aria-hidden="true">*</span></label>
+            <input
+              id="c-name"
+              type="text"
+              autocomplete="name"
+              [formField]="contactForm.name"
+              [attr.aria-invalid]="contactForm.name().touched() && !contactForm.name().valid()"
+              [attr.aria-describedby]="contactForm.name().touched() && !contactForm.name().valid() ? 'c-name-error' : null"
+            />
+            <ul class="field-errors" id="c-name-error" aria-live="polite">
+              @if (contactForm.name().touched() && !contactForm.name().valid()) {
+                @for (err of contactForm.name().errors(); track $index) {
+                  <li>{{ err.message }}</li>
+                }
+              }
+            </ul>
+          </div>
+
+          <div class="field">
+            <label for="c-email">{{ emailLabel }} <span class="req" aria-hidden="true">*</span></label>
+            <input
+              id="c-email"
+              type="email"
+              dir="ltr"
+              autocomplete="email"
+              [formField]="contactForm.email"
+              [attr.aria-invalid]="contactForm.email().touched() && !contactForm.email().valid()"
+              [attr.aria-describedby]="
+                contactForm.email().touched() && !contactForm.email().valid() ? 'c-email-error' : null
+              "
+            />
+            <ul class="field-errors" id="c-email-error" aria-live="polite">
+              @if (contactForm.email().touched() && !contactForm.email().valid()) {
+                @for (err of contactForm.email().errors(); track $index) {
+                  <li>{{ err.message }}</li>
+                }
+              }
+            </ul>
+          </div>
+
+          <div class="field">
+            <label for="c-phone">{{ phoneLabel }}</label>
+            <input
+              id="c-phone"
+              type="tel"
+              dir="ltr"
+              inputmode="tel"
+              autocomplete="tel"
+              placeholder="05X XXX XXXX"
+              [formField]="contactForm.phone"
+              [attr.aria-invalid]="contactForm.phone().touched() && !contactForm.phone().valid()"
+              [attr.aria-describedby]="
+                contactForm.phone().touched() && !contactForm.phone().valid()
+                  ? 'c-phone-hint c-phone-error'
+                  : 'c-phone-hint'
+              "
+            />
+            <p class="field-hint" id="c-phone-hint">{{ phoneHint }} <span dir="ltr">05X XXX XXXX</span></p>
+            <ul class="field-errors" id="c-phone-error" aria-live="polite">
+              @if (contactForm.phone().touched() && !contactForm.phone().valid()) {
+                @for (err of contactForm.phone().errors(); track $index) {
+                  <li>{{ err.message }}</li>
+                }
+              }
+            </ul>
+          </div>
+
+          <div class="field">
+            <label for="c-type">{{ typeLabel }}</label>
+            <select id="c-type" [formField]="contactForm.messageType">
+              @for (type of messageTypes; track type.value) {
+                <option [value]="type.value">{{ type.label }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="c-message">{{ messageLabel }} <span class="req" aria-hidden="true">*</span></label>
+            <textarea
+              id="c-message"
+              rows="6"
+              [formField]="contactForm.message"
+              [attr.aria-invalid]="contactForm.message().touched() && !contactForm.message().valid()"
+              [attr.aria-describedby]="
+                contactForm.message().touched() && !contactForm.message().valid() ? 'c-message-error' : null
+              "
+            ></textarea>
+            <ul class="field-errors" id="c-message-error" aria-live="polite">
+              @if (contactForm.message().touched() && !contactForm.message().valid()) {
+                @for (err of contactForm.message().errors(); track $index) {
+                  <li>{{ err.message }}</li>
+                }
+              }
+            </ul>
+          </div>
+
+          <!-- Honeypot (FR-29) — see volunteer.html for why it sits outside the form model. -->
+          <div class="visually-hidden" aria-hidden="true">
+            <label for="c-website">{{ i18n.pick('الموقع الإلكتروني', 'Website') }}</label>
+            <input id="c-website" #honeypot type="text" name="website" tabindex="-1" autocomplete="off" />
+          </div>
+
+          <ta-button type="submit" variant="primary" [disabled]="submitting()">
+            {{ submitting() ? sendingLabel : submitLabel }}
+          </ta-button>
+        </form>
+      }
+    </div>
+
+    <aside class="channels">
+      <h2>{{ channelsHeading }}</h2>
+      @if (directChannels().length === 0) {
+        <p class="state">{{ channelsUnavailable }}</p>
+      } @else {
+        <ul class="channel-list">
+          @for (channel of directChannels(); track channel.id) {
+            <li>
+              <span class="channel-label">{{ channelLabel(channel) }}</span>
+              @if (channel.url) {
+                <a
+                  class="channel-value"
+                  [href]="channel.url"
+                  [attr.aria-label]="channelLabel(channel) + ': ' + channel.value"
+                  dir="ltr"
+                  >{{ channel.value }}</a
+                >
+              } @else {
+                <span class="mono" dir="ltr">{{ channel.value }}</span>
+              }
+            </li>
+          }
+        </ul>
+      }
+    </aside>
+  </div>
+</div>
