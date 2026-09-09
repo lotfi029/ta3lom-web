@@ -7,6 +7,10 @@ const boundaries = require('eslint-plugin-boundaries');
 
 module.exports = defineConfig([
   {
+    // GENERATED — see scripts/types-pull.mjs. Never hand-edited, so never linted.
+    ignores: ['src/app/core/api.types.ts'],
+  },
+  {
     files: ['**/*.ts'],
     extends: [
       eslint.configs.recommended,
