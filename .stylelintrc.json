@@ -1,0 +1,11 @@
+{
+  "extends": "stylelint-config-standard",
+  "rules": {
+    "property-disallowed-list": [
+      ["margin-left", "margin-right", "padding-left", "padding-right", "left", "right"],
+      {
+        "message": "Use logical CSS properties (margin-inline-start/end, padding-inline-start/end, inset-inline-start/end) — see CLAUDE.md non-negotiable #1. One stylesheet must serve both directions."
+      }
+    ]
+  }
+}

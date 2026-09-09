@@ -1,0 +1,77 @@
+/**
+ * Design tokens — copied from the approved prototype
+ * (D:\Freelance\ELAMS\design\ta3lom-prototype.html).
+ * This file is the ONLY permitted source of colour, spacing, radius, type and
+ * motion values. No component may hardcode a hex, px gap, or duration.
+ */
+:root {
+  /* Colour */
+  --brand: #1a96c1;
+  --brand-700: #137aa0;
+  --brand-900: #136578;
+  --gold: #a58e36;
+  --gold-700: #8c7729;
+  --gold-200: #c3af72;
+  --ink: #232123;
+  --ink-2: #3a3d3e;
+  --muted: #6e7476;
+  --bg: #fff;
+  --gray: #f4f7f8;
+  --gray-2: #e9eff1;
+  --line: #dce4e7;
+  --tint: #eef6fa;
+  --tint-2: #d6ecf5;
+  --indigo: #0e3d4c;
+  --black: #0f262e;
+  --green: #1e8e5a;
+  --danger: #c8413b;
+  --warn: #b4661a;
+  --grad: linear-gradient(-87deg, #c3af72 0%, #1a96c1 52%, #5cc4e6 108%);
+
+  color-scheme: light;
+
+  /* Radius */
+  --r: 12px;
+  --rc: 16px;
+  --r-lg: 20px;
+  --rp: 999px;
+
+  /* Type */
+  --fa: 'IBM Plex Sans Arabic', 'Segoe UI', tahoma, sans-serif;
+  --fe: 'IBM Plex Sans', 'Segoe UI', helvetica, arial, sans-serif;
+  --fm: 'IBM Plex Mono', ui-monospace, menlo, monospace;
+
+  /* Motion */
+  --ease: cubic-bezier(0.4, 0, 0.2, 1);
+  --dur-1: 0.2s;
+  --dur-2: 0.35s;
+  --dur-3: 0.55s;
+
+  /* Shadow */
+  --shadow-sm: 0 8px 24px rgb(0 0 0 / 25%);
+  --shadow-md: 0 20px 50px rgb(19 101 120 / 14%);
+  --shadow-lg: 0 40px 100px rgb(0 0 0 / 50%);
+  --shadow-brand: 0 10px 26px rgb(26 150 193 / 30%);
+  --shadow-gold: 0 10px 26px rgb(165 142 54 / 35%);
+
+  /* Spacing — 4px base scale, matches the increments used across the prototype */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 32px;
+  --space-8: 40px;
+  --space-9: 50px;
+  --space-10: 72px;
+  --space-11: 100px;
+
+  /*
+   * Breakpoints — CSS custom properties cannot appear inside @media conditions,
+   * so these are documented here for consistent reuse; hardcode the literal
+   * px value in each component's @media rule.
+   * sm 600 · sm-md 700 · md 760 · md-lg 800 · lg 820 · xl 900 · xl-2 960 ·
+   * xxl 1000 · nav 1080
+   */
+}

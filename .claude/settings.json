@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+
+  "//": [
+    "Copy to .claude/settings.json in the ta3lom-web repository root and commit it.",
+    "The lint hook is doing the heavy lifting here: the RTL rule that forbids margin-left,",
+    "padding-right, left and right is the single most useful automated check in this repo,",
+    "because a physical property looks correct in English and silently breaks Arabic."
+  ],
+
+  "permissions": {
+    "allow": [
+      "Bash(npm run typecheck)",
+      "Bash(npm run lint)",
+      "Bash(npm run lint:fix)",
+      "Bash(npm test)",
+      "Bash(npm test -- *)",
+      "Bash(npm run build)",
+      "Bash(npm run a11y)",
+      "Bash(npm start)",
+      "Bash(npm ci)",
+      "Bash(npx ng generate *)",
+      "Bash(npx ng build *)",
+      "Bash(npx ng test *)",
+      "Bash(npx playwright test *)",
+      "Bash(npx playwright install *)",
+      "Bash(node scripts/routes.mjs)",
+      "Bash(git status)",
+      "Bash(git diff *)",
+      "Bash(git log *)",
+      "Bash(git add *)",
+      "Bash(git commit -m *)",
+      "Bash(git branch *)",
+      "Bash(git checkout -b *)"
+    ],
+
+    "ask": [
+      "Bash(git push *)",
+      "Bash(npm install *)",
+      "Bash(npm uninstall *)"
+    ],
+
+    "deny": [
+      "Bash(rm -rf *)",
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Edit(./.env)",
+      "Edit(./.env.*)",
+      "Edit(./src/app/core/api.types.ts)"
+    ],
+
+    "//deny-notes": [
+      "api.types.ts is GENERATED from the API's OpenAPI document. Hand-editing it makes the",
+      "front end disagree with the API in a way no test catches. Regenerate it instead:",
+      "npm run types:pull"
+    ]
+  },
+
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "if echo \"$CLAUDE_TOOL_FILE_PATHS\" | grep -qE '\\.(ts|html)$'; then npm run typecheck 2>&1 | tail -30; fi",
+            "timeout": 120
+          }
+        ]
+      },
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "if echo \"$CLAUDE_TOOL_FILE_PATHS\" | grep -qE '\\.(ts|html)$'; then npx eslint $CLAUDE_TOOL_FILE_PATHS --max-warnings 0 2>&1 | tail -30; fi",
+            "timeout": 60
+          }
+        ]
+      },
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "if echo \"$CLAUDE_TOOL_FILE_PATHS\" | grep -qE '\\.(css|scss)$'; then grep -nE '(^|[^-])(margin|padding)-(left|right)|[^-](^|\\s)(left|right)\\s*:' $CLAUDE_TOOL_FILE_PATHS && echo '❌ RTL: physical property found — use margin-inline-start / padding-inline-end / inset-inline-start' && exit 2 || echo '✅ RTL: logical properties only'; fi",
+            "timeout": 20
+          }
+        ]
+      }
+    ]
+  },
+
+  "//hook-notes": [
+    "The third hook is a coarse grep as a fast first line of defence — the ESLint rule is the",
+    "authoritative check. Exit code 2 signals a blocking failure so Claude sees it and fixes it",
+    "in the same turn.",
+    "",
+    "Hook event names and the CLAUDE_TOOL_FILE_PATHS variable were checked against the Claude",
+    "Code documentation in September 2026. If the hooks never fire, echo the environment inside",
+    "one to see what is actually available."
+  ]
+}
