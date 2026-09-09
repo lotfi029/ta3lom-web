@@ -30,6 +30,11 @@
   text-decoration: none;
   color: var(--ink);
   flex: none;
+
+  /* The mark is 46x40, so once the wordmark is hidden on small screens the home link would
+     be 4px short of the 44px minimum target — on every page. The header row is 68px tall,
+     so this changes the hit area, not the layout. */
+  min-height: 44px;
 }
 
 .mark {

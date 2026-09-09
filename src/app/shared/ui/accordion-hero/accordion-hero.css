@@ -20,6 +20,13 @@
   align-items: stretch;
 }
 
+/* Tighter gutter on small screens so five cards can each still clear 44px — see .ac below. */
+@media (width < 480px) {
+  .acc {
+    gap: var(--space-2);
+  }
+}
+
 @media (width >= 900px) {
   .acc {
     height: 380px;
@@ -29,7 +36,14 @@
 
 .ac {
   flex: 1;
-  min-width: 0;
+
+  /*
+   * 44px, not 0: with the collapsed cards free to shrink to nothing, the expanded one took
+   * enough of a 375px row to squeeze its four neighbours to 39px — under the 44px minimum
+   * tap target, on the one control a phone visitor meets first. Five cards at 44px plus the
+   * gaps still fit inside 320px, so this holds at the narrowest supported width too.
+   */
+  min-width: 44px;
   border-radius: var(--rc) var(--rc) 0 0;
   background: rgb(0 0 0 / 22%);
   position: relative;
