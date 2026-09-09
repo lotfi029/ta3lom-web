@@ -1,0 +1,24 @@
+<ta-dialog [open]="open()" [labelledBy]="'video-modal-title'" (closed)="onClosed()">
+  <h2 id="video-modal-title" class="visually-hidden">{{ title() }}</h2>
+  <!--
+    showModal() autofocuses the first focusable descendant — without a close button here,
+    that would be the YouTube iframe itself, which then swallows Tab/Escape (a cross-origin
+    frame never lets those keydowns reach this document's native dialog). This button comes
+    first in DOM order so focus lands here instead, keeping Escape-to-close and the focus
+    trap working (FR-12).
+  -->
+  <button type="button" class="video-modal-close" (click)="onClosed()">
+    <span aria-hidden="true">&#10005;</span>
+    <span class="visually-hidden">{{ closeLabel() }}</span>
+  </button>
+  @if (open() && embedUrl(); as src) {
+    <div class="video-frame">
+      <iframe
+        [src]="src"
+        [title]="title()"
+        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+        allowfullscreen
+      ></iframe>
+    </div>
+  }
+</ta-dialog>

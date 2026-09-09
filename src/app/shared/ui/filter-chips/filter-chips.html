@@ -1,0 +1,22 @@
+<div class="filter-chips" role="group" [attr.aria-label]="ariaLabel()">
+  <button
+    type="button"
+    class="fchip"
+    [class.on]="active() === 'all'"
+    [attr.aria-pressed]="active() === 'all'"
+    (click)="categorySelected.emit('all')"
+  >
+    {{ allLabel() }}
+  </button>
+  @for (opt of options(); track opt.value) {
+    <button
+      type="button"
+      class="fchip"
+      [class.on]="active() === opt.value"
+      [attr.aria-pressed]="active() === opt.value"
+      (click)="categorySelected.emit(opt.value)"
+    >
+      {{ opt.label }}
+    </button>
+  }
+</div>

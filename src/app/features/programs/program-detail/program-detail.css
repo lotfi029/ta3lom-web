@@ -1,0 +1,53 @@
+.hero-tile {
+  aspect-ratio: 16 / 9;
+  margin-block-end: var(--space-6);
+}
+
+h1 {
+  margin-block: var(--space-4) var(--space-3);
+}
+
+.figures {
+  margin-block: var(--space-8);
+}
+
+.figure {
+  background: var(--gray);
+  border-radius: var(--rc);
+  padding: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.figure b {
+  font-size: 1.6rem;
+  color: var(--brand);
+}
+
+.figure span {
+  color: var(--muted-on-gray);
+  font-size: 0.85rem;
+}
+
+.attachments-section,
+.apply-cta {
+  margin-block-start: var(--space-9);
+}
+
+.attachments-section h2,
+.apply-cta h2 {
+  font-size: 1.3rem;
+  margin-block-end: var(--space-5);
+}
+
+.apply-cta {
+  background: var(--tint);
+  border-radius: var(--rc);
+  padding: var(--space-7);
+}
+
+.apply-cta p {
+  color: var(--muted);
+  margin-block-end: var(--space-5);
+}

@@ -1,0 +1,62 @@
+@if (data.isLoading()) {
+  <div class="wrap page">
+    <p class="state">…</p>
+  </div>
+} @else if (data.error() || !data.value()) {
+  <div class="wrap page">
+    <p class="state">{{ notFoundMessage }}</p>
+  </div>
+} @else {
+  @let p = data.value()!;
+  <article class="wrap page">
+    <div class="tile hero-tile">
+      <ta-image
+        [src]="p.thumbnail?.url ?? ''"
+        [alt]="p.thumbnail ? label(p.thumbnail.altAr, p.thumbnail.altEn) : label(p.titleAr, p.titleEn)"
+        [width]="1200"
+        [height]="675"
+        [priority]="true"
+        imgClass="img-cover"
+      />
+    </div>
+
+    <ta-chip>{{ label(p.category.nameAr, p.category.nameEn) }}</ta-chip>
+    <h1>{{ label(p.titleAr, p.titleEn) }}</h1>
+    @if (p.summaryAr) {
+      <p class="sec-lede">{{ label(p.summaryAr, p.summaryEn) }}</p>
+    }
+
+    @if (p.figures.length > 0) {
+      <div class="grid g4 figures">
+        @for (figure of p.figures; track $index) {
+          <div class="figure">
+            <b class="mono" dir="ltr">{{ figure.value }}</b>
+            <span>{{ label(figure.labelAr, figure.labelEn) }}</span>
+          </div>
+        }
+      </div>
+    }
+
+    @if (body()) {
+      <div class="prose" [innerHTML]="body()"></div>
+    }
+
+    @if (attachmentItems().length > 0) {
+      <section class="attachments-section">
+        <h2>{{ i18n.pick('المرفقات', 'Attachments') }}</h2>
+        <ta-attachments
+          [items]="attachmentItems()"
+          [downloadLabel]="downloadLabel"
+          [playerLabel]="videoPlayerLabel"
+          [closeLabel]="closeLabel"
+        />
+      </section>
+    }
+
+    <section class="apply-cta">
+      <h2>{{ applyTitle }}</h2>
+      <p>{{ applyLede }}</p>
+      <ta-button variant="primary" routerLink="/contact">{{ applyCta }}</ta-button>
+    </section>
+  </article>
+}

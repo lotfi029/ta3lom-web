@@ -30,9 +30,15 @@ export const routes: Routes = [
     path: 'about/beneficiaries',
     loadComponent: () => import('./features/about/beneficiaries/beneficiaries').then((m) => m.Beneficiaries),
   },
-  { path: 'programs', ...page({ titleAr: 'البرامج', titleEn: 'Programs', descriptionAr: 'قائمة قابلة للتصفية لجميع البرامج المنشورة.', descriptionEn: 'A filterable list of every published program.' }) },
-  { path: 'programs/:slug', component: SlugPlaceholderPage },
-  { path: 'videos', ...page({ titleAr: 'الفيديو', titleEn: 'Videos', descriptionAr: 'مكتبة الفيديو القابلة للتصفية.', descriptionEn: 'A filterable video library.' }) },
+  {
+    path: 'programs',
+    loadComponent: () => import('./features/programs/programs-list/programs-list').then((m) => m.ProgramsList),
+  },
+  {
+    path: 'programs/:slug',
+    loadComponent: () => import('./features/programs/program-detail/program-detail').then((m) => m.ProgramDetail),
+  },
+  { path: 'videos', loadComponent: () => import('./features/videos/videos').then((m) => m.Videos) },
   { path: 'media/news', ...page({ titleAr: 'الأخبار', titleEn: 'News', descriptionAr: 'آخر أخبار الجمعية.', descriptionEn: "The association's latest news." }) },
   { path: 'media/news/:slug', component: SlugPlaceholderPage },
   { path: 'media/articles', ...page({ titleAr: 'المقالات', titleEn: 'Articles', descriptionAr: 'مقالات تعليمية وتوعوية.', descriptionEn: 'Educational and awareness articles.' }) },

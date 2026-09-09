@@ -1,0 +1,57 @@
+.gallery {
+  margin-block-end: var(--space-6);
+}
+
+.gallery-item {
+  margin: 0;
+}
+
+.gallery-item ta-image {
+  display: block;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--r);
+  overflow: hidden;
+}
+
+.gallery-item figcaption {
+  margin-block-start: var(--space-2);
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.video-attachments {
+  list-style: none;
+  margin: var(--space-6) 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.video-attachment-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 44px;
+  width: 100%;
+  padding-inline: var(--space-4);
+  border-radius: var(--rc);
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--ink);
+  font-size: 0.92rem;
+  font-weight: 500;
+  font-family: inherit;
+  cursor: pointer;
+  text-align: start;
+}
+
+/* --brand text on white is only 3.4:1 — under the 4.5:1 AA minimum; --brand-700 is 4.86:1. */
+.video-attachment-btn:hover {
+  border-color: var(--brand);
+  color: var(--brand-700);
+}
+
+.play-icon {
+  color: var(--brand);
+}

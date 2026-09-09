@@ -441,3 +441,72 @@ html[dir='rtl'] .marquee .track {
   color: rgb(255 255 255 / 72%);
   margin-block-start: 6px;
 }
+
+/**
+ * Markdown body content (non-negotiable #14). The API sanitises on write and never emits an
+ * h1 (FR-18) — the page owns its single h1, this class only styles h2 and below. Logical
+ * properties throughout so list markers and the blockquote rule sit on the correct side in
+ * RTL automatically; the table rule below is what keeps a wide table scrollable at 320px
+ * without needing a wrapper element around API-supplied HTML.
+ */
+.prose {
+  max-width: 74ch;
+}
+
+.prose > * + * {
+  margin-block-start: var(--space-5);
+}
+
+.prose h2 {
+  font-size: 1.5rem;
+  margin-block-start: var(--space-8);
+}
+
+.prose h3 {
+  font-size: 1.2rem;
+  margin-block-start: var(--space-6);
+}
+
+.prose p {
+  max-width: none;
+}
+
+.prose ul,
+.prose ol {
+  padding-inline-start: 1.4em;
+  margin: 0;
+}
+
+.prose li + li {
+  margin-block-start: var(--space-2);
+}
+
+.prose blockquote {
+  border-inline-start: 3px solid var(--brand);
+  padding-inline-start: var(--space-4);
+  color: var(--muted);
+  margin: 0;
+}
+
+.prose img {
+  border-radius: var(--r);
+}
+
+.prose table {
+  display: block;
+  overflow-x: auto;
+  width: 100%;
+  border-collapse: collapse;
+  white-space: nowrap;
+}
+
+.prose th,
+.prose td {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  text-align: start;
+}
+
+.prose a {
+  color: var(--brand);
+}

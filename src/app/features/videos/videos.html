@@ -1,0 +1,53 @@
+<section class="dark">
+  <div class="wrap page">
+    <h1>{{ title }}</h1>
+    <p class="sec-lede">{{ lede }}</p>
+
+    @if (!data.categories.isLoading() && !data.categories.error()) {
+      <ta-filter-chips
+        [options]="categoryOptions()"
+        [active]="data.category()"
+        [allLabel]="allLabel"
+        [ariaLabel]="filtersLabel"
+        (categorySelected)="selectCategory($event)"
+      />
+    }
+
+    <div aria-live="polite">
+      @if (data.list.isLoading()) {
+        <p class="state">…</p>
+      } @else if (data.list.error()) {
+        <p class="state">{{ i18n.pick('تعذر تحميل مقاطع الفيديو.', 'Could not load videos.') }}</p>
+      } @else if ((data.list.value()?.items?.length ?? 0) === 0) {
+        <p class="state">{{ emptyMessage }}</p>
+      } @else {
+        <div class="grid g4">
+          @for (video of data.list.value()!.items; track video.id) {
+            <button type="button" class="video-card" (click)="openVideo(video)">
+              <span class="tile">
+                <ta-image
+                  [src]="thumbnailUrl(video)"
+                  [alt]="video.thumbnail ? label(video.thumbnail.altAr, video.thumbnail.altEn) : label(video.titleAr, video.titleEn)"
+                  [width]="320"
+                  [height]="180"
+                  imgClass="img-cover"
+                />
+                <span class="dur mono" dir="ltr">{{ video.duration }}</span>
+                <span class="play-badge" aria-hidden="true">&#9658;</span>
+              </span>
+              <h2>{{ label(video.titleAr, video.titleEn) }}</h2>
+            </button>
+          }
+        </div>
+      }
+    </div>
+  </div>
+</section>
+
+<ta-video-modal
+  [open]="activeVideo() !== null"
+  [youtubeId]="activeVideo()?.youtubeId ?? null"
+  [title]="activeVideo() ? label(activeVideo()!.titleAr, activeVideo()!.titleEn) : videoPlayerLabel"
+  [closeLabel]="closeLabel"
+  (closed)="closeVideo()"
+/>

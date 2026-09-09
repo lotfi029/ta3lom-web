@@ -8,7 +8,10 @@ const boundaries = require('eslint-plugin-boundaries');
 module.exports = defineConfig([
   {
     // GENERATED — see scripts/types-pull.mjs. Never hand-edited, so never linted.
-    ignores: ['src/app/core/api.types.ts'],
+    // dist/ is build output, not source — without this, `**/*.html` below also matches
+    // prerendered pages, and a rule like elements-content then fires on a heading that
+    // happens to render empty in the build's initial (pre-interaction) state.
+    ignores: ['src/app/core/api.types.ts', 'dist/**'],
   },
   {
     files: ['**/*.ts'],

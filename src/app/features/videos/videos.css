@@ -1,0 +1,35 @@
+.video-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  background: transparent;
+  border: none;
+  padding: 0;
+  margin: 0;
+  color: inherit;
+  font-family: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.video-card h2 {
+  font-size: 1rem;
+}
+
+.play-badge {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.4rem;
+  color: #fff;
+  background: rgb(0 0 0 / 25%);
+  opacity: 0;
+  transition: opacity var(--dur-1);
+}
+
+.video-card:hover .play-badge,
+.video-card:focus-visible .play-badge {
+  opacity: 1;
+}

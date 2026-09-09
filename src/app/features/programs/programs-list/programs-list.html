@@ -1,0 +1,43 @@
+<div class="wrap page">
+  <h1>{{ title }}</h1>
+  <p class="sec-lede">{{ lede }}</p>
+
+  @if (!data.categories.isLoading() && !data.categories.error()) {
+    <ta-filter-chips
+      [options]="categoryOptions()"
+      [active]="data.category()"
+      [allLabel]="allLabel"
+      [ariaLabel]="filtersLabel"
+      (categorySelected)="selectCategory($event)"
+    />
+  }
+
+  <div aria-live="polite">
+    @if (data.list.isLoading()) {
+      <p class="state">…</p>
+    } @else if (data.list.error()) {
+      <p class="state">{{ i18n.pick('تعذر تحميل البرامج.', 'Could not load programs.') }}</p>
+    } @else if ((data.list.value()?.items?.length ?? 0) === 0) {
+      <p class="state">{{ emptyMessage }}</p>
+    } @else {
+      <div class="grid g3">
+        @for (program of data.list.value()!.items; track program.id) {
+          <ta-card [routerLink]="'/programs/' + program.slug">
+            <div class="tile">
+              <ta-image
+                [src]="program.thumbnail?.url ?? ''"
+                [alt]="program.thumbnail ? label(program.thumbnail.altAr, program.thumbnail.altEn) : label(program.titleAr, program.titleEn)"
+                [width]="400"
+                [height]="225"
+                imgClass="img-cover"
+              />
+            </div>
+            <ta-chip>{{ label(program.category.nameAr, program.category.nameEn) }}</ta-chip>
+            <h2>{{ label(program.titleAr, program.titleEn) }}</h2>
+            <p>{{ label(program.summaryAr, program.summaryEn) }}</p>
+          </ta-card>
+        }
+      </div>
+    }
+  </div>
+</div>

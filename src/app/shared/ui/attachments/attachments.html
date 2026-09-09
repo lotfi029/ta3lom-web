@@ -1,0 +1,36 @@
+@if (images().length > 0) {
+  <div class="gallery grid g3">
+    @for (img of images(); track img.id) {
+      <figure class="gallery-item">
+        <ta-image [src]="img.url" [alt]="img.alt" [width]="img.width ?? 400" [height]="img.height ?? 300" imgClass="img-cover" />
+        @if (img.caption) {
+          <figcaption>{{ img.caption }}</figcaption>
+        }
+      </figure>
+    }
+  </div>
+}
+
+@if (pdfs().length > 0) {
+  <ta-doc-list [items]="pdfs()" emptyMessage="" [downloadLabel]="downloadLabel()" />
+}
+
+@if (videos().length > 0) {
+  <ul class="video-attachments">
+    @for (video of videos(); track video.id) {
+      <li>
+        <button type="button" class="video-attachment-btn" (click)="openVideo(video)">
+          <span class="play-icon" aria-hidden="true">&#9658;</span>
+          {{ video.title }}
+        </button>
+      </li>
+    }
+  </ul>
+  <ta-video-modal
+    [open]="activeVideo() !== null"
+    [youtubeId]="activeVideo()?.youtubeId ?? null"
+    [title]="activeVideo()?.title ?? playerLabel()"
+    [closeLabel]="closeLabel()"
+    (closed)="closeVideo()"
+  />
+}
