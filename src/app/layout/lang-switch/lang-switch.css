@@ -1,0 +1,21 @@
+.lang {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 500;
+  background: none;
+  border: 1px solid var(--line);
+  color: var(--ink);
+  padding-inline: var(--space-3);
+  border-radius: var(--rp);
+  text-decoration: none;
+  font-family: var(--fe);
+}
+
+.lang:hover {
+  border-color: var(--ink);
+}

@@ -12,6 +12,7 @@
   --gold: #a58e36;
   --gold-700: #8c7729;
   --gold-200: #c3af72;
+  --gold-tint: #f6f1e2;
   --ink: #232123;
   --ink-2: #3a3d3e;
   --muted: #6e7476;
@@ -27,6 +28,11 @@
   --danger: #c8413b;
   --warn: #b4661a;
   --grad: linear-gradient(-87deg, #c3af72 0%, #1a96c1 52%, #5cc4e6 108%);
+  --footer-text: #9fb4bc;
+
+  /* Lightened from the prototype's #6e8a93 — that value is 4.28:1 on --black, under the
+     4.5:1 AA text minimum; this is 5.24:1. */
+  --footer-muted: #7f99a3;
 
   color-scheme: light;
 

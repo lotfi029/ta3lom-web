@@ -1,0 +1,18 @@
+.skip-link {
+  position: absolute;
+  inset-block-start: -100px;
+  inset-inline-start: var(--space-4);
+  z-index: 1000;
+  background: var(--brand);
+  color: #fff;
+  padding-block: var(--space-3);
+  padding-inline: var(--space-5);
+  border-radius: var(--r);
+  text-decoration: none;
+  font-weight: 600;
+  transition: inset-block-start var(--dur-1) var(--ease);
+}
+
+.skip-link:focus {
+  inset-block-start: var(--space-4);
+}

@@ -1,0 +1,41 @@
+@if (data().items.length > 0) {
+  <table class="data-table">
+    <caption class="visually-hidden">{{ caption() }}</caption>
+    @if (headerTemplate(); as header) {
+      <thead>
+        <ng-container [ngTemplateOutlet]="header" />
+      </thead>
+    }
+    <tbody>
+      @for (item of data().items; track $index) {
+        <tr>
+          <ng-container [ngTemplateOutlet]="rowTemplate()" [ngTemplateOutletContext]="{ $implicit: item }" />
+        </tr>
+      }
+    </tbody>
+  </table>
+
+  <nav class="pager" aria-label="ترقيم الصفحات" i18n-aria-label="Pagination nav landmark label@@dataTablePagerLabel">
+    <button
+      type="button"
+      class="pager-btn"
+      (click)="pageChange.emit(data().page - 1)"
+      [disabled]="data().page <= 1"
+      i18n="Previous page button@@dataTablePrev"
+    >
+      السابق
+    </button>
+    <span class="pager-status mono" aria-live="polite">{{ data().page }} / {{ totalPages() }}</span>
+    <button
+      type="button"
+      class="pager-btn"
+      (click)="pageChange.emit(data().page + 1)"
+      [disabled]="data().page >= totalPages()"
+      i18n="Next page button@@dataTableNext"
+    >
+      التالي
+    </button>
+  </nav>
+} @else {
+  <p class="empty">{{ emptyMessage() }}</p>
+}

@@ -1,0 +1,36 @@
+<nav class="nav" aria-label="التنقل الرئيسي" i18n-aria-label="Main navigation landmark label@@navMainLabel">
+  @for (group of groups; track group.id) {
+    @if (group.links) {
+      <div
+        #dd
+        class="dd"
+        tabindex="-1"
+        (keydown.escape)="closeAndFocus(group.id, trigger)"
+        (focusout)="onFocusOut(group.id, $event, dd)"
+      >
+        <button
+          #trigger
+          type="button"
+          (click)="toggle(group.id)"
+          [attr.aria-expanded]="openId() === group.id"
+          [attr.aria-controls]="group.id"
+        >
+          {{ group.label }}<span class="car"></span>
+        </button>
+        <div class="menu" [id]="group.id" [hidden]="openId() !== group.id">
+          @for (link of group.links; track link.path) {
+            <a [routerLink]="link.path" routerLinkActive="on" (click)="close()">{{ link.label }}</a>
+          }
+        </div>
+      </div>
+    } @else {
+      <a
+        [routerLink]="group.path"
+        routerLinkActive="on"
+        [routerLinkActiveOptions]="{ exact: group.path === '/' }"
+      >
+        {{ group.label }}
+      </a>
+    }
+  }
+</nav>

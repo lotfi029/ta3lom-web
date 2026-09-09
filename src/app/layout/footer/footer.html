@@ -1,0 +1,63 @@
+<footer class="foot">
+  <div class="wrap">
+    <div class="grid">
+      <div>
+        <div class="foot-logo">
+          <svg viewBox="380 320 1250 1350" role="img" [attr.aria-label]="logoAlt">
+            <use href="logo.svg#logo-src" />
+          </svg>
+        </div>
+        <p>{{ about }}</p>
+      </div>
+
+      <div>
+        <h4>{{ quickLabel }}</h4>
+        <a routerLink="/programs">{{ programsLabel }}</a>
+        <a routerLink="/videos">{{ videosLabel }}</a>
+        <a routerLink="/media/news">{{ mediaLabel }}</a>
+        <a routerLink="/partners">{{ partnersLabel }}</a>
+        <a [routerLink]="['/']" fragment="donate">{{ donateLabel }}</a>
+      </div>
+
+      <div>
+        <h4>{{ transLabel }}</h4>
+        <a routerLink="/about/governance">{{ governanceLabel }}</a>
+        <a routerLink="/about/reports">{{ reportsLabel }}</a>
+        <a routerLink="/about/assembly">{{ assemblyLabel }}</a>
+        <a routerLink="/about/leadership">{{ leadershipLabel }}</a>
+        <a routerLink="/about/beneficiaries">{{ beneficiariesLabel }}</a>
+      </div>
+
+      <div>
+        <h4>{{ contactLabel }}</h4>
+        @if (hasContactInfo()) {
+          @for (channel of directChannels(); track channel.id) {
+            @if (channel.url) {
+              <a [href]="channel.url" class="mono" dir="ltr">{{ channel.value }}</a>
+            }
+          }
+          @if (address(); as addr) {
+            <a routerLink="/contact">{{ addr.value }}</a>
+          }
+          @if (socialChannels().length > 0) {
+            <div class="soc">
+              @for (social of socialChannels(); track social.id) {
+                @if (social.url) {
+                  <a [href]="social.url" [attr.aria-label]="channelLabel(social)" target="_blank" rel="noopener noreferrer">
+                    {{ channelLabel(social).slice(0, 2) }}
+                  </a>
+                }
+              }
+            </div>
+          }
+        } @else {
+          <p class="empty">{{ contactUnavailable }}</p>
+        }
+      </div>
+    </div>
+
+    <div class="foot-bottom">
+      <span>© {{ year }} {{ rights }}</span>
+    </div>
+  </div>
+</footer>

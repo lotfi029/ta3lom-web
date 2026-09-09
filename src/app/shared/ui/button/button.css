@@ -1,0 +1,76 @@
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  font: inherit;
+  font-weight: 600;
+  font-size: 0.95rem;
+  min-height: 44px;
+  min-width: 44px;
+  padding-block: 11px;
+  padding-inline: var(--space-5);
+  border-radius: var(--r);
+  border: 1px solid transparent;
+  text-decoration: none;
+  cursor: pointer;
+  line-height: 1.3;
+  transition: all var(--dur-1) var(--ease);
+}
+
+.btn:hover {
+  transform: translateY(-1px);
+}
+
+.btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+  transform: none;
+}
+
+.v-primary {
+  background: var(--brand);
+  color: #fff;
+}
+
+.v-primary:hover:not(:disabled) {
+  background: var(--brand-700);
+  box-shadow: var(--shadow-brand);
+}
+
+/*
+ * Ink text, not white — white on --gold is 3.22:1, under the 4.5:1 AA text minimum (CLAUDE.md
+ * already flags --gold as "large text and non-text UI only, never body copy"; a 0.95rem button
+ * label doesn't qualify as large text either). Ink on --gold is 4.97:1. The hover state keeps
+ * the same background rather than darkening to --gold-700, because ink-on-gold-700 drops to
+ * 3.65:1 — the shadow/lift already carry the hover feedback.
+ */
+.v-cta {
+  background: var(--gold);
+  color: var(--ink);
+}
+
+.v-cta:hover:not(:disabled) {
+  box-shadow: var(--shadow-gold);
+}
+
+.v-ghost {
+  background: transparent;
+  color: var(--ink);
+  border-color: var(--line);
+}
+
+.v-ghost:hover:not(:disabled) {
+  border-color: var(--ink);
+}
+
+.v-lite {
+  background: var(--gray-2);
+  color: var(--ink);
+}
+
+.s-sm {
+  padding-block: 8px;
+  padding-inline: 14px;
+  font-size: 0.88rem;
+}

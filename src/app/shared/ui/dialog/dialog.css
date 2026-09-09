@@ -1,0 +1,24 @@
+.ta-dialog {
+  border: none;
+  border-radius: var(--r-lg);
+  padding: 0;
+  width: min(960px, calc(100vw - 40px));
+  box-shadow: var(--shadow-lg);
+  transform: scale(0.96);
+  transition: transform var(--dur-2) var(--ease);
+}
+
+.ta-dialog[open] {
+  transform: none;
+}
+
+.ta-dialog::backdrop {
+  background: rgb(15 38 46 / 80%);
+  backdrop-filter: blur(8px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ta-dialog {
+    transition: none;
+  }
+}

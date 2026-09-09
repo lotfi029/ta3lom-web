@@ -1,0 +1,25 @@
+<ng-template #body><ng-content /></ng-template>
+
+@if (routerLink()) {
+  <a
+    class="btn"
+    [class]="'v-' + variant() + ' s-' + size()"
+    [routerLink]="routerLink()"
+    [fragment]="fragment()"
+  >
+    <ng-container [ngTemplateOutlet]="body" />
+  </a>
+} @else if (href()) {
+  <a class="btn" [class]="'v-' + variant() + ' s-' + size()" [href]="href()">
+    <ng-container [ngTemplateOutlet]="body" />
+  </a>
+} @else {
+  <button
+    class="btn"
+    [class]="'v-' + variant() + ' s-' + size()"
+    [type]="type()"
+    [disabled]="disabled()"
+  >
+    <ng-container [ngTemplateOutlet]="body" />
+  </button>
+}
