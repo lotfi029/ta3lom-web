@@ -1,0 +1,27 @@
+<div class="wrap page">
+  <h1>{{ title }}</h1>
+  <p class="sec-lede">{{ lede }}</p>
+  <ta-about-subnav />
+
+  @if (data.aboutItems.isLoading()) {
+    <p class="state">…</p>
+  } @else if (data.aboutItems.error()) {
+    <p class="state">{{ i18n.pick('تعذر تحميل المحتوى.', 'Could not load content.') }}</p>
+  } @else if (groups().length === 0) {
+    <p class="state">{{ emptyMessage }}</p>
+  } @else {
+    <div class="identity-groups">
+      @for (group of groups(); track group.kind) {
+        <section class="identity-group">
+          <h2>{{ group.heading }}</h2>
+          @for (item of group.items; track item.title) {
+            <div class="identity-item">
+              <h3>{{ item.title }}</h3>
+              <p>{{ item.body }}</p>
+            </div>
+          }
+        </section>
+      }
+    </div>
+  }
+</div>

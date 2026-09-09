@@ -1,0 +1,34 @@
+.licence {
+  background: var(--gray);
+  border-radius: var(--rc);
+  padding: var(--space-6);
+  margin-block-end: var(--space-8);
+}
+
+.licence h2 {
+  font-size: 1.1rem;
+  margin-block-end: var(--space-4);
+}
+
+.licence dl {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-4);
+  margin: 0;
+}
+
+@media (width >= 700px) {
+  .licence dl {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.licence dt {
+  font-size: 0.8rem;
+  color: var(--muted-on-gray);
+}
+
+.licence dd {
+  margin: 0;
+  font-weight: 500;
+}

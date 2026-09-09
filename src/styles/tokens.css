@@ -16,6 +16,10 @@
   --ink: #232123;
   --ink-2: #3a3d3e;
   --muted: #6e7476;
+
+  /* --muted on --gray is 4.41:1, under the 4.5:1 AA text minimum (passes fine on plain
+     white/tint backgrounds). Use this instead for secondary text sitting on --gray — 5.75:1. */
+  --muted-on-gray: #5b6163;
   --bg: #fff;
   --gray: #f4f7f8;
   --gray-2: #e9eff1;

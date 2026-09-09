@@ -1,0 +1,30 @@
+.identity-groups {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-9);
+}
+
+.identity-group h2 {
+  font-size: 1.4rem;
+  margin-block-end: var(--space-5);
+  color: var(--brand);
+}
+
+.identity-item {
+  padding-block: var(--space-4);
+  border-block-start: 1px solid var(--line);
+}
+
+.identity-item:first-of-type {
+  border-block-start: none;
+}
+
+.identity-item h3 {
+  font-size: 1.05rem;
+  margin-block-end: var(--space-2);
+}
+
+.identity-item p {
+  color: var(--muted);
+  max-width: none;
+}

@@ -1,25 +1,35 @@
 import { Routes } from '@angular/router';
-import { Home } from './features/home/home';
 import { PlaceholderPage, PlaceholderRouteData } from './features/placeholder/placeholder-page';
 import { SlugPlaceholderPage } from './features/placeholder/slug-placeholder-page';
 
 /**
- * FR-03's site map, wired now so the Part 4 prerender pipeline has every route to render.
- * Parts 5-9 replace `component: PlaceholderPage` with the real feature component per route —
- * the path and `data.placeholder` stay, everything else about a route is expected to change.
+ * FR-03's site map. Every real feature route is lazy (`loadComponent`) — eagerly importing
+ * every feature into the main bundle blew the 400 KB initial-transfer budget once the About
+ * cluster landed (non-negotiable #10: fix the cause, don't raise the number). Angular's own
+ * prerenderer still fully renders each lazy route's real content at build time; this only
+ * changes what ships in the client's initial JS.
  */
 function page(placeholder: PlaceholderRouteData) {
   return { component: PlaceholderPage, data: { placeholder } };
 }
 
 export const routes: Routes = [
-  { path: '', component: Home },
-  { path: 'about/identity', ...page({ titleAr: 'الهوية والرسالة', titleEn: 'Identity & mission', descriptionAr: 'الرؤية والرسالة والقيم والأهداف.', descriptionEn: 'Vision, mission, values and objectives.' }) },
-  { path: 'about/leadership', ...page({ titleAr: 'القيادة والهيكل', titleEn: 'Leadership & structure', descriptionAr: 'المدير التنفيذي ومجلس الإدارة والهيكل التنظيمي والمتطوعون.', descriptionEn: 'Executive director, board, org chart and volunteers.' }) },
-  { path: 'about/governance', ...page({ titleAr: 'الحوكمة والسياسات', titleEn: 'Governance & policies', descriptionAr: 'السياسات واللوائح المعتمدة.', descriptionEn: 'Approved policies and bylaws.' }) },
-  { path: 'about/reports', ...page({ titleAr: 'التقارير المالية', titleEn: 'Financial reports', descriptionAr: 'التقارير السنوية والمالية المدققة.', descriptionEn: 'Annual and audited financial reports.' }) },
-  { path: 'about/assembly', ...page({ titleAr: 'الجمعية العمومية', titleEn: 'General assembly', descriptionAr: 'محاضر الجمعية العمومية ومجلس الإدارة.', descriptionEn: 'General assembly and board minutes.' }) },
-  { path: 'about/beneficiaries', ...page({ titleAr: 'المستفيدون', titleEn: 'Beneficiaries', descriptionAr: 'من نخدم ومعايير الأهلية وطريقة التقديم.', descriptionEn: 'Who we serve, eligibility and how to apply.' }) },
+  { path: '', loadComponent: () => import('./features/home/home').then((m) => m.Home) },
+  { path: 'about/identity', loadComponent: () => import('./features/about/identity/identity').then((m) => m.Identity) },
+  {
+    path: 'about/leadership',
+    loadComponent: () => import('./features/about/leadership/leadership').then((m) => m.Leadership),
+  },
+  {
+    path: 'about/governance',
+    loadComponent: () => import('./features/about/governance/governance').then((m) => m.Governance),
+  },
+  { path: 'about/reports', loadComponent: () => import('./features/about/reports/reports').then((m) => m.Reports) },
+  { path: 'about/assembly', loadComponent: () => import('./features/about/assembly/assembly').then((m) => m.Assembly) },
+  {
+    path: 'about/beneficiaries',
+    loadComponent: () => import('./features/about/beneficiaries/beneficiaries').then((m) => m.Beneficiaries),
+  },
   { path: 'programs', ...page({ titleAr: 'البرامج', titleEn: 'Programs', descriptionAr: 'قائمة قابلة للتصفية لجميع البرامج المنشورة.', descriptionEn: 'A filterable list of every published program.' }) },
   { path: 'programs/:slug', component: SlugPlaceholderPage },
   { path: 'videos', ...page({ titleAr: 'الفيديو', titleEn: 'Videos', descriptionAr: 'مكتبة الفيديو القابلة للتصفية.', descriptionEn: 'A filterable video library.' }) },

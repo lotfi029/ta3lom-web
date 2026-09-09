@@ -1,0 +1,30 @@
+@if (items().length > 0) {
+  <ul class="doc-list">
+    @for (doc of items(); track doc.id) {
+      <li class="doc-row">
+        <span class="doc-icon" aria-hidden="true">
+          <svg viewBox="0 0 38 44" fill="none" stroke="currentColor" stroke-width="1.6">
+            <path d="M4 2h20l10 10v30H4z" />
+            <path d="M24 2v10h10" />
+            <path d="M10 22h18M10 29h18M10 36h12" />
+          </svg>
+        </span>
+        <span class="doc-body">
+          <span class="doc-title">{{ doc.title }}</span>
+          <span class="doc-meta mono" dir="ltr">{{ doc.meta }}</span>
+        </span>
+        <a
+          class="doc-download"
+          [href]="doc.href"
+          target="_blank"
+          rel="noopener noreferrer"
+          [attr.aria-label]="downloadLabel() + ': ' + doc.title"
+        >
+          {{ downloadLabel() }}
+        </a>
+      </li>
+    }
+  </ul>
+} @else {
+  <p class="state">{{ emptyMessage() }}</p>
+}

@@ -139,6 +139,11 @@ video {
   padding-inline: var(--space-6);
 }
 
+/* Combine with .wrap on a simple content page's root element: `class="wrap page"`. */
+.page {
+  padding-block: var(--space-9);
+}
+
 section {
   padding-block: var(--space-10);
 }

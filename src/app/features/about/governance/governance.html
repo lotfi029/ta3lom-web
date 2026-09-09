@@ -1,0 +1,43 @@
+<div class="wrap page">
+  <h1>{{ title }}</h1>
+  <p class="sec-lede">{{ lede }}</p>
+  <ta-about-subnav />
+
+  @if (licenceNumber(); as number) {
+    <section class="licence">
+      <h2>{{ licenceTitle }}</h2>
+      <dl>
+        <div>
+          <dt i18n="Licence number label@@govLicenceNumber">رقم الترخيص</dt>
+          <dd class="mono" dir="ltr">{{ number }}</dd>
+        </div>
+        @if (licenceAuthority(); as authority) {
+          <div>
+            <dt i18n="Licensing authority label@@govLicenceAuthority">جهة الترخيص</dt>
+            <dd>{{ authority }}</dd>
+          </div>
+        }
+        @if (licenceFounded(); as founded) {
+          <div>
+            <dt i18n="Founding year label@@govLicenceFounded">سنة التأسيس</dt>
+            <dd class="mono" dir="ltr">{{ founded }}</dd>
+          </div>
+        }
+        @if (licenceHq(); as hq) {
+          <div>
+            <dt i18n="Headquarters label@@govLicenceHq">المقر</dt>
+            <dd>{{ hq }}</dd>
+          </div>
+        }
+      </dl>
+    </section>
+  }
+
+  @if (data.governanceDocs.isLoading()) {
+    <p class="state">…</p>
+  } @else if (data.governanceDocs.error()) {
+    <p class="state">{{ i18n.pick('تعذر تحميل المستندات.', 'Could not load documents.') }}</p>
+  } @else {
+    <ta-doc-list [items]="docs()" [emptyMessage]="emptyMessage" [downloadLabel]="downloadLabel" />
+  }
+</div>

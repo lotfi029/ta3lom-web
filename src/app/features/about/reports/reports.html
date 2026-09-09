@@ -1,0 +1,13 @@
+<div class="wrap page">
+  <h1>{{ title }}</h1>
+  <p class="sec-lede">{{ lede }}</p>
+  <ta-about-subnav />
+
+  @if (data.reportsDocs.isLoading()) {
+    <p class="state">…</p>
+  } @else if (data.reportsDocs.error()) {
+    <p class="state">{{ i18n.pick('تعذر تحميل التقارير.', 'Could not load reports.') }}</p>
+  } @else {
+    <ta-doc-list [items]="docs()" [emptyMessage]="emptyMessage" [downloadLabel]="downloadLabel" />
+  }
+</div>

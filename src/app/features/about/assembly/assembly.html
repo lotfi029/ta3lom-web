@@ -1,0 +1,13 @@
+<div class="wrap page">
+  <h1>{{ title }}</h1>
+  <p class="sec-lede">{{ lede }}</p>
+  <ta-about-subnav />
+
+  @if (data.assemblyDocs.isLoading()) {
+    <p class="state">…</p>
+  } @else if (data.assemblyDocs.error()) {
+    <p class="state">{{ i18n.pick('تعذر تحميل المحاضر.', 'Could not load minutes.') }}</p>
+  } @else {
+    <ta-doc-list [items]="docs()" [emptyMessage]="emptyMessage" [downloadLabel]="downloadLabel" />
+  }
+</div>

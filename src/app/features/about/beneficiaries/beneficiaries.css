@@ -1,0 +1,24 @@
+.who {
+  max-width: none;
+  margin-block-end: var(--space-8);
+}
+
+h2 {
+  margin-block: var(--space-8) var(--space-5);
+}
+
+.criterion {
+  background: var(--gray);
+  border-radius: var(--rc);
+  padding: var(--space-5);
+}
+
+.criterion h3 {
+  font-size: 1.05rem;
+  margin-block-end: var(--space-2);
+}
+
+.criterion p {
+  color: var(--muted-on-gray);
+  font-size: 0.92rem;
+}

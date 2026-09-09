@@ -1,0 +1,53 @@
+<div class="wrap page">
+  <h1>{{ title }}</h1>
+  <p class="sec-lede">{{ lede }}</p>
+  <ta-about-subnav />
+
+  @if (data.leadershipStructure.isLoading()) {
+    <p class="state">…</p>
+  } @else if (data.leadershipStructure.error()) {
+    <p class="state">{{ i18n.pick('تعذر تحميل الهيكل التنظيمي.', 'Could not load the org structure.') }}</p>
+  } @else if ((data.leadershipStructure.value()?.length ?? 0) === 0) {
+    <p class="state">{{ emptyMessage }}</p>
+  } @else {
+    <ng-template #node let-nodes let-level="level">
+      @for (n of nodes; track n.id) {
+        <section class="org-node">
+          <div class="org-heading" role="heading" [attr.aria-level]="level">{{ label(n.nameAr, n.nameEn) }}</div>
+          @if (n.members.length > 0) {
+            <div class="grid g3">
+              @for (member of n.members; track member.id) {
+                <div class="member-card">
+                  <ta-image
+                    [src]="member.photo?.url ?? ''"
+                    [alt]="member.photo ? label(member.photo.altAr, member.photo.altEn) : label(member.nameAr, member.nameEn)"
+                    [width]="200"
+                    [height]="200"
+                    imgClass="img-cover"
+                  />
+                  <b>{{ label(member.nameAr, member.nameEn) }}</b>
+                  <span>{{ label(member.titleAr, member.titleEn) }}</span>
+                  @if (member.briefAr) {
+                    <p>{{ label(member.briefAr, member.briefEn) }}</p>
+                  }
+                </div>
+              }
+            </div>
+          }
+          @if (n.children.length > 0) {
+            <div class="org-children">
+              <ng-container
+                [ngTemplateOutlet]="node"
+                [ngTemplateOutletContext]="{ $implicit: n.children, level: level + 1 }"
+              />
+            </div>
+          }
+        </section>
+      }
+    </ng-template>
+    <ng-container
+      [ngTemplateOutlet]="node"
+      [ngTemplateOutletContext]="{ $implicit: data.leadershipStructure.value(), level: 2 }"
+    />
+  }
+</div>
