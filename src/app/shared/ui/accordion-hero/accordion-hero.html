@@ -7,7 +7,15 @@
       (mouseenter)="pause(); select(i)"
       (focus)="pause(); select(i)"
     >
-      <ta-image class="art" [src]="item.imageSrc" [alt]="item.imageAlt" [width]="400" [height]="500" imgClass="img-cover" />
+      <ta-image
+        class="art"
+        [src]="item.imageSrc"
+        [alt]="item.imageAlt"
+        [width]="400"
+        [height]="500"
+        [priority]="i === 0"
+        imgClass="img-cover"
+      />
       <span class="num mono">0{{ i + 1 }}</span>
       <span class="lbl">
         <b>{{ item.label }}</b>

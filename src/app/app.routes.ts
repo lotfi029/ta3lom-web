@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { Home } from './features/home/home';
 import { PlaceholderPage, PlaceholderRouteData } from './features/placeholder/placeholder-page';
 import { SlugPlaceholderPage } from './features/placeholder/slug-placeholder-page';
 
@@ -12,7 +13,7 @@ function page(placeholder: PlaceholderRouteData) {
 }
 
 export const routes: Routes = [
-  { path: '', ...page({ titleAr: 'الرئيسية', titleEn: 'Home', descriptionAr: 'الصفحة الرئيسية لجمعية التعلم الإلكتروني.', descriptionEn: 'The E-Learning Association home page.' }) },
+  { path: '', component: Home },
   { path: 'about/identity', ...page({ titleAr: 'الهوية والرسالة', titleEn: 'Identity & mission', descriptionAr: 'الرؤية والرسالة والقيم والأهداف.', descriptionEn: 'Vision, mission, values and objectives.' }) },
   { path: 'about/leadership', ...page({ titleAr: 'القيادة والهيكل', titleEn: 'Leadership & structure', descriptionAr: 'المدير التنفيذي ومجلس الإدارة والهيكل التنظيمي والمتطوعون.', descriptionEn: 'Executive director, board, org chart and volunteers.' }) },
   { path: 'about/governance', ...page({ titleAr: 'الحوكمة والسياسات', titleEn: 'Governance & policies', descriptionAr: 'السياسات واللوائح المعتمدة.', descriptionEn: 'Approved policies and bylaws.' }) },

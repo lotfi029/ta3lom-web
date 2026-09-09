@@ -1,0 +1,274 @@
+<section class="hero">
+  <svg class="hero-logo" viewBox="380 320 1250 1060" aria-hidden="true"><use href="logo.svg#logo-src" /></svg>
+  <div class="wrap">
+    <span class="eyebrow">{{ eyebrow }}</span>
+    <h1>{{ leadStart }}<br /><em>{{ leadAccent }}</em></h1>
+    <p>{{ lede }}</p>
+    <div class="cta">
+      <ta-button variant="lite" routerLink="/programs">{{ cta1 }}</ta-button>
+      <ta-button variant="ghost" routerLink="/about/identity">{{ cta2 }}</ta-button>
+    </div>
+    <div class="guar">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M12 2l8 4v6c0 5-3.5 9-8 10-4.5-1-8-5-8-10V6z" />
+        <path d="M9 12l2 2 4-4" />
+      </svg>
+      {{ guarantee }}
+    </div>
+
+    <!-- Section 2: visual-only search pill, routes to /programs -->
+    <form class="search" (submit)="goToPrograms($event)">
+      <input [placeholder]="searchPlaceholder" [attr.aria-label]="searchPlaceholder" />
+      <ta-button variant="primary" size="sm" type="submit">{{ searchLabel }}</ta-button>
+    </form>
+
+    <!-- Section 3: accordion hero cards -->
+    @if (data.programs.isLoading()) {
+      <p class="state">…</p>
+    } @else if (data.programs.error()) {
+      <p class="state">{{ label('تعذر تحميل البرامج المميزة.', 'Could not load featured programs.') }}</p>
+    } @else if (accordionItems().length > 0) {
+      <ta-accordion-hero [items]="accordionItems()" />
+    }
+  </div>
+</section>
+
+<!-- Section 4: pillars -->
+<div class="wrap">
+  <div class="pillars">
+    @for (pillar of pillars; track pillar.path) {
+      <a class="pillar" [routerLink]="pillar.path">
+        <div>
+          <b>{{ pillar.title }}</b>
+          <span>{{ pillar.subtitle }}</span>
+        </div>
+      </a>
+    }
+  </div>
+</div>
+
+<!-- Section 5: impact statistics -->
+<section>
+  <div class="wrap">
+    <div class="sec-head">
+      <div>
+        <span class="eyebrow-sm">{{ statsLabel }}</span>
+        <h2 class="sec-title">{{ statsTitle }}</h2>
+      </div>
+    </div>
+    @if (data.stats.isLoading()) {
+      <p class="state">…</p>
+    } @else if (data.stats.error()) {
+      <p class="state">{{ label('تعذر تحميل الإحصائيات.', 'Could not load statistics.') }}</p>
+    } @else if ((data.stats.value()?.items?.length ?? 0) === 0) {
+      <p class="state">{{ label('لا توجد إحصائيات منشورة بعد.', 'No statistics published yet.') }}</p>
+    } @else {
+      <div class="grid g4">
+        @for (stat of data.stats.value()!.items; track stat.key) {
+          <div class="stat-card">
+            <ta-stat [value]="stat.programs ?? 0" [label]="label(stat.labelAr, stat.labelEn)" />
+            <span class="stat-sub mono">{{ stat.beneficiaries ?? 0 }} {{ beneficiariesWord }}</span>
+          </div>
+        }
+      </div>
+    }
+  </div>
+</section>
+
+<!-- Section 6: programs strip -->
+<section style="padding-top: 0">
+  <div class="wrap">
+    <div class="sec-head">
+      <div>
+        <span class="eyebrow-sm">{{ programsLabel }}</span>
+        <h2 class="sec-title">{{ programsTitle }}</h2>
+        <p class="sec-lede">{{ programsLede }}</p>
+      </div>
+      <ta-button variant="ghost" routerLink="/programs">{{ programsAll }}</ta-button>
+    </div>
+    @if (data.programs.isLoading()) {
+      <p class="state">…</p>
+    } @else if (data.programs.error()) {
+      <p class="state">{{ label('تعذر تحميل البرامج.', 'Could not load programs.') }}</p>
+    } @else if ((data.programs.value()?.items?.length ?? 0) === 0) {
+      <p class="state">{{ label('لا توجد برامج منشورة بعد.', 'No programs published yet.') }}</p>
+    } @else {
+      <div class="grid g3">
+        @for (program of data.programs.value()!.items; track program.id) {
+          <ta-card [routerLink]="'/programs/' + program.slug">
+            <div class="tile">
+              <ta-image
+                [src]="program.thumbnail?.url ?? ''"
+                [alt]="program.thumbnail ? label(program.thumbnail.altAr, program.thumbnail.altEn) : label(program.titleAr, program.titleEn)"
+                [width]="400"
+                [height]="225"
+                imgClass="img-cover"
+              />
+            </div>
+            <ta-chip>{{ label(program.category.nameAr, program.category.nameEn) }}</ta-chip>
+            <h3>{{ label(program.titleAr, program.titleEn) }}</h3>
+            <p>{{ label(program.summaryAr, program.summaryEn) }}</p>
+          </ta-card>
+        }
+      </div>
+    }
+  </div>
+</section>
+
+<!-- Section 7: video strip -->
+<section class="dark">
+  <div class="wrap">
+    <div class="sec-head center">
+      <span class="eyebrow-sm">{{ videosLabel }}</span>
+      <h2 class="sec-title grad-text">{{ videosTitle }}</h2>
+      <p class="sec-lede">{{ videosLede }}</p>
+    </div>
+    @if (data.videos.isLoading()) {
+      <p class="state">…</p>
+    } @else if (data.videos.error()) {
+      <p class="state">{{ label('تعذر تحميل مقاطع الفيديو.', 'Could not load videos.') }}</p>
+    } @else if ((data.videos.value()?.items?.length ?? 0) === 0) {
+      <p class="state">{{ label('لا توجد مقاطع منشورة بعد.', 'No videos published yet.') }}</p>
+    } @else {
+      <div class="grid g4">
+        @for (video of data.videos.value()!.items; track video.id) {
+          <ta-card routerLink="/videos">
+            <div class="tile">
+              <ta-image
+                [src]="video.thumbnail?.url ?? 'https://i.ytimg.com/vi/' + video.youtubeId + '/hqdefault.jpg'"
+                [alt]="video.thumbnail ? label(video.thumbnail.altAr, video.thumbnail.altEn) : label(video.titleAr, video.titleEn)"
+                [width]="320"
+                [height]="180"
+                imgClass="img-cover"
+              />
+              <span class="dur mono">{{ video.duration }}</span>
+            </div>
+            <h3>{{ label(video.titleAr, video.titleEn) }}</h3>
+          </ta-card>
+        }
+      </div>
+      <div class="center-cta">
+        <ta-button variant="lite" routerLink="/videos">{{ videosAll }}</ta-button>
+      </div>
+    }
+  </div>
+</section>
+
+<!-- Section 8: services -->
+<section>
+  <div class="wrap">
+    <div class="sec-head">
+      <div>
+        <h2 class="sec-title">{{ servicesTitle }}</h2>
+        <p class="sec-lede">{{ servicesLede }}</p>
+      </div>
+    </div>
+    <div class="grid g4">
+      @for (service of services; track service.title) {
+        <ta-card>
+          <h3>{{ service.title }}</h3>
+          <p>{{ service.description }}</p>
+        </ta-card>
+      }
+    </div>
+  </div>
+</section>
+
+<!-- Section 9: media strip -->
+<section style="padding-top: 0">
+  <div class="wrap">
+    <div class="sec-head">
+      <div>
+        <h2 class="sec-title">{{ mediaTitle }}</h2>
+      </div>
+      <ta-button variant="ghost" routerLink="/media/articles">{{ mediaAll }}</ta-button>
+    </div>
+    @if (data.news.isLoading() || data.articles.isLoading()) {
+      <p class="state">…</p>
+    } @else if (data.news.error() || data.articles.error()) {
+      <p class="state">{{ label('تعذر تحميل المحتوى الإعلامي.', 'Could not load media content.') }}</p>
+    } @else if (mediaItems().length === 0) {
+      <p class="state">{{ label('لا يوجد محتوى منشور بعد.', 'No content published yet.') }}</p>
+    } @else {
+      <div class="grid g3">
+        @for (post of mediaItems(); track post.id) {
+          <ta-card [routerLink]="'/media/' + post.kind + '/' + post.slug">
+            <div class="tile">
+              <ta-image
+                [src]="post.thumbnail?.url ?? ''"
+                [alt]="post.thumbnail ? label(post.thumbnail.altAr, post.thumbnail.altEn) : label(post.titleAr, post.titleEn)"
+                [width]="400"
+                [height]="225"
+                imgClass="img-cover"
+              />
+            </div>
+            <span class="date mono">{{ i18n.formatDate(post.publishedOn) }}</span>
+            <h3>{{ label(post.titleAr, post.titleEn) }}</h3>
+            <p>{{ label(post.excerptAr, post.excerptEn) }}</p>
+          </ta-card>
+        }
+      </div>
+    }
+  </div>
+</section>
+
+<!-- Section 10: partners marquee -->
+<section class="partners-section">
+  <div class="wrap">
+    <div class="sec-head center">
+      <h2 class="sec-title">{{ partnersTitle }}</h2>
+    </div>
+  </div>
+  @if (data.partners.isLoading()) {
+    <p class="state">…</p>
+  } @else if (data.partners.error()) {
+    <p class="state">{{ label('تعذر تحميل الشركاء.', 'Could not load partners.') }}</p>
+  } @else if (partnersFlat().length === 0) {
+    <p class="state">{{ label('لا يوجد شركاء منشورون بعد.', 'No partners published yet.') }}</p>
+  } @else {
+    <button
+      type="button"
+      class="marquee-toggle"
+      [attr.aria-pressed]="marqueePaused()"
+      [attr.aria-label]="marqueePaused() ? resumeLabel : pauseLabel"
+      (click)="toggleMarquee()"
+    >
+      @if (marqueePaused()) {
+        ▶
+      } @else {
+        ⏸
+      }
+    </button>
+    <div class="marquee" [class.paused]="marqueePaused()">
+      <div class="track">
+        @for (partner of partnersFlat().concat(partnersFlat()); track $index) {
+          <div class="logo">
+            <div class="logo-img">
+              <ta-image
+                [src]="partner.logo?.url ?? ''"
+                [alt]="partner.logo ? label(partner.logo.altAr, partner.logo.altEn) : label(partner.nameAr, partner.nameEn)"
+                [width]="120"
+                [height]="60"
+                imgClass="img-contain"
+              />
+            </div>
+            <b>{{ label(partner.nameAr, partner.nameEn) }}</b>
+          </div>
+        }
+      </div>
+    </div>
+  }
+</section>
+
+<!-- Section 11: donate band -->
+<div class="band-wrap">
+  <section class="band">
+    <div class="wrap">
+      <div>
+        <h2>{{ bandTitle }}</h2>
+        <p>{{ bandLede }}</p>
+      </div>
+      <ta-button variant="lite" routerLink="/donate">{{ donateLabel }}</ta-button>
+    </div>
+  </section>
+</div>

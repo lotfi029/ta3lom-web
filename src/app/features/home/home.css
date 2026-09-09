@@ -1,0 +1,128 @@
+.hero {
+  background: var(--indigo);
+  color: #fff;
+  position: relative;
+  overflow: hidden;
+  padding: 0;
+}
+
+.hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(900px 520px at 50% -10%, rgb(26 150 193 / 60%), transparent 60%),
+    radial-gradient(700px 400px at 85% 70%, rgb(195 175 114 / 22%), transparent 60%);
+  animation: glow 14s ease-in-out infinite alternate;
+}
+
+@keyframes glow {
+  to {
+    transform: translate3d(0, -30px, 0) scale(1.06);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero::before {
+    animation: none;
+  }
+}
+
+.hero-logo {
+  position: absolute;
+  inset-inline-end: -6%;
+  top: 8%;
+  width: min(46vw, 560px);
+  opacity: 0.07;
+}
+
+.hero .wrap {
+  position: relative;
+  z-index: 1;
+  padding-block: 72px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.hero .eyebrow {
+  background: rgb(195 175 114 / 18%);
+  color: var(--gold-200);
+}
+
+.hero h1 {
+  font-size: clamp(2.3rem, 6.4vw, 4.4rem);
+  line-height: 1.1;
+  color: #fff;
+  max-width: 16ch;
+}
+
+.hero h1 em {
+  font-style: normal;
+  color: var(--gold-200);
+}
+
+.hero p {
+  color: rgb(255 255 255 / 78%);
+  font-size: 1.1rem;
+  margin: 22px auto 30px;
+  max-width: 56ch;
+}
+
+.cta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+}
+
+.guar {
+  margin-block-start: 18px;
+  font-size: 0.85rem;
+  color: rgb(255 255 255 / 70%);
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.search {
+  display: flex;
+  align-items: center;
+  background: #fff;
+  border-radius: var(--rp);
+  padding-block: 6px;
+  padding-inline: 22px 6px;
+  width: min(640px, 100%);
+  margin: 34px auto 0;
+  box-shadow: var(--shadow-lg);
+}
+
+.search input {
+  border: 0;
+  background: none;
+  flex: 1;
+  font: inherit;
+  font-size: 0.95rem;
+  padding-block: 8px;
+  color: var(--ink);
+}
+
+.stat-card {
+  padding: var(--space-7) var(--space-6);
+  background: var(--gray);
+  border-radius: var(--rc);
+  text-align: center;
+}
+
+.stat-sub {
+  display: block;
+  color: var(--muted);
+  font-size: 0.85rem;
+  margin-block-start: var(--space-2);
+}
+
+.partners-section {
+  background: var(--gray);
+  padding-block-end: 60px;
+}

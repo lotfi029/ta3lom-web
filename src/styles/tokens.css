@@ -28,6 +28,10 @@
   --danger: #c8413b;
   --warn: #b4661a;
   --grad: linear-gradient(-87deg, #c3af72 0%, #1a96c1 52%, #5cc4e6 108%);
+
+  /* Horizontal mirror of --grad (angle negated) — for start-aligned text under dir="rtl",
+     so the colour sweep still tracks reading direction instead of physical left-to-right. */
+  --grad-rtl: linear-gradient(87deg, #c3af72 0%, #1a96c1 52%, #5cc4e6 108%);
   --footer-text: #9fb4bc;
 
   /* Lightened from the prototype's #6e8a93 — that value is 4.28:1 on --black, under the
