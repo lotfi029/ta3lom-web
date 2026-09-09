@@ -481,7 +481,9 @@ on('GET', '/media/:id/file', (req, res, { params }) => {
 on('GET', '/categories', (req, res, { query }) => {
   if (!query.scope) throw new ApiError(400, 'VALIDATION_FAILED', 'Validation failed', { fields: { scope: 'scope is required' } });
   const items = db.categories.filter((c) => c.published && c.scope === query.scope).sort((a, b) => a.sort - b.sort);
-  sendJson(res, 200, items.map(withUsageCount));
+  // Paged envelope, per 02-api-surface.md's "every list endpoint returns the same envelope" —
+  // programs.data.ts/videos.data.ts/media.data.ts all type this httpResource<PagedData<CategoryRef>>.
+  sendJson(res, 200, paged(items.map(withUsageCount), query.page, query.size ?? 100));
 });
 
 on('GET', '/partners', (req, res, { query }) => {
@@ -528,7 +530,9 @@ on('GET', '/contact/channels', (req, res, { query }) => {
   sendJson(res, 200, paged(items.map(contactChannelDto), query.page, query.size));
 });
 
-on('GET', '/stats', (req, res) => sendJson(res, 200, Object.values(db.stats)));
+// Paged envelope, not a bare array — home.data.ts types this httpResource<PagedData<StatItem>>,
+// consistent with "every list endpoint returns the same envelope" even for a fixed four rows.
+on('GET', '/stats', (req, res) => sendJson(res, 200, paged(Object.values(db.stats), 1, 4)));
 on('GET', '/settings', (req, res) => sendJson(res, 200, db.settings));
 
 // ---- forms ----
@@ -871,7 +875,7 @@ standardFive('pages', db.pages, { toDto: (x) => x, allowCreate: false, allowDele
 // stats: GET + PATCH only, keyed by string, not uuid — override the id lookup.
 on('GET', '/admin/stats', (req, res) => {
   requireAuth(req);
-  sendJson(res, 200, Object.values(db.stats));
+  sendJson(res, 200, paged(Object.values(db.stats), 1, 4));
 });
 on('GET', '/admin/stats/:key', (req, res, { params }) => {
   requireAuth(req);

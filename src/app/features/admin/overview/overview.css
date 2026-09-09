@@ -1,0 +1,132 @@
+/* Matches the approved prototype's admin panels (ta3lom-prototype.html:341-372), expressed
+   through tokens.css — a `#FBF3E9` warning tint in the prototype has no equivalent token, so
+   the closest existing one (--gold-tint) is reused rather than a new hex literal added. */
+.adm-h {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-block-end: var(--space-6);
+}
+
+.adm-h h1 {
+  font-size: 1.6rem;
+}
+
+.note {
+  color: var(--muted);
+  font-size: 0.9rem;
+  margin-block-start: var(--space-1);
+}
+
+.kcards {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-4);
+  margin-block-end: var(--space-6);
+}
+
+@media (width >= 900px) {
+  .kcards {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+.kc {
+  background: var(--bg);
+  border-radius: var(--rc);
+  padding: var(--space-5);
+}
+
+.kc b {
+  display: block;
+  font-size: 1.9rem;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+
+.kc span {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.panel {
+  background: var(--bg);
+  border-radius: var(--rc);
+  padding: var(--space-6);
+  margin-block-end: var(--space-5);
+}
+
+.panel h2 {
+  font-size: 1.05rem;
+  margin-block-end: var(--space-4);
+}
+
+.explanation {
+  color: var(--muted);
+  font-size: 0.9rem;
+  margin-block-end: var(--space-4);
+}
+
+.adm-note {
+  background: var(--tint);
+  border-radius: var(--r);
+  padding: var(--space-3) var(--space-4);
+  font-size: 0.85rem;
+  color: var(--brand-900);
+  margin-block-end: var(--space-5);
+}
+
+.adm-note.warn {
+  background: var(--gold-tint);
+
+  /* --warn itself is 3.83:1 on --gold-tint, under AA — --warn-on-tint clears it (6.33:1). */
+  color: var(--warn-on-tint);
+}
+
+.adm-note p {
+  margin: 0;
+}
+
+.rebuild-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+
+.last-build {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.actlog {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.actlog li {
+  display: flex;
+  gap: var(--space-3);
+  padding-block: var(--space-2);
+  border-block-end: 1px solid var(--gray-2);
+  font-size: 0.88rem;
+}
+
+.actlog li:last-child {
+  border-block-end: none;
+}
+
+.actlog .when {
+  font-family: var(--fm);
+  font-size: 0.75rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.state {
+  color: var(--muted);
+  font-size: 0.9rem;
+}

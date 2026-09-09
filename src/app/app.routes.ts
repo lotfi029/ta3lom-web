@@ -1,4 +1,6 @@
 import { Routes } from '@angular/router';
+import { authGuard } from './core/auth.guard';
+import { PublicLayout } from './layout/public-layout/public-layout';
 import { PlaceholderPage, PlaceholderRouteData } from './features/placeholder/placeholder-page';
 
 /**
@@ -12,62 +14,86 @@ function page(placeholder: PlaceholderRouteData) {
   return { component: PlaceholderPage, data: { placeholder } };
 }
 
+/**
+ * Session 2, Part 1: /admin/login and /admin are top-level entries, tried BEFORE the public
+ * layout block below — they must be, because that block's own trailing `**` child would
+ * otherwise swallow every /admin/* URL first (Angular tries top-level route configs in array
+ * order; a parent route's children are only tried once the parent itself is reached).
+ * /admin/login is the one unguarded admin route (docs/architecture/05-admin-shell.md). /admin
+ * itself, and everything under it, is lazy and behind canMatch: [authGuard] — see
+ * features/admin/admin.routes.ts — and excluded from prerendering, see app.routes.server.ts.
+ */
 export const routes: Routes = [
-  { path: '', loadComponent: () => import('./features/home/home').then((m) => m.Home) },
-  { path: 'about/identity', loadComponent: () => import('./features/about/identity/identity').then((m) => m.Identity) },
   {
-    path: 'about/leadership',
-    loadComponent: () => import('./features/about/leadership/leadership').then((m) => m.Leadership),
+    path: 'admin/login',
+    loadComponent: () => import('./features/admin/login/login').then((m) => m.Login),
   },
   {
-    path: 'about/governance',
-    loadComponent: () => import('./features/about/governance/governance').then((m) => m.Governance),
-  },
-  { path: 'about/reports', loadComponent: () => import('./features/about/reports/reports').then((m) => m.Reports) },
-  { path: 'about/assembly', loadComponent: () => import('./features/about/assembly/assembly').then((m) => m.Assembly) },
-  {
-    path: 'about/beneficiaries',
-    loadComponent: () => import('./features/about/beneficiaries/beneficiaries').then((m) => m.Beneficiaries),
+    path: 'admin',
+    canMatch: [authGuard],
+    loadChildren: () => import('./features/admin/admin.routes').then((m) => m.ADMIN_ROUTES),
   },
   {
-    path: 'programs',
-    loadComponent: () => import('./features/programs/programs-list/programs-list').then((m) => m.ProgramsList),
+    path: '',
+    component: PublicLayout,
+    children: [
+      { path: '', loadComponent: () => import('./features/home/home').then((m) => m.Home) },
+      { path: 'about/identity', loadComponent: () => import('./features/about/identity/identity').then((m) => m.Identity) },
+      {
+        path: 'about/leadership',
+        loadComponent: () => import('./features/about/leadership/leadership').then((m) => m.Leadership),
+      },
+      {
+        path: 'about/governance',
+        loadComponent: () => import('./features/about/governance/governance').then((m) => m.Governance),
+      },
+      { path: 'about/reports', loadComponent: () => import('./features/about/reports/reports').then((m) => m.Reports) },
+      { path: 'about/assembly', loadComponent: () => import('./features/about/assembly/assembly').then((m) => m.Assembly) },
+      {
+        path: 'about/beneficiaries',
+        loadComponent: () => import('./features/about/beneficiaries/beneficiaries').then((m) => m.Beneficiaries),
+      },
+      {
+        path: 'programs',
+        loadComponent: () => import('./features/programs/programs-list/programs-list').then((m) => m.ProgramsList),
+      },
+      {
+        path: 'programs/:slug',
+        loadComponent: () => import('./features/programs/program-detail/program-detail').then((m) => m.ProgramDetail),
+      },
+      { path: 'videos', loadComponent: () => import('./features/videos/videos').then((m) => m.Videos) },
+      { path: 'media/news', loadComponent: () => import('./features/media/news-list/news-list').then((m) => m.NewsList) },
+      {
+        path: 'media/news/:slug',
+        loadComponent: () => import('./features/media/post-detail/post-detail').then((m) => m.PostDetail),
+      },
+      {
+        path: 'media/articles',
+        loadComponent: () => import('./features/media/articles-list/articles-list').then((m) => m.ArticlesList),
+      },
+      {
+        path: 'media/articles/:slug',
+        loadComponent: () => import('./features/media/post-detail/post-detail').then((m) => m.PostDetail),
+      },
+      { path: 'media/press', loadComponent: () => import('./features/media/press/press').then((m) => m.Press) },
+      { path: 'partners', loadComponent: () => import('./features/partners/partners').then((m) => m.Partners) },
+      {
+        path: 'get-involved/volunteer',
+        loadComponent: () => import('./features/get-involved/volunteer/volunteer').then((m) => m.Volunteer),
+      },
+      {
+        path: 'get-involved/membership',
+        loadComponent: () => import('./features/get-involved/membership/membership').then((m) => m.Membership),
+      },
+      {
+        path: 'get-involved/careers',
+        loadComponent: () => import('./features/get-involved/careers/careers').then((m) => m.Careers),
+      },
+      { path: 'donate', ...page({ titleAr: 'تبرع الآن', titleEn: 'Donate', descriptionAr: 'ادعم برامج الجمعية بتبرعك.', descriptionEn: "Support the association's programs with your donation." }) },
+      { path: 'contact', loadComponent: () => import('./features/contact/contact').then((m) => m.Contact) },
+      { path: 'privacy', ...page({ titleAr: 'سياسة الخصوصية', titleEn: 'Privacy policy', descriptionAr: 'سياسة خصوصية الموقع.', descriptionEn: "The site's privacy policy." }) },
+      { path: 'not-found', ...page({ titleAr: 'الصفحة غير موجودة', titleEn: 'Page not found', descriptionAr: 'الصفحة المطلوبة غير موجودة.', descriptionEn: 'The requested page could not be found.' }) },
+      { path: '**', redirectTo: 'not-found' },
+    ],
   },
-  {
-    path: 'programs/:slug',
-    loadComponent: () => import('./features/programs/program-detail/program-detail').then((m) => m.ProgramDetail),
-  },
-  { path: 'videos', loadComponent: () => import('./features/videos/videos').then((m) => m.Videos) },
-  { path: 'media/news', loadComponent: () => import('./features/media/news-list/news-list').then((m) => m.NewsList) },
-  {
-    path: 'media/news/:slug',
-    loadComponent: () => import('./features/media/post-detail/post-detail').then((m) => m.PostDetail),
-  },
-  {
-    path: 'media/articles',
-    loadComponent: () => import('./features/media/articles-list/articles-list').then((m) => m.ArticlesList),
-  },
-  {
-    path: 'media/articles/:slug',
-    loadComponent: () => import('./features/media/post-detail/post-detail').then((m) => m.PostDetail),
-  },
-  { path: 'media/press', loadComponent: () => import('./features/media/press/press').then((m) => m.Press) },
-  { path: 'partners', loadComponent: () => import('./features/partners/partners').then((m) => m.Partners) },
-  {
-    path: 'get-involved/volunteer',
-    loadComponent: () => import('./features/get-involved/volunteer/volunteer').then((m) => m.Volunteer),
-  },
-  {
-    path: 'get-involved/membership',
-    loadComponent: () => import('./features/get-involved/membership/membership').then((m) => m.Membership),
-  },
-  {
-    path: 'get-involved/careers',
-    loadComponent: () => import('./features/get-involved/careers/careers').then((m) => m.Careers),
-  },
-  { path: 'donate', ...page({ titleAr: 'تبرع الآن', titleEn: 'Donate', descriptionAr: 'ادعم برامج الجمعية بتبرعك.', descriptionEn: "Support the association's programs with your donation." }) },
-  { path: 'contact', loadComponent: () => import('./features/contact/contact').then((m) => m.Contact) },
-  { path: 'privacy', ...page({ titleAr: 'سياسة الخصوصية', titleEn: 'Privacy policy', descriptionAr: 'سياسة خصوصية الموقع.', descriptionEn: "The site's privacy policy." }) },
-  { path: 'not-found', ...page({ titleAr: 'الصفحة غير موجودة', titleEn: 'Page not found', descriptionAr: 'الصفحة المطلوبة غير موجودة.', descriptionEn: 'The requested page could not be found.' }) },
-  { path: '**', redirectTo: 'not-found' },
 ];

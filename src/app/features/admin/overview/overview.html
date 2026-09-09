@@ -1,0 +1,78 @@
+<div class="adm-h">
+  <div>
+    <h1>{{ title }}</h1>
+    <p class="note">{{ note }}</p>
+  </div>
+</div>
+
+<div class="kcards">
+  <div class="kc">
+    <b>{{ data.mediaCount.value()?.total ?? '—' }}</b>
+    <span>{{ mediaLabel }}</span>
+  </div>
+  <div class="kc">
+    <b>{{ data.publishedProgramsCount.value()?.total ?? '—' }}</b>
+    <span>{{ programsLabel }}</span>
+  </div>
+  <div class="kc">
+    <b>{{ data.publishedPostsCount.value()?.total ?? '—' }}</b>
+    <span>{{ postsLabel }}</span>
+  </div>
+  <div class="kc">
+    <b>{{ data.publishedDocumentsCount.value()?.total ?? '—' }}</b>
+    <span>{{ documentsLabel }}</span>
+  </div>
+</div>
+
+@if ((data.missingAltCount.value()?.total ?? 0) > 0) {
+  <div class="adm-note warn">
+    <p>⚠️ {{ noAltMessage(data.missingAltCount.value()!.total) }}</p>
+  </div>
+}
+
+<div class="panel">
+  <h2>{{ rebuildTitle }}</h2>
+  <p class="explanation">{{ rebuildExplanation }}</p>
+
+  @if (rebuildError()) {
+    <p class="form-banner" role="alert">{{ rebuildError() }}</p>
+  }
+
+  <div class="rebuild-row">
+    <ta-button type="button" variant="primary" size="sm" [disabled]="rebuilding()" (click)="onRebuild()">
+      {{ rebuilding() ? rebuildingLabel : rebuildBtnLabel }}
+    </ta-button>
+
+    <span class="mono last-build" [attr.aria-live]="justRequested() ? 'polite' : null">
+      @if (data.rebuildStatus.value(); as status) {
+        @if (status.lastBuildAt) {
+          {{ lastRequestedLabel }}: {{ formatBuildTime(status.lastBuildAt) }}
+          ·
+          {{ status.state === 'running' ? stateRunningLabel : stateIdleLabel }}
+        } @else {
+          {{ neverBuiltLabel }}
+        }
+      }
+    </span>
+  </div>
+</div>
+
+<div class="panel">
+  <h2>{{ recentActivityTitle }}</h2>
+  @if (!isAdmin()) {
+    <p class="state">{{ auditAdminOnlyLabel }}</p>
+  } @else if (data.recentActivity.isLoading()) {
+    <p class="state">{{ i18n.pick('جارٍ التحميل…', 'Loading…') }}</p>
+  } @else if ((data.recentActivity.value()?.items.length ?? 0) > 0) {
+    <ul class="actlog">
+      @for (entry of data.recentActivity.value()!.items; track entry.id) {
+        <li>
+          <span class="when">{{ formatBuildTime(entry.createdAt) }}</span>
+          <span dir="ltr">{{ entry.actor }} — {{ entry.action }}</span>
+        </li>
+      }
+    </ul>
+  } @else {
+    <p class="state">{{ noActivityLabel }}</p>
+  }
+</div>

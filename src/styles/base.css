@@ -307,6 +307,14 @@ html[dir='rtl'] .grad-text {
   transform: scaleX(-1);
 }
 
+/* Same gotcha as .rtl-mirror above, global for the same reason — see features/admin/admin-shell
+   /admin-shell.css's own note. Arabic letterforms are contextual/joining, so positive
+   letter-spacing visibly breaks the connections between letters; this stays LTR-only. */
+html[dir='ltr'] .admin-nav-group {
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
 .date {
   font-size: 0.76rem;
   color: var(--muted);

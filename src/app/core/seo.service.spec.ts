@@ -91,4 +91,14 @@ describe('SeoService', () => {
     seo.set({ title: 't2', description: 'd2', canonical: 'https://ta3lom.sa/ar/' });
     expect(document.getElementById('ta-seo-json-ld')).toBeNull();
   });
+
+  it('setAdminTitle sets the title and a noindex robots tag, with no Open Graph or canonical', () => {
+    const seo = setup('ar');
+    seo.setAdminTitle('نظرة عامة — لوحة التحكم');
+
+    expect(TestBed.inject(Title).getTitle()).toBe('نظرة عامة — لوحة التحكم');
+    expect(TestBed.inject(Meta).getTag('name="robots"')?.content).toBe('noindex, nofollow');
+    expect(TestBed.inject(Meta).getTag('property="og:title"')).toBeNull();
+    expect(document.head.querySelector('link[rel="canonical"]')).toBeNull();
+  });
 });

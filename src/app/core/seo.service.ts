@@ -62,6 +62,18 @@ export class SeoService {
     this.setJsonLd(data.jsonLd);
   }
 
+  /**
+   * For /admin/** routes only. No Open Graph, no canonical, no hreflang alternates — those are
+   * for public, crawlable pages, and the admin is neither: it is excluded from prerendering
+   * entirely (ADR-002) and must never be indexed. `robots: noindex` is the one thing every
+   * admin screen still needs, which is why this stays on SeoService rather than becoming its
+   * own service — same Title/Meta injection, a narrower job.
+   */
+  setAdminTitle(title: string): void {
+    this.title.setTitle(title);
+    this.meta.updateTag({ name: 'robots', content: 'noindex, nofollow' });
+  }
+
   private setCanonicalAndAlternates(canonical: string): void {
     const arUrl = this.swapLocaleInUrl(canonical, 'ar');
     const enUrl = this.swapLocaleInUrl(canonical, 'en');

@@ -1,0 +1,57 @@
+<div class="login-page">
+  <form class="login-box form" [formRoot]="loginForm" (submit)="onSubmit()">
+    <h1>{{ title }}</h1>
+
+    @if (loginForm().errors().length > 0) {
+      <p class="form-banner" role="alert">{{ loginForm().errors()[0].message }}</p>
+    }
+
+    <div class="field">
+      <label for="l-email">{{ emailLabel }} <span class="req" aria-hidden="true">*</span></label>
+      <input
+        id="l-email"
+        type="email"
+        dir="ltr"
+        autocomplete="email"
+        [formField]="loginForm.email"
+        [attr.aria-invalid]="loginForm.email().touched() && !loginForm.email().valid()"
+        [attr.aria-describedby]="loginForm.email().touched() && !loginForm.email().valid() ? 'l-email-error' : null"
+      />
+      <ul class="field-errors" id="l-email-error" aria-live="polite">
+        @if (loginForm.email().touched() && !loginForm.email().valid()) {
+          @for (err of loginForm.email().errors(); track $index) {
+            <li>{{ err.message }}</li>
+          }
+        }
+      </ul>
+    </div>
+
+    <div class="field">
+      <label for="l-password">{{ passwordLabel }} <span class="req" aria-hidden="true">*</span></label>
+      <input
+        id="l-password"
+        type="password"
+        dir="ltr"
+        autocomplete="current-password"
+        [formField]="loginForm.password"
+        [attr.aria-invalid]="loginForm.password().touched() && !loginForm.password().valid()"
+        [attr.aria-describedby]="
+          loginForm.password().touched() && !loginForm.password().valid() ? 'l-password-error' : null
+        "
+      />
+      <ul class="field-errors" id="l-password-error" aria-live="polite">
+        @if (loginForm.password().touched() && !loginForm.password().valid()) {
+          @for (err of loginForm.password().errors(); track $index) {
+            <li>{{ err.message }}</li>
+          }
+        }
+      </ul>
+    </div>
+
+    <ta-button type="submit" variant="primary" [disabled]="submitting()">
+      {{ submitting() ? signingInLabel : submitLabel }}
+    </ta-button>
+
+    <p class="reset-hint">{{ resetHint }}</p>
+  </form>
+</div>

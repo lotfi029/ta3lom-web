@@ -31,6 +31,11 @@
   --green: #1e8e5a;
   --danger: #c8413b;
   --warn: #b4661a;
+
+  /* --warn on --gold-tint is 3.83:1, under the 4.5:1 AA text minimum (passes fine as a plain
+     icon/border accent). Use this instead for warning TEXT sitting on --gold-tint — 6.33:1.
+     Same derivation as --muted-on-gray above. */
+  --warn-on-tint: #824a12;
   --grad: linear-gradient(-87deg, #c3af72 0%, #1a96c1 52%, #5cc4e6 108%);
 
   /* Horizontal mirror of --grad (angle negated) — for start-aligned text under dir="rtl",
@@ -41,6 +46,13 @@
   /* Lightened from the prototype's #6e8a93 — that value is 4.28:1 on --black, under the
      4.5:1 AA text minimum; this is 5.24:1. */
   --footer-muted: #7f99a3;
+
+  /* Session 2, Part 1 — the admin sidebar's dark surface. Aliases onto the same values the
+     footer already uses (--black / --footer-text / --footer-muted), named for what they are
+     rather than where they first appeared, so admin CSS never references a "footer" token. */
+  --surface-dark: var(--black);
+  --on-surface-dark: var(--footer-text);
+  --on-surface-dark-muted: var(--footer-muted);
 
   color-scheme: light;
 

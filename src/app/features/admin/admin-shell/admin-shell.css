@@ -1,0 +1,171 @@
+.shell {
+  display: grid;
+  grid-template-columns: 260px 1fr;
+  min-block-size: 100vh;
+}
+
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  background: var(--surface-dark);
+  color: var(--on-surface-dark);
+  padding: var(--space-6) var(--space-5);
+  position: sticky;
+  inset-block-start: 0;
+  block-size: 100vh;
+  overflow-y: auto;
+}
+
+.brand {
+  font-weight: 700;
+  font-size: 1.05rem;
+  color: var(--bg);
+  text-decoration: none;
+  margin-block-end: var(--space-7);
+  min-block-size: 44px;
+  display: flex;
+  align-items: center;
+}
+
+nav {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  flex: 1;
+}
+
+nav a {
+  display: flex;
+  align-items: center;
+  min-block-size: 44px;
+  padding-inline: var(--space-3);
+  border-radius: var(--r);
+  color: var(--on-surface-dark);
+  text-decoration: none;
+  font-size: 0.92rem;
+}
+
+nav a:hover {
+  background: rgb(255 255 255 / 8%);
+  color: var(--bg);
+}
+
+nav a.on {
+  /* var(--bg) text on var(--brand) is 3.40:1, under the 4.5:1 AA minimum — --brand-900 clears
+     it (6.64:1) while staying the same brand hue. */
+  background: var(--brand-900);
+  color: var(--bg);
+  font-weight: 600;
+}
+
+nav a:focus-visible {
+  outline: 2px solid var(--bg);
+  outline-offset: 2px;
+}
+
+.admin-nav-group {
+  margin: var(--space-5) 0 var(--space-1);
+  padding-inline: var(--space-3);
+  font-size: 0.72rem;
+  color: var(--on-surface-dark-muted);
+}
+
+/* The LTR-only letter-spacing/uppercase for this class lives in base.css as a global utility,
+   not here — a component-scoped `html[dir='ltr'] .foo` rule can never match: Angular's emulated
+   encapsulation appends this component's content attribute to EVERY compound selector segment,
+   including `html[dir='ltr']`, and the real `<html>` element never carries it. Verified live:
+   the rule silently no-ops when written here. See base.css's `.admin-nav-group` rule and its
+   `.rtl-mirror` neighbour, which documents the same gotcha. */
+
+.who {
+  margin-block-start: var(--space-6);
+  padding-block-start: var(--space-5);
+  border-block-start: 1px solid rgb(255 255 255 / 12%);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.who b {
+  color: var(--bg);
+  font-size: 0.9rem;
+}
+
+.who span {
+  color: var(--on-surface-dark-muted);
+  font-size: 0.8rem;
+}
+
+.signout {
+  margin-block-start: var(--space-4);
+  min-block-size: 44px;
+  padding-inline: var(--space-3);
+  border: none;
+  border-radius: var(--r);
+  background: transparent;
+  color: var(--on-surface-dark);
+  text-align: start;
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+
+.signout:hover {
+  background: rgb(255 255 255 / 8%);
+  color: var(--bg);
+}
+
+.signout:focus-visible {
+  outline: 2px solid var(--bg);
+  outline-offset: 2px;
+}
+
+#admin-main {
+  padding: var(--space-7) var(--space-6);
+  min-inline-size: 0;
+}
+
+@media (width <= 820px) {
+  .shell {
+    grid-template-columns: 1fr;
+  }
+
+  .sidebar {
+    position: static;
+    block-size: auto;
+    flex-flow: row wrap;
+    align-items: center;
+    padding: var(--space-4);
+  }
+
+  .brand {
+    margin-block-end: 0;
+    margin-inline-end: var(--space-5);
+  }
+
+  nav {
+    flex-flow: row wrap;
+  }
+
+  .grp {
+    inline-size: 100%;
+    margin-block-start: var(--space-3);
+  }
+
+  .who {
+    margin-block-start: 0;
+    margin-inline-start: auto;
+    padding-block-start: 0;
+    border-block-start: none;
+    flex-direction: row;
+    gap: var(--space-2);
+    align-items: baseline;
+  }
+
+  .signout {
+    margin-block-start: 0;
+  }
+
+  #admin-main {
+    padding: var(--space-5) var(--space-4);
+  }
+}

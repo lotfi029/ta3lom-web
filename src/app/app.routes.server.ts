@@ -9,6 +9,13 @@ import { PROGRAM_SLUGS, NEWS_SLUGS, ARTICLE_SLUGS } from './prerender-manifest';
  * fetched from the API. See prerender-manifest.ts's own header comment.
  */
 export const serverRoutes: ServerRoute[] = [
+  // Session 2, Part 1: the whole admin tree is client-rendered, never prerendered — it is
+  // guarded by authGuard (which calls AuthService.silentRefresh(), a network call that must
+  // never run at build time), and its content is neither public nor meant to be crawled
+  // (see SeoService.setAdminTitle()'s noindex). This MUST come before the trailing `**` rule:
+  // ServerRoute patterns are matched in array order, same as the Angular Router itself, so a
+  // later `admin/**` entry would never be reached once `**` had already claimed the path.
+  { path: 'admin/**', renderMode: RenderMode.Client },
   {
     path: 'programs/:slug',
     renderMode: RenderMode.Prerender,

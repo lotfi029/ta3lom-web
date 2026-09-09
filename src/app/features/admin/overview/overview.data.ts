@@ -1,0 +1,59 @@
+import { HttpClient, httpResource } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+import { API_URL } from '../../../core/api.token';
+import { AuthService } from '../../../core/auth.service';
+import { PagedData } from '../../../core/paged-data';
+
+/**
+ * FR-32/rebuild.service.ts (ta3lom-api): `lastBuildAt` is the DISPATCH timestamp, not a
+ * completion timestamp — nothing calls back from the GitHub Actions run, so the API has no way
+ * to know whether the build actually succeeded. `state` is a heuristic ("running" for ten
+ * minutes after a dispatch, then "idle"), not a real status. The overview screen's copy must
+ * say "requested", never "successful" — see overview.html.
+ */
+export interface RebuildStatus {
+  lastBuildAt: string | null;
+  state: 'idle' | 'running';
+}
+
+export interface AuditEntry {
+  id: string;
+  actor: string;
+  action: string;
+  entity: string;
+  entityId: string | null;
+  createdAt: string;
+}
+
+@Injectable({ providedIn: 'root' })
+export class AdminOverviewData {
+  private readonly http = inject(HttpClient);
+  private readonly api = inject(API_URL);
+  private readonly auth = inject(AuthService);
+
+  readonly rebuildStatus = httpResource<RebuildStatus>(() => `${this.api}/admin/rebuild/status`);
+
+  // Four KPI cards (docs/architecture/05-admin-shell.md). There is no dedicated count endpoint —
+  // every list envelope carries `total`, so `size=1` reads the count at minimal payload cost.
+  readonly mediaCount = httpResource<PagedData<unknown>>(() => `${this.api}/admin/media?size=1`);
+  readonly publishedProgramsCount = httpResource<PagedData<unknown>>(() => `${this.api}/admin/programs?published=true&size=1`);
+  readonly publishedPostsCount = httpResource<PagedData<unknown>>(() => `${this.api}/admin/posts?published=true&size=1`);
+  readonly publishedDocumentsCount = httpResource<PagedData<unknown>>(() => `${this.api}/admin/documents?published=true&size=1`);
+
+  // Warning banners (05-admin-shell.md's "Overview" note): images with no alt text, documents
+  // with no file.
+  readonly missingAltCount = httpResource<PagedData<unknown>>(() => `${this.api}/admin/media?kind=image&missingAlt=true&size=1`);
+
+  // GET /admin/audit is admin-role only (ta3lom-api's RolesGuard) — 403s for an editor, which
+  // most editors (including أ. ريم herself) are. Returning undefined from the request factory
+  // skips the fetch entirely rather than issuing a request guaranteed to fail for most users.
+  readonly recentActivity = httpResource<PagedData<AuditEntry>>(() =>
+    this.auth.currentEditor()?.role === 'admin' ? `${this.api}/admin/audit?size=8` : undefined,
+  );
+
+  async rebuildNow(): Promise<void> {
+    await firstValueFrom(this.http.post(`${this.api}/admin/rebuild`, {}));
+    this.rebuildStatus.reload();
+  }
+}

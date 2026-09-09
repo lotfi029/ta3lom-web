@@ -1,0 +1,28 @@
+/* Matches the approved prototype's .login / .box treatment exactly (see
+   D:\Freelance\ELAMS\design\ta3lom-prototype.html:365-368), expressed through tokens.css. */
+.login-page {
+  min-block-size: 70vh;
+  display: grid;
+  place-items: center;
+  padding: var(--space-8) var(--space-5);
+  background: var(--gray);
+}
+
+.login-box {
+  background: var(--bg);
+  border-radius: var(--r-lg);
+  padding: var(--space-7);
+  inline-size: min(420px, 100%);
+  box-shadow: var(--shadow-md);
+}
+
+.login-box h1 {
+  font-size: 1.5rem;
+  margin-block-end: var(--space-2);
+}
+
+.reset-hint {
+  margin-block-start: var(--space-5);
+  font-size: 0.85rem;
+  color: var(--muted);
+}
