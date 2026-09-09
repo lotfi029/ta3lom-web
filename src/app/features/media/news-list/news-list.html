@@ -1,0 +1,45 @@
+<div class="wrap page">
+  <h1>{{ title }}</h1>
+  <p class="sec-lede">{{ lede }}</p>
+
+  @if (!data.categories.isLoading() && !data.categories.error()) {
+    <ta-filter-chips
+      [options]="categoryOptions()"
+      [active]="data.newsCategory()"
+      [allLabel]="allLabel"
+      [ariaLabel]="filtersLabel"
+      (categorySelected)="selectCategory($event)"
+    />
+  }
+
+  <div aria-live="polite">
+    @if (data.news.isLoading()) {
+      <p class="state">…</p>
+    } @else if (data.news.error()) {
+      <p class="state">{{ i18n.pick('تعذر تحميل الأخبار.', 'Could not load news.') }}</p>
+    } @else if ((data.news.value()?.items?.length ?? 0) === 0) {
+      <p class="state">{{ emptyMessage }}</p>
+    } @else {
+      <div class="grid g3">
+        @for (post of data.news.value()!.items; track post.id) {
+          <ta-card [routerLink]="'/media/news/' + post.slug">
+            <div class="tile">
+              @if (post.thumbnail?.url; as thumbUrl) {
+                <ta-image
+                  [src]="thumbUrl"
+                  [alt]="label(post.thumbnail!.altAr, post.thumbnail!.altEn) || label(post.titleAr, post.titleEn)"
+                  [width]="400"
+                  [height]="225"
+                  imgClass="img-cover"
+                />
+              }
+            </div>
+            <span class="date mono">{{ i18n.formatDate(post.publishedOn) }}</span>
+            <h2>{{ label(post.titleAr, post.titleEn) }}</h2>
+            <p>{{ label(post.excerptAr, post.excerptEn) }}</p>
+          </ta-card>
+        }
+      </div>
+    }
+  </div>
+</div>

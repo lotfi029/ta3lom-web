@@ -10,14 +10,16 @@
   @let p = data.value()!;
   <article class="wrap page">
     <div class="tile hero-tile">
-      <ta-image
-        [src]="p.thumbnail?.url ?? ''"
-        [alt]="p.thumbnail ? label(p.thumbnail.altAr, p.thumbnail.altEn) : label(p.titleAr, p.titleEn)"
-        [width]="1200"
-        [height]="675"
-        [priority]="true"
-        imgClass="img-cover"
-      />
+      @if (p.thumbnail?.url; as thumbUrl) {
+        <ta-image
+          [src]="thumbUrl"
+          [alt]="label(p.thumbnail!.altAr, p.thumbnail!.altEn) || label(p.titleAr, p.titleEn)"
+          [width]="1200"
+          [height]="675"
+          [priority]="true"
+          imgClass="img-cover"
+        />
+      }
     </div>
 
     <ta-chip>{{ label(p.category.nameAr, p.category.nameEn) }}</ta-chip>

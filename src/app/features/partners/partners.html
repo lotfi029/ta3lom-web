@@ -1,0 +1,53 @@
+<div class="wrap page">
+  <h1>{{ title }}</h1>
+  <p class="sec-lede">{{ lede }}</p>
+
+  @if (data.grouped.isLoading()) {
+    <p class="state">…</p>
+  } @else if (data.grouped.error()) {
+    <p class="state">{{ i18n.pick('تعذر تحميل الشركاء.', 'Could not load partners.') }}</p>
+  } @else if (groups().length === 0) {
+    <p class="state">{{ emptyMessage }}</p>
+  } @else {
+    @for (group of groups(); track group.type) {
+      <section class="partner-group">
+        <h2>{{ group.heading }}</h2>
+        <div class="grid g3">
+          @for (partner of group.items; track partner.id) {
+            <div class="partner-card">
+              <div class="partner-logo">
+                @if (partner.logo?.url; as logoUrl) {
+                  <ta-image
+                    [src]="logoUrl"
+                    [alt]="label(partner.logo!.altAr, partner.logo!.altEn) || label(partner.nameAr, partner.nameEn)"
+                    [width]="160"
+                    [height]="90"
+                    imgClass="img-contain"
+                  />
+                }
+              </div>
+              <b>{{ label(partner.nameAr, partner.nameEn) }}</b>
+              @if (partner.year) {
+                <span class="mono" dir="ltr">{{ partner.year }}</span>
+              }
+              @if (partner.briefAr) {
+                <p>{{ label(partner.briefAr, partner.briefEn) }}</p>
+              }
+              @if (partner.websiteUrl) {
+                <a class="website-link" [href]="partner.websiteUrl" target="_blank" rel="noopener noreferrer">
+                  {{ i18n.pick('زيارة الموقع', 'Visit website') }}
+                </a>
+              }
+            </div>
+          }
+        </div>
+      </section>
+    }
+  }
+
+  <section class="partner-cta">
+    <h2>{{ ctaTitle }}</h2>
+    <p>{{ ctaLede }}</p>
+    <ta-button variant="primary" routerLink="/contact">{{ ctaLabel }}</ta-button>
+  </section>
+</div>

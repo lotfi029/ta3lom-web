@@ -18,13 +18,15 @@
             <div class="grid g3">
               @for (member of n.members; track member.id) {
                 <div class="member-card">
-                  <ta-image
-                    [src]="member.photo?.url ?? ''"
-                    [alt]="member.photo ? label(member.photo.altAr, member.photo.altEn) : label(member.nameAr, member.nameEn)"
-                    [width]="200"
-                    [height]="200"
-                    imgClass="img-cover"
-                  />
+                  @if (member.photo?.url; as photoUrl) {
+                    <ta-image
+                      [src]="photoUrl"
+                      [alt]="label(member.photo!.altAr, member.photo!.altEn) || label(member.nameAr, member.nameEn)"
+                      [width]="200"
+                      [height]="200"
+                      imgClass="img-cover"
+                    />
+                  }
                   <b>{{ label(member.nameAr, member.nameEn) }}</b>
                   <span>{{ label(member.titleAr, member.titleEn) }}</span>
                   @if (member.briefAr) {

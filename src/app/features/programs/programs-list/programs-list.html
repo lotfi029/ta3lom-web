@@ -24,13 +24,15 @@
         @for (program of data.list.value()!.items; track program.id) {
           <ta-card [routerLink]="'/programs/' + program.slug">
             <div class="tile">
-              <ta-image
-                [src]="program.thumbnail?.url ?? ''"
-                [alt]="program.thumbnail ? label(program.thumbnail.altAr, program.thumbnail.altEn) : label(program.titleAr, program.titleEn)"
-                [width]="400"
-                [height]="225"
-                imgClass="img-cover"
-              />
+              @if (program.thumbnail?.url; as thumbUrl) {
+                <ta-image
+                  [src]="thumbUrl"
+                  [alt]="label(program.thumbnail!.altAr, program.thumbnail!.altEn) || label(program.titleAr, program.titleEn)"
+                  [width]="400"
+                  [height]="225"
+                  imgClass="img-cover"
+                />
+              }
             </div>
             <ta-chip>{{ label(program.category.nameAr, program.category.nameEn) }}</ta-chip>
             <h2>{{ label(program.titleAr, program.titleEn) }}</h2>

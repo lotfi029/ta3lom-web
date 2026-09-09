@@ -1,0 +1,51 @@
+@if (data.isLoading()) {
+  <div class="wrap page">
+    <p class="state">…</p>
+  </div>
+} @else if (data.error() || !data.value()) {
+  <div class="wrap page">
+    <p class="state">{{ notFoundMessage }}</p>
+  </div>
+} @else {
+  @let p = data.value()!;
+  <article class="wrap page">
+    <a class="back-link" [routerLink]="backLink()">
+      <svg class="back-icon rtl-mirror" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M15 18l-6-6 6-6" />
+      </svg>
+      {{ backLabel() }}
+    </a>
+
+    <div class="tile hero-tile">
+      @if (p.thumbnail?.url; as thumbUrl) {
+        <ta-image
+          [src]="thumbUrl"
+          [alt]="label(p.thumbnail!.altAr, p.thumbnail!.altEn) || label(p.titleAr, p.titleEn)"
+          [width]="1200"
+          [height]="675"
+          [priority]="true"
+          imgClass="img-cover"
+        />
+      }
+    </div>
+
+    <span class="date mono">{{ i18n.formatDate(p.publishedOn) }}</span>
+    <h1>{{ label(p.titleAr, p.titleEn) }}</h1>
+
+    @if (body()) {
+      <div class="prose" [innerHTML]="body()"></div>
+    }
+
+    @if (attachmentItems().length > 0) {
+      <section class="attachments-section">
+        <h2>{{ i18n.pick('المرفقات', 'Attachments') }}</h2>
+        <ta-attachments
+          [items]="attachmentItems()"
+          [downloadLabel]="downloadLabel"
+          [playerLabel]="videoPlayerLabel"
+          [closeLabel]="closeLabel"
+        />
+      </section>
+    }
+  </article>
+}

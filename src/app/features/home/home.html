@@ -97,13 +97,15 @@
         @for (program of data.programs.value()!.items; track program.id) {
           <ta-card [routerLink]="'/programs/' + program.slug">
             <div class="tile">
-              <ta-image
-                [src]="program.thumbnail?.url ?? ''"
-                [alt]="program.thumbnail ? label(program.thumbnail.altAr, program.thumbnail.altEn) : label(program.titleAr, program.titleEn)"
-                [width]="400"
-                [height]="225"
-                imgClass="img-cover"
-              />
+              @if (program.thumbnail?.url; as thumbUrl) {
+                <ta-image
+                  [src]="thumbUrl"
+                  [alt]="label(program.thumbnail!.altAr, program.thumbnail!.altEn) || label(program.titleAr, program.titleEn)"
+                  [width]="400"
+                  [height]="225"
+                  imgClass="img-cover"
+                />
+              }
             </div>
             <ta-chip>{{ label(program.category.nameAr, program.category.nameEn) }}</ta-chip>
             <h3>{{ label(program.titleAr, program.titleEn) }}</h3>
@@ -194,13 +196,15 @@
         @for (post of mediaItems(); track post.id) {
           <ta-card [routerLink]="'/media/' + post.kind + '/' + post.slug">
             <div class="tile">
-              <ta-image
-                [src]="post.thumbnail?.url ?? ''"
-                [alt]="post.thumbnail ? label(post.thumbnail.altAr, post.thumbnail.altEn) : label(post.titleAr, post.titleEn)"
-                [width]="400"
-                [height]="225"
-                imgClass="img-cover"
-              />
+              @if (post.thumbnail?.url; as thumbUrl) {
+                <ta-image
+                  [src]="thumbUrl"
+                  [alt]="label(post.thumbnail!.altAr, post.thumbnail!.altEn) || label(post.titleAr, post.titleEn)"
+                  [width]="400"
+                  [height]="225"
+                  imgClass="img-cover"
+                />
+              }
             </div>
             <span class="date mono">{{ i18n.formatDate(post.publishedOn) }}</span>
             <h3>{{ label(post.titleAr, post.titleEn) }}</h3>
@@ -244,13 +248,15 @@
         @for (partner of partnersFlat().concat(partnersFlat()); track $index) {
           <div class="logo">
             <div class="logo-img">
-              <ta-image
-                [src]="partner.logo?.url ?? ''"
-                [alt]="partner.logo ? label(partner.logo.altAr, partner.logo.altEn) : label(partner.nameAr, partner.nameEn)"
-                [width]="120"
-                [height]="60"
-                imgClass="img-contain"
-              />
+              @if (partner.logo?.url; as logoUrl) {
+                <ta-image
+                  [src]="logoUrl"
+                  [alt]="label(partner.logo!.altAr, partner.logo!.altEn) || label(partner.nameAr, partner.nameEn)"
+                  [width]="120"
+                  [height]="60"
+                  imgClass="img-contain"
+                />
+              }
             </div>
             <b>{{ label(partner.nameAr, partner.nameEn) }}</b>
           </div>

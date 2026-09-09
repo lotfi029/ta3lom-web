@@ -1,0 +1,59 @@
+.partner-group {
+  margin-block-end: var(--space-9);
+}
+
+.partner-group h2 {
+  font-size: 1.3rem;
+  margin-block-end: var(--space-5);
+}
+
+.partner-card {
+  background: var(--gray);
+  border-radius: var(--rc);
+  padding: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  text-align: center;
+  align-items: center;
+}
+
+.partner-logo {
+  height: 90px;
+  width: 160px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.partner-card p {
+  color: var(--muted-on-gray);
+  font-size: 0.9rem;
+}
+
+.website-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 0.88rem;
+  font-weight: 500;
+}
+
+.partner-cta {
+  background: var(--tint);
+  border-radius: var(--rc);
+  padding: var(--space-7);
+  text-align: center;
+  margin-block-start: var(--space-8);
+}
+
+.partner-cta h2 {
+  font-size: 1.3rem;
+  margin-block-end: var(--space-3);
+}
+
+.partner-cta p {
+  color: var(--muted);
+  margin-inline: auto;
+  margin-block-end: var(--space-5);
+}

@@ -269,6 +269,18 @@ html[dir='rtl'] .grad-text {
   background-clip: text;
 }
 
+/**
+ * Global on purpose, like .grad-text above: a component-scoped `[dir='rtl'] .foo` rule
+ * doesn't work in Angular's emulated encapsulation — it scopes every compound selector in
+ * the chain, including `[dir='rtl']`, which then can never match `<html dir="rtl">` (that
+ * attribute never carries the component's own content-scoping attribute). This global
+ * utility mirrors a directional icon drawn for LTR (e.g. a "back" chevron) so it still
+ * points toward the start of the reading flow under RTL.
+ */
+[dir='rtl'] .rtl-mirror {
+  transform: scaleX(-1);
+}
+
 .date {
   font-size: 0.76rem;
   color: var(--muted);

@@ -1,0 +1,32 @@
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  margin-block-end: var(--space-5);
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.back-icon {
+  width: 16px;
+  height: 16px;
+}
+
+.hero-tile {
+  aspect-ratio: 16 / 9;
+  margin-block-end: var(--space-6);
+}
+
+h1 {
+  margin-block: var(--space-3) var(--space-8);
+}
+
+.attachments-section {
+  margin-block-start: var(--space-9);
+}
+
+.attachments-section h2 {
+  font-size: 1.3rem;
+  margin-block-end: var(--space-5);
+}

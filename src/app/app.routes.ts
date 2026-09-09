@@ -1,6 +1,5 @@
 import { Routes } from '@angular/router';
 import { PlaceholderPage, PlaceholderRouteData } from './features/placeholder/placeholder-page';
-import { SlugPlaceholderPage } from './features/placeholder/slug-placeholder-page';
 
 /**
  * FR-03's site map. Every real feature route is lazy (`loadComponent`) — eagerly importing
@@ -39,12 +38,21 @@ export const routes: Routes = [
     loadComponent: () => import('./features/programs/program-detail/program-detail').then((m) => m.ProgramDetail),
   },
   { path: 'videos', loadComponent: () => import('./features/videos/videos').then((m) => m.Videos) },
-  { path: 'media/news', ...page({ titleAr: 'الأخبار', titleEn: 'News', descriptionAr: 'آخر أخبار الجمعية.', descriptionEn: "The association's latest news." }) },
-  { path: 'media/news/:slug', component: SlugPlaceholderPage },
-  { path: 'media/articles', ...page({ titleAr: 'المقالات', titleEn: 'Articles', descriptionAr: 'مقالات تعليمية وتوعوية.', descriptionEn: 'Educational and awareness articles.' }) },
-  { path: 'media/articles/:slug', component: SlugPlaceholderPage },
-  { path: 'media/press', ...page({ titleAr: 'الملف الصحفي', titleEn: 'Press kit', descriptionAr: 'مستندات الملف الصحفي وجهة اتصال الإعلام.', descriptionEn: 'Press kit documents and the media contact.' }) },
-  { path: 'partners', ...page({ titleAr: 'الشركاء', titleEn: 'Partners', descriptionAr: 'شركاء التنفيذ والداعمون والجوائز.', descriptionEn: 'Implementation partners, donors and awards.' }) },
+  { path: 'media/news', loadComponent: () => import('./features/media/news-list/news-list').then((m) => m.NewsList) },
+  {
+    path: 'media/news/:slug',
+    loadComponent: () => import('./features/media/post-detail/post-detail').then((m) => m.PostDetail),
+  },
+  {
+    path: 'media/articles',
+    loadComponent: () => import('./features/media/articles-list/articles-list').then((m) => m.ArticlesList),
+  },
+  {
+    path: 'media/articles/:slug',
+    loadComponent: () => import('./features/media/post-detail/post-detail').then((m) => m.PostDetail),
+  },
+  { path: 'media/press', loadComponent: () => import('./features/media/press/press').then((m) => m.Press) },
+  { path: 'partners', loadComponent: () => import('./features/partners/partners').then((m) => m.Partners) },
   { path: 'get-involved/volunteer', ...page({ titleAr: 'التطوع', titleEn: 'Volunteer', descriptionAr: 'استمارة طلب التطوع.', descriptionEn: 'The volunteer application form.' }) },
   { path: 'get-involved/membership', ...page({ titleAr: 'عضوية المركز الإعلامي', titleEn: 'Media membership', descriptionAr: 'استمارة طلب عضوية المركز الإعلامي.', descriptionEn: 'The media membership application form.' }) },
   { path: 'get-involved/careers', ...page({ titleAr: 'خدمات الموظفين', titleEn: 'Employee services', descriptionAr: 'بوابة خدمات الموظفين.', descriptionEn: 'The employee services portal.' }) },

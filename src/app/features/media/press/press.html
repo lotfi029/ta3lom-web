@@ -1,0 +1,38 @@
+<div class="wrap page">
+  <h1>{{ title }}</h1>
+  <p class="sec-lede">{{ lede }}</p>
+
+  @if (data.pressDocs.isLoading()) {
+    <p class="state">…</p>
+  } @else if (data.pressDocs.error()) {
+    <p class="state">{{ i18n.pick('تعذر تحميل المستندات.', 'Could not load documents.') }}</p>
+  } @else {
+    <ta-doc-list [items]="docs()" [emptyMessage]="emptyMessage" [downloadLabel]="downloadLabel" />
+  }
+
+  <section class="contact-section">
+    <h2>{{ contactHeading }}</h2>
+    @if (directChannels().length === 0) {
+      <p class="state">{{ contactUnavailable }}</p>
+    } @else {
+      <ul class="contact-list">
+        @for (channel of directChannels(); track channel.id) {
+          <li>
+            <span class="contact-label">{{ channelLabel(channel) }}</span>
+            @if (channel.url) {
+              <a
+                class="contact-value"
+                [href]="channel.url"
+                [attr.aria-label]="channelLabel(channel) + ': ' + channel.value"
+                dir="ltr"
+                >{{ channel.value }}</a
+              >
+            } @else {
+              <span class="mono" dir="ltr">{{ channel.value }}</span>
+            }
+          </li>
+        }
+      </ul>
+    }
+  </section>
+</div>
