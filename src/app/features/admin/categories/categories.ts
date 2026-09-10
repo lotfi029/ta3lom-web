@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, Injector, inject, signal } from '@angular/core';
 import { FormField, FormRoot, form, maxLength, pattern, readonly, required, submit } from '@angular/forms/signals';
 import {
   AdminCategoriesData,
@@ -42,6 +42,7 @@ const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
   styleUrl: './categories.css',
 })
 export class Categories {
+  private readonly injector = inject(Injector);
   private readonly seo = inject(SeoService);
   protected readonly data = inject(AdminCategoriesData);
   protected readonly i18n = inject(I18nService);
@@ -108,7 +109,7 @@ export class Categories {
     this.editingScope.set(scope);
     this.editingCategory.set(null);
     this.model.set(this.emptyModel());
-    scrollToEditor();
+    scrollToEditor(this.injector);
   }
 
   protected startEdit(scope: CategoryScope, category: Category): void {
@@ -123,7 +124,7 @@ export class Categories {
       color: category.color ?? CATEGORY_COLORS[0].hex,
       published: category.published,
     });
-    scrollToEditor();
+    scrollToEditor(this.injector);
   }
 
   protected cancelEdit(): void {

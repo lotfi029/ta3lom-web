@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, ElementRef, Injector, afterNextRender, computed, inject, signal } from '@angular/core';
 import { I18nService } from '../../../core/i18n';
 import { SeoService } from '../../../core/seo.service';
 import { AdminVolunteersData, VolunteerArea, VOLUNTEER_AREAS_KEY } from '../../../core/admin-volunteers.data';
@@ -21,6 +21,8 @@ import { DataTable } from '../../../shared/ui/data-table/data-table';
 })
 export class Volunteers {
   private readonly seo = inject(SeoService);
+  private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
+  private readonly injector = inject(Injector);
   protected readonly data = inject(AdminVolunteersData);
   protected readonly i18n = inject(I18nService);
 
@@ -73,6 +75,11 @@ export class Volunteers {
     this.data.handledFilter.set(value === '' ? null : value === 'true');
   }
 
+  /** The button's visible text AND, per SC 2.5.3, part of its accessible name. */
+  protected handledLabel(submission: Submission): string {
+    return submission.handled ? this.i18n.pick('معالج', 'Handled') : this.i18n.pick('غير معالج', 'Unhandled');
+  }
+
   protected async toggleHandled(submission: Submission): Promise<void> {
     await this.data.markHandled(submission.id, !submission.handled);
   }
@@ -90,6 +97,20 @@ export class Volunteers {
   protected removeArea(index: number): void {
     this.draftAreas.set(this.areas().filter((_, i) => i !== index));
     this.areasSaved.set(false);
+
+    // The Remove button that was just clicked either now belongs to a different area (rows track
+    // by index, so the DOM node is reused) or has been destroyed outright, dropping focus to
+    // <body>. Neither is acceptable for a keyboard user, so put focus somewhere deliberate: the
+    // row that slid into this slot, else the last remaining row, else the "add" button.
+    const remaining = this.areas().length;
+    const target = remaining === 0 ? null : `#area-ar-${Math.min(index, remaining - 1)}`;
+    // afterNextRender, not requestAnimationFrame: zoneless change detection runs inside its own
+    // rAF callback, and one registered here from a click handler is queued ahead of it — so the
+    // element being focused would still be the pre-removal DOM.
+    afterNextRender(
+      () => this.host.nativeElement.querySelector<HTMLElement>(target ?? '[data-areas-foot] button')?.focus(),
+      { injector: this.injector },
+    );
   }
 
   protected async saveAreas(): Promise<void> {

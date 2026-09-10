@@ -5,6 +5,10 @@
         #dd
         class="dd"
         tabindex="-1"
+        [class.dismissed]="dismissedId() === group.id"
+        (mouseenter)="onEnter(group.id)"
+        (mouseleave)="onLeave(group.id)"
+        (focusin)="onFocusIn(group.id)"
         (keydown.escape)="closeAndFocus(group.id, trigger)"
         (focusout)="onFocusOut(group.id, $event, dd)"
       >
@@ -12,15 +16,14 @@
           #trigger
           type="button"
           (click)="toggle(group.id)"
-          [attr.aria-expanded]="openId() === group.id"
+          [attr.aria-expanded]="expanded(group.id)"
           [attr.aria-controls]="group.id"
         >
           {{ group.label }}<span class="car"></span>
         </button>
         <!-- `.open` class, NOT [hidden]: the menu also opens on hover and focus-within, and no
              CSS rule can override the hidden attribute. See the note in nav.css. `aria-expanded`
-             above stays bound to the click state — hover is a pointer affordance, and a screen
-             reader operates the button. -->
+             reports all three paths, not just the click — see expanded() in nav.ts. -->
         <div class="menu" [id]="group.id" [class.open]="openId() === group.id">
           @for (link of group.links; track link.path) {
             <a [routerLink]="link.path" routerLinkActive="on" (click)="close()">{{ link.label }}</a>

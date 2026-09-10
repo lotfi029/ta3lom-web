@@ -29,6 +29,10 @@ export function buildNavGroups(i18n: I18nService): NavGroup[] {
      * page: a dropdown trigger here is a <button>, not a link, so without it that page would be
      * reachable only through the about sub-nav — the same shape the media dropdown uses.
      *
+     * That child is labelled "نظرة عامة" and not the section name: giving it the same text as its
+     * own trigger puts two identically-named controls, with different roles and destinations, next
+     * to each other in a screen reader's elements list. The trigger already supplies the context.
+     *
      * The path stays /about/governance. Only the LABEL was renamed; a URL is a contract that
      * sitemap.xml, the prerendered output and any shared link already depend on.
      */
@@ -36,7 +40,7 @@ export function buildNavGroups(i18n: I18nService): NavGroup[] {
       id: 'nav-structure',
       label: i18n.pick('الهيكل الإداري', 'Administrative structure'),
       links: [
-        { label: i18n.pick('الهيكل الإداري', 'Administrative structure'), path: '/about/governance' },
+        { label: i18n.pick('نظرة عامة', 'Overview'), path: '/about/governance' },
         { label: i18n.pick('التقارير المالية', 'Financial reports'), path: '/about/reports' },
         { label: i18n.pick('الجمعية العمومية', 'General assembly'), path: '/about/assembly' },
         { label: i18n.pick('المستفيدون', 'Beneficiaries'), path: '/about/beneficiaries' },

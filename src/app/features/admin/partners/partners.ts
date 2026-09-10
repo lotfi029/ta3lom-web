@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, Injector, inject, signal } from '@angular/core';
 import { FormField, FormRoot, form, maxLength, pattern, required, submit } from '@angular/forms/signals';
 import { AdminPartnersData, CreatePartnerDto, Partner, PartnerType } from '../../../core/admin-partners.data';
 import { AssetRef } from '../../../core/admin-media.data';
@@ -39,6 +39,7 @@ const HTTPS_URL_PATTERN = /^https:\/\/.+/;
   styleUrl: './partners.css',
 })
 export class Partners {
+  private readonly injector = inject(Injector);
   private readonly seo = inject(SeoService);
   private readonly picker = inject(MediaPickerService);
   protected readonly data = inject(AdminPartnersData);
@@ -111,7 +112,7 @@ export class Partners {
     this.model.set(this.emptyModel());
     this.bodyAr.set('');
     this.bodyEn.set('');
-    scrollToEditor();
+    scrollToEditor(this.injector);
   }
 
   protected startEdit(type: PartnerType, partner: Partner): void {
@@ -130,7 +131,7 @@ export class Partners {
     });
     this.bodyAr.set(partner.bodyAr ?? '');
     this.bodyEn.set(partner.bodyEn ?? '');
-    scrollToEditor();
+    scrollToEditor(this.injector);
   }
 
   protected cancelEdit(): void {

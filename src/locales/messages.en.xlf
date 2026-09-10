@@ -62,6 +62,15 @@
         </context-group>
         <note priority="1" from="description">About section subnav landmark label</note>
       </trans-unit>
+      <trans-unit id="involveSubnavLabel" datatype="html">
+        <source>أقسام شارك معنا</source>
+        <target>Get involved sections</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/get-involved/get-involved-subnav.html</context>
+          <context context-type="linenumber">1</context>
+        </context-group>
+        <note priority="1" from="description">Get involved section subnav landmark label</note>
+      </trans-unit>
       <trans-unit id="benEligibilityHeading" datatype="html">
         <source>الفئات المستهدفة</source>
         <target>Who is eligible</target>

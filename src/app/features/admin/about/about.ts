@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, Injector, computed, inject, signal } from '@angular/core';
 import { FormField, FormRoot, form, maxLength, required, submit } from '@angular/forms/signals';
 import { AboutItem, AboutItemKind, AdminAboutItemsData, CreateAboutItemDto } from '../../../core/admin-about-items.data';
 import { AdminPage, AdminPagesData } from '../../../core/admin-pages.data';
@@ -35,6 +35,7 @@ interface ItemFormModel {
   styleUrl: './about.css',
 })
 export class About {
+  private readonly injector = inject(Injector);
   private readonly seo = inject(SeoService);
   protected readonly pagesData = inject(AdminPagesData);
   protected readonly itemsData = inject(AdminAboutItemsData);
@@ -73,7 +74,7 @@ export class About {
     this.pageBodyEn.set(page.bodyEn ?? '');
     this.pageMetaDescAr.set(page.metaDescAr ?? '');
     this.pageMetaDescEn.set(page.metaDescEn ?? '');
-    scrollToEditor();
+    scrollToEditor(this.injector);
   }
 
   protected cancelEditPage(): void {
@@ -165,7 +166,7 @@ export class About {
     this.editingKind.set(kind);
     this.editingItem.set(null);
     this.model.set({ ...this.emptyModel(), kind });
-    scrollToEditor();
+    scrollToEditor(this.injector);
   }
 
   protected startEditItem(kind: AboutItemKind, item: AboutItem): void {
@@ -179,7 +180,7 @@ export class About {
       bodyEn: item.bodyEn ?? '',
       published: item.published,
     });
-    scrollToEditor();
+    scrollToEditor(this.injector);
   }
 
   protected cancelEditItem(): void {

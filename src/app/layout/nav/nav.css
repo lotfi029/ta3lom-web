@@ -51,6 +51,13 @@
   transform: rotate(225deg);
 }
 
+/* Keeps the caret honest after Escape, where the menu is closed but the pointer may still be
+   inside the group. The `button` is there to match the specificity of the rule above (0,3,1) so
+   that this one, coming later, wins. */
+.dd.dismissed button .car {
+  transform: rotate(45deg);
+}
+
 /**
  * Visibility is CSS, NOT the `hidden` attribute, and that is the whole reason this works: no
  * `:hover` rule can override `hidden`, so while the menu was gated by `[hidden]` it could only
@@ -87,6 +94,18 @@
   opacity: 1;
   visibility: visible;
   transform: none;
+}
+
+/**
+ * Escape. Same specificity as the reveal rules above (0,3,0) and placed after them, so it wins on
+ * order — which is the only way to close a menu whose trigger still holds focus, since Escape
+ * leaves focus inside `.dd` and `:focus-within` would otherwise keep it open forever. Cleared as
+ * soon as the pointer or focus leaves the group (see nav.ts).
+ */
+.dd.dismissed .menu {
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(8px);
 }
 
 @media (prefers-reduced-motion: reduce) {

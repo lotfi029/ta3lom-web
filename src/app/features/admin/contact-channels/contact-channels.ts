@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, Injector, computed, inject, signal } from '@angular/core';
 import { FormField, FormRoot, disabled, form, maxLength, required, submit, validate } from '@angular/forms/signals';
 import { AssetRef } from '../../../core/admin-media.data';
 import {
@@ -61,6 +61,7 @@ function channelUrlError(type: ContactChannelType, url: string): string | null {
   styleUrl: './contact-channels.css',
 })
 export class ContactChannels {
+  private readonly injector = inject(Injector);
   private readonly seo = inject(SeoService);
   private readonly picker = inject(MediaPickerService);
   protected readonly data = inject(AdminContactChannelsData);
@@ -169,7 +170,7 @@ export class ContactChannels {
     this.editingChannel.set(null);
     this.icon.set(null);
     this.model.set(this.emptyModel());
-    scrollToEditor();
+    scrollToEditor(this.injector);
   }
 
   protected startEdit(channel: ContactChannel): void {
@@ -186,7 +187,7 @@ export class ContactChannels {
       iconId: channel.iconId,
       published: channel.published,
     });
-    scrollToEditor();
+    scrollToEditor(this.injector);
   }
 
   protected cancelEdit(): void {

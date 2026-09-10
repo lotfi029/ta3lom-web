@@ -22,6 +22,7 @@ export const ADMIN_ROUTES: Routes = [
       { path: 'documents', loadComponent: () => import('./documents/documents').then((m) => m.Documents) },
       { path: 'stats', loadComponent: () => import('./stats/stats').then((m) => m.Stats) },
       { path: 'submissions', loadComponent: () => import('./submissions/submissions').then((m) => m.Submissions) },
+      { path: 'volunteers', loadComponent: () => import('./volunteers/volunteers').then((m) => m.Volunteers) },
       { path: 'audit', canActivate: [roleGuard('admin')], loadComponent: () => import('./audit/audit').then((m) => m.Audit) },
       { path: 'editors', canActivate: [roleGuard('admin')], loadComponent: () => import('./editors/editors').then((m) => m.Editors) },
       { path: 'partners', loadComponent: () => import('./partners/partners').then((m) => m.Partners) },

@@ -59,6 +59,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
       { key: 'contact-channels', labelAr: 'بيانات التواصل', labelEn: 'Contact details', path: '/admin/contact-channels' },
       { key: 'stats', labelAr: 'الإحصاءات', labelEn: 'Stats', path: '/admin/stats' },
       { key: 'submissions', labelAr: 'النماذج الواردة', labelEn: 'Submissions', path: '/admin/submissions' },
+      { key: 'volunteers', labelAr: 'المتطوعون', labelEn: 'Volunteers', path: '/admin/volunteers' },
       { key: 'audit', labelAr: 'سجل التدقيق', labelEn: 'Audit log', path: '/admin/audit', adminOnly: true },
     ],
   },
