@@ -1,13 +1,27 @@
-<div class="wrap page">
-  <h1>{{ title }}</h1>
-  <p class="sec-lede">{{ lede }}</p>
-  <ta-about-subnav />
+<ta-page-head [heading]="title" [crumbs]="crumbs" />
+<ta-about-subnav />
 
-  @if (data.reportsDocs.isLoading()) {
-    <p class="state">…</p>
-  } @else if (data.reportsDocs.error()) {
-    <p class="state">{{ i18n.pick('تعذر تحميل التقارير.', 'Could not load reports.') }}</p>
-  } @else {
-    <ta-doc-list [items]="docs()" [emptyMessage]="emptyMessage" [downloadLabel]="downloadLabel" />
-  }
-</div>
+<section>
+  <div class="wrap">
+    <div class="split">
+      <div>
+        @if (data.reportsDocs.isLoading()) {
+          <p class="state">…</p>
+        } @else if (data.reportsDocs.error()) {
+          <p class="state">{{ i18n.pick('تعذر تحميل التقارير.', 'Could not load reports.') }}</p>
+        } @else {
+          <ta-doc-list [items]="docs()" [emptyMessage]="emptyMessage" [downloadLabel]="downloadLabel" />
+        }
+      </div>
+
+      <!-- Only rendered once the figure is real. An impact panel reading "0 beneficiaries"
+           while /stats is still loading, or because it failed, says something false. -->
+      @if (beneficiariesTotal() > 0) {
+        <aside class="aside summary" taReveal>
+          <h2>{{ summaryTitle }}</h2>
+          <ta-stat [value]="beneficiariesTotal()" [label]="beneficiariesLabel" align="start" />
+        </aside>
+      }
+    </div>
+  </div>
+</section>

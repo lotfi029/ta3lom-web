@@ -1,0 +1,59 @@
+/* Same amber standing notice the leadership screen uses — this screen shows the same class of
+   personal data, so it should look the same rather than inventing a second treatment. */
+.pdpl-notice {
+  background: var(--gold-tint);
+  border-radius: var(--r);
+  padding: var(--space-4) var(--space-5);
+  margin-block-end: var(--space-5);
+  color: var(--warn-on-tint);
+  font-size: 0.9rem;
+  max-width: none;
+}
+
+.field-hint {
+  font-size: 0.8rem;
+  color: var(--muted);
+  margin: 0 0 var(--space-4);
+}
+
+.areas {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin-block-end: var(--space-4);
+}
+
+/* The two labels sit beside the Remove button on a wide screen and stack below 700px, where a
+   three-column row would squeeze each input to nothing. */
+.area-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: end;
+}
+
+@media (width >= 700px) {
+  .area-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  }
+}
+
+.saved {
+  align-self: center;
+  font-size: 0.85rem;
+  color: var(--brand-700);
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin-block-end: var(--space-5);
+}
+
+.filters label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 0.9rem;
+}

@@ -21,7 +21,7 @@ export class Header {
   protected readonly groups: NavGroup[] = buildNavGroups(this.i18n);
   protected readonly siteName = this.i18n.pick('تعلم', 'ta3lom');
   protected readonly siteSubtitle = this.i18n.pick('جمعية التعلم الإلكتروني', 'E-Learning Association');
-  protected readonly donateLabel = this.i18n.pick('تبرع الآن', 'Donate');
+  protected readonly donateLabel = this.i18n.pick('المتجر', 'Store');
   protected readonly menuLabel = this.i18n.pick('القائمة', 'Menu');
   protected readonly logoAlt = this.i18n.pick('شعار جمعية التعلم الإلكتروني', 'E-Learning Association logo');
 

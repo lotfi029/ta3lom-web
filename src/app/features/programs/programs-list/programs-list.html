@@ -20,7 +20,7 @@
     } @else if ((data.list.value()?.items?.length ?? 0) === 0) {
       <p class="state">{{ emptyMessage }}</p>
     } @else {
-      <div class="grid g3">
+      <div class="grid g3" taReveal [taRevealStagger]="true">
         @for (program of data.list.value()!.items; track program.id) {
           <ta-card [routerLink]="'/programs/' + program.slug">
             <div class="tile">

@@ -5,12 +5,13 @@
 </div>
 
 @if (isCreating()) {
-  <form class="form inline-editor" [formRoot]="memberForm" (submit)="onSubmit()">
-    @if (memberForm().errors().length > 0) {
-      <p class="form-banner" role="alert">{{ memberForm().errors()[0].message }}</p>
-    }
+  <section class="edbox">
+    <h2 class="edbox-title">{{ editing() ? editTitle : newTitle }}</h2>
+    <form class="form edgrid" [formRoot]="memberForm" (submit)="onSubmit()">
+      @if (memberForm().errors().length > 0) {
+        <p class="form-banner full" role="alert">{{ memberForm().errors()[0].message }}</p>
+      }
 
-    <div class="field-row">
       <div class="field">
         <label for="member-type">{{ i18n.pick('النوع', 'Type') }} <span class="req" aria-hidden="true">*</span></label>
         <select
@@ -51,9 +52,7 @@
           }
         </ul>
       </div>
-    </div>
 
-    <div class="field-row">
       <div class="field">
         <label for="member-name-en">{{ i18n.pick('الاسم (English)', 'Name (English)') }}</label>
         <input id="member-name-en" type="text" dir="ltr" [formField]="memberForm.nameEn" />
@@ -76,14 +75,12 @@
           }
         </ul>
       </div>
-    </div>
 
-    <div class="field">
-      <label for="member-title-en">{{ i18n.pick('المسمى الوظيفي (English)', 'Title (English)') }}</label>
-      <input id="member-title-en" type="text" dir="ltr" [formField]="memberForm.titleEn" />
-    </div>
+      <div class="field">
+        <label for="member-title-en">{{ i18n.pick('المسمى الوظيفي (English)', 'Title (English)') }}</label>
+        <input id="member-title-en" type="text" dir="ltr" [formField]="memberForm.titleEn" />
+      </div>
 
-    <div class="field-row">
       <div class="field">
         <label for="member-phone">{{ i18n.pick('رقم الجوال', 'Mobile number') }}</label>
         <input
@@ -123,9 +120,7 @@
           }
         </ul>
       </div>
-    </div>
 
-    <div class="field-row">
       <div class="field">
         <label for="member-brief-ar">{{ i18n.pick('نبذة (عربي)', 'Brief (Arabic)') }}</label>
         <textarea id="member-brief-ar" rows="2" [formField]="memberForm.briefAr"></textarea>
@@ -134,33 +129,33 @@
         <label for="member-brief-en">{{ i18n.pick('نبذة (English)', 'Brief (English)') }}</label>
         <textarea id="member-brief-en" rows="2" dir="ltr" [formField]="memberForm.briefEn"></textarea>
       </div>
-    </div>
 
-    <div class="field">
-      <span class="thumb-label">{{ i18n.pick('الصورة الشخصية', 'Profile picture') }}</span>
-      <div class="thumb-row">
-        @if (photo(); as p) {
-          @if (p.url) {
-            <img class="thumb-preview round" [src]="p.url" [alt]="i18n.pick(p.altAr ?? '', p.altEn)" />
+      <div class="field">
+        <span class="thumb-label">{{ i18n.pick('الصورة الشخصية', 'Profile picture') }}</span>
+        <div class="thumb-row">
+          @if (photo(); as p) {
+            @if (p.url) {
+              <img class="thumb-preview round" [src]="p.url" [alt]="i18n.pick(p.altAr ?? '', p.altEn)" />
+            }
+            <ta-button type="button" variant="ghost" size="sm" (click)="pickPhoto()">{{ i18n.pick('تغيير', 'Change') }}</ta-button>
+            <ta-button type="button" variant="ghost" size="sm" (click)="clearPhoto()">{{ i18n.pick('إزالة', 'Remove') }}</ta-button>
+          } @else {
+            <ta-button type="button" variant="lite" size="sm" (click)="pickPhoto()">{{ i18n.pick('اختيار صورة', 'Choose an image') }}</ta-button>
           }
-          <ta-button type="button" variant="ghost" size="sm" (click)="pickPhoto()">{{ i18n.pick('تغيير', 'Change') }}</ta-button>
-          <ta-button type="button" variant="ghost" size="sm" (click)="clearPhoto()">{{ i18n.pick('إزالة', 'Remove') }}</ta-button>
-        } @else {
-          <ta-button type="button" variant="lite" size="sm" (click)="pickPhoto()">{{ i18n.pick('اختيار صورة', 'Choose an image') }}</ta-button>
-        }
+        </div>
       </div>
-    </div>
 
-    <label class="published-toggle">
-      <input type="checkbox" [checked]="model().published" (change)="model.set({ ...model(), published: $any($event.target).checked })" />
-      {{ i18n.pick('منشور', 'Published') }}
-    </label>
+      <label class="published-toggle">
+        <input type="checkbox" [checked]="model().published" (change)="model.set({ ...model(), published: $any($event.target).checked })" />
+        {{ i18n.pick('منشور', 'Published') }}
+      </label>
 
-    <div class="dialog-actions">
-      <ta-button type="button" variant="ghost" size="sm" (click)="cancelEdit()">{{ i18n.pick('إلغاء', 'Cancel') }}</ta-button>
-      <ta-button type="submit" variant="primary" size="sm" [disabled]="saving()">{{ i18n.pick('حفظ', 'Save') }}</ta-button>
-    </div>
-  </form>
+      <div class="full edbox-foot">
+        <ta-button type="button" variant="ghost" size="sm" (click)="cancelEdit()">{{ i18n.pick('إلغاء', 'Cancel') }}</ta-button>
+        <ta-button type="submit" variant="primary" size="sm" [disabled]="saving()">{{ i18n.pick('حفظ', 'Save') }}</ta-button>
+      </div>
+    </form>
+  </section>
 }
 
 @for (opt of typeOptions(); track opt.type.id) {

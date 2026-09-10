@@ -6,6 +6,9 @@ import { SeoService } from '../../../core/seo.service';
 import { mapSubmissionError } from '../../../core/signal-forms.util';
 import { GetInvolvedData } from '../get-involved.data';
 import { Button } from '../../../shared/ui/button/button';
+import { PageHead } from '../../../shared/ui/page-head/page-head';
+import { Reveal } from '../../../shared/util/reveal.directive';
+import { GetInvolvedSubnav } from '../get-involved-subnav';
 
 interface VolunteerModel {
   name: string;
@@ -22,7 +25,7 @@ const PHONE_PATTERN = /^0\d{2}\s?\d{3}\s?\d{4}$/;
 /** FR-26 / US-11. Abuse controls (FR-29) are the honeypot + elapsedMs, both checked server-side. */
 @Component({
   selector: 'ta-volunteer',
-  imports: [FormRoot, FormField, Button],
+  imports: [FormRoot, FormField, Button, PageHead, Reveal, GetInvolvedSubnav],
   templateUrl: './volunteer.html',
   styleUrl: './volunteer.css',
 })
@@ -35,6 +38,22 @@ export class Volunteer {
   protected readonly lede = this.i18n.pick(
     'شاركنا وقتك ومهاراتك في خدمة التعليم.',
     'Share your time and skills in the service of learning.',
+  );
+
+  protected readonly crumbs = [
+    { label: this.i18n.pick('الرئيسية', 'Home'), path: '/' },
+    { label: this.i18n.pick('شارك معنا', 'Get involved'), path: '/get-involved/volunteer' },
+    { label: this.title },
+  ];
+
+  /** The options come from the admin-managed `volunteer.areas` setting; the aside lists the same
+   *  set, so a visitor sees what they are choosing between before opening the select. */
+  protected readonly areas = this.data.volunteerAreas;
+  protected readonly areaPlaceholder = this.i18n.pick('اختر مجالاً', 'Choose an area');
+  protected readonly asideTitle = this.i18n.pick('المتطوعون', 'Volunteers');
+  protected readonly asideBody = this.i18n.pick(
+    'يعمل مع الجمعية متطوعون في إنتاج المحتوى والتدريب والدعم الميداني.',
+    'Volunteers work with the association on content production, training and field support.',
   );
 
   protected readonly nameLabel = this.i18n.pick('الاسم', 'Name');

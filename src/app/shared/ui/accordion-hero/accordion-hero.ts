@@ -3,6 +3,10 @@ import { RouterLink } from '@angular/router';
 import { Image } from '../image/image';
 
 export interface AccordionHeroItem {
+  /** Stable identity for @for's track. Not the href: several cards can legitimately share a
+   *  destination (every video card links to /videos, which has no per-video route), and
+   *  duplicate track keys are a runtime error in Angular. */
+  id: string;
   href: string;
   label: string;
   summary: string;

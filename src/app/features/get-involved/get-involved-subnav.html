@@ -1,0 +1,5 @@
+<nav class="wrap about-subnav" aria-label="أقسام شارك معنا" i18n-aria-label="Get-involved section subnav landmark label@@involveSubnavLabel">
+  @for (link of links; track link.path) {
+    <a [routerLink]="link.path" routerLinkActive="on" ariaCurrentWhenActive="page">{{ link.label }}</a>
+  }
+</nav>

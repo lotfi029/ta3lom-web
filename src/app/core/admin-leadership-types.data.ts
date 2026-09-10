@@ -35,7 +35,9 @@ export class AdminLeadershipTypesData {
   private readonly http = inject(HttpClient);
   private readonly api = inject(API_URL);
 
-  readonly list = httpResource<PagedData<LeadershipType>>(() => `${this.api}/admin/leadership-types?size=200`);
+  // size capped at 100 — the real API's shared PageDto rejects anything higher
+  // (ListLeadershipTypesDto extends PageDto's @Max(100)), confirmed against the real API.
+  readonly list = httpResource<PagedData<LeadershipType>>(() => `${this.api}/admin/leadership-types?size=100`);
 
   async create(dto: CreateLeadershipTypeDto): Promise<LeadershipType> {
     const type = await firstValueFrom(this.http.post<LeadershipType>(`${this.api}/admin/leadership-types`, dto));

@@ -1,0 +1,107 @@
+<ta-admin-page-header [heading]="title" [description]="lede" />
+
+<!-- Standing notice, not a tooltip — these rows are real people's names, phone numbers and
+     cities (PDPL). Same treatment as the leadership screen. -->
+<p class="pdpl-notice" role="note">{{ pdplNotice }}</p>
+
+<section class="edbox">
+  <h2 class="edbox-title">{{ areasTitle }}</h2>
+  <p class="field-hint">{{ areasHint }}</p>
+
+  <div class="areas">
+    @for (area of areas(); track $index) {
+      <div class="area-row">
+        <div class="field">
+          <label [attr.for]="'area-ar-' + $index">{{ i18n.pick('المجال (عربي)', 'Area (Arabic)') }}</label>
+          <input
+            [id]="'area-ar-' + $index"
+            type="text"
+            [value]="area.ar"
+            (input)="updateArea($index, { ar: $any($event.target).value })"
+          />
+        </div>
+        <div class="field">
+          <label [attr.for]="'area-en-' + $index">{{ i18n.pick('المجال (English)', 'Area (English)') }}</label>
+          <input
+            [id]="'area-en-' + $index"
+            type="text"
+            dir="ltr"
+            [value]="area.en"
+            (input)="updateArea($index, { en: $any($event.target).value })"
+          />
+        </div>
+        <button
+          type="button"
+          class="link-btn danger"
+          [attr.aria-label]="i18n.pick('حذف ' + (area.ar || 'المجال'), 'Remove ' + (area.en || area.ar || 'area'))"
+          (click)="removeArea($index)"
+        >
+          {{ i18n.pick('حذف', 'Remove') }}
+        </button>
+      </div>
+    } @empty {
+      <p class="state">{{ i18n.pick('لا توجد مجالات بعد — النموذج يعرض حقلاً نصيًا حرًا.', 'No areas yet — the form shows a free-text field instead.') }}</p>
+    }
+  </div>
+
+  <div class="edbox-foot">
+    <ta-button type="button" variant="lite" size="sm" (click)="addArea()">+ {{ i18n.pick('مجال', 'Area') }}</ta-button>
+    <ta-button type="button" variant="primary" size="sm" [disabled]="savingAreas()" (click)="saveAreas()">
+      {{ i18n.pick('حفظ', 'Save') }}
+    </ta-button>
+    @if (areasSaved()) {
+      <span class="saved" role="status">{{ savedLabel }}</span>
+    }
+  </div>
+</section>
+
+<div class="filters">
+  <label>
+    <span>{{ i18n.pick('الحالة', 'Status') }}</span>
+    <select (change)="setHandledFilter($any($event.target).value)">
+      <option value="">{{ i18n.pick('الكل', 'All') }}</option>
+      <option value="false">{{ i18n.pick('غير معالج', 'Unhandled') }}</option>
+      <option value="true">{{ i18n.pick('معالج', 'Handled') }}</option>
+    </select>
+  </label>
+</div>
+
+<ta-data-table
+  [data]="data.list.value() ?? { items: [], total: 0, page: 1, size: 50 }"
+  [caption]="title"
+  [emptyMessage]="i18n.pick('لا توجد طلبات تطوع بعد.', 'No volunteer applications yet.')"
+>
+  <ng-template #header>
+    <tr>
+      <th>{{ i18n.pick('الاسم', 'Name') }}</th>
+      <th>{{ i18n.pick('الجوال', 'Phone') }}</th>
+      <th>{{ i18n.pick('المدينة', 'City') }}</th>
+      <th>{{ i18n.pick('المجال', 'Area') }}</th>
+      <th>{{ i18n.pick('ساعات/أسبوع', 'Hours/week') }}</th>
+      <th>{{ i18n.pick('الحالة', 'Status') }}</th>
+    </tr>
+  </ng-template>
+  <ng-template #row let-submission>
+    <td>{{ field(submission, 'name') }}</td>
+    <!-- dir="ltr" on a Saudi number inside an RTL table (F-21): without it the leading zero
+         moves and the number reads wrong. -->
+    <td class="mono" dir="ltr">{{ field(submission, 'phone') }}</td>
+    <td>{{ field(submission, 'city') }}</td>
+    <td>{{ field(submission, 'area') }}</td>
+    <td class="mono" dir="ltr">{{ field(submission, 'hoursPerWeek') }}</td>
+    <td>
+      <button
+        type="button"
+        class="link-btn"
+        [attr.aria-label]="
+          submission.handled
+            ? i18n.pick('إلغاء معالجة طلب ' + field(submission, 'name'), 'Mark ' + field(submission, 'name') + ' unhandled')
+            : i18n.pick('تعليم طلب ' + field(submission, 'name') + ' كمعالج', 'Mark ' + field(submission, 'name') + ' handled')
+        "
+        (click)="toggleHandled(submission)"
+      >
+        {{ submission.handled ? i18n.pick('معالج', 'Handled') : i18n.pick('غير معالج', 'Unhandled') }}
+      </button>
+    </td>
+  </ng-template>
+</ta-data-table>

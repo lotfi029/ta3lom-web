@@ -1,26 +1,32 @@
 @if (items().length > 0) {
-  <ul class="doc-list">
+  <ul class="doc-list" taReveal [taRevealStagger]="true">
     @for (doc of items(); track doc.id) {
-      <li class="doc-row">
-        <span class="doc-icon" aria-hidden="true">
-          <svg viewBox="0 0 38 44" fill="none" stroke="currentColor" stroke-width="1.6">
-            <path d="M4 2h20l10 10v30H4z" />
-            <path d="M24 2v10h10" />
-            <path d="M10 22h18M10 29h18M10 36h12" />
-          </svg>
-        </span>
-        <span class="doc-body">
-          <span class="doc-title">{{ doc.title }}</span>
-          <span class="doc-meta mono" dir="ltr">{{ doc.meta }}</span>
-        </span>
-        <a
-          class="doc-download"
-          [href]="doc.href"
-          target="_blank"
-          rel="noopener noreferrer"
-          [attr.aria-label]="downloadLabel() + ': ' + doc.title"
-        >
-          {{ downloadLabel() }}
+      <li>
+        <!-- The WHOLE row is the anchor, as in the prototype (.doc, line 205). It replaced a
+             small bordered button inside a non-interactive row, which met the 44px target of
+             non-negotiable #7 only just; the full row clears it several times over. -->
+        <a class="doc" [href]="doc.href" target="_blank" rel="noopener noreferrer">
+          <span class="doc-icon" aria-hidden="true">
+            <svg viewBox="0 0 38 44" fill="none" stroke="currentColor" stroke-width="1.6">
+              <path d="M4 2h20l10 10v30H4z" />
+              <path d="M24 2v10h10" />
+              <path d="M10 22h18M10 29h18M10 36h12" />
+            </svg>
+          </span>
+          <span class="doc-body">
+            <span class="doc-title">{{ doc.title }}</span>
+            <!-- dir="auto", NOT dir="ltr". This line used to be a synthesised "PDF · 1.2 MB" and
+                 nothing else, so a hard LTR base direction was right. It can now be the editor's
+                 own meta line ("محدّثة 2025 · 24 صفحة"), and dir="ltr" sets the PARAGRAPH's base
+                 direction rather than merely isolating the digits — it would reorder the Arabic
+                 words around the numerals. dir="auto" takes the direction from the first strong
+                 character, which lands LTR for the synthesised string and RTL for the authored
+                 one, with the numerals isolated correctly either way. -->
+            <span class="doc-meta mono" dir="auto">{{ doc.meta }}</span>
+          </span>
+          <!-- aria-hidden: the anchor's accessible name already comes from the title inside it,
+               so exposing "تحميل ↓" as well would have every row announce the word twice. -->
+          <span class="doc-dl" aria-hidden="true">{{ downloadLabel() }} ↓</span>
         </a>
       </li>
     }

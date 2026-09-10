@@ -1,35 +1,7 @@
-.inline-editor {
-  background: var(--gray);
-  border-radius: var(--r);
-  padding: var(--space-5);
-  margin-block-end: var(--space-5);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-
-.field-row {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: var(--space-4);
-}
-
-@media (width >= 700px) {
-  .field-row {
-    grid-template-columns: 1fr 1fr;
-  }
-}
-
 .field-hint {
   font-size: 0.8rem;
   color: var(--muted);
   margin: var(--space-1) 0 0;
-}
-
-.dialog-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--space-3);
 }
 
 .muted {
@@ -66,38 +38,7 @@
   flex-basis: 100%;
 }
 
-.link-btn {
-  background: none;
-  border: none;
-  color: var(--brand-700);
-  cursor: pointer;
-  font-size: 0.85rem;
-  padding: var(--space-2);
-  min-inline-size: 44px;
-  min-block-size: 44px;
-}
-
-.link-btn.danger {
-  color: var(--danger);
-}
-
 .link-btn:disabled {
   color: var(--muted);
   cursor: default;
-}
-
-.link-btn:focus-visible {
-  outline: 2px solid var(--brand);
-  outline-offset: 2px;
-}
-
-.modal-box {
-  padding: var(--space-6);
-  max-inline-size: 420px;
-}
-
-.modal-box p {
-  color: var(--ink-2);
-  font-size: 0.9rem;
-  margin-block-end: var(--space-5);
 }

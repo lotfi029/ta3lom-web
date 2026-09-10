@@ -20,7 +20,7 @@
     } @else if ((data.articles.value()?.items?.length ?? 0) === 0) {
       <p class="state">{{ emptyMessage }}</p>
     } @else {
-      <div class="grid g3">
+      <div class="grid g3" taReveal [taRevealStagger]="true">
         @for (post of data.articles.value()!.items; track post.id) {
           <ta-card [routerLink]="'/media/articles/' + post.slug">
             <div class="tile">

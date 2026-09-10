@@ -62,6 +62,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/programs/program-detail/program-detail').then((m) => m.ProgramDetail),
       },
       { path: 'videos', loadComponent: () => import('./features/videos/videos').then((m) => m.Videos) },
+      {
+        // By id, not slug — videos are the one content type without one (MODULES.md).
+        path: 'videos/:id',
+        loadComponent: () => import('./features/videos/video-detail/video-detail').then((m) => m.VideoDetail),
+      },
       { path: 'media/news', loadComponent: () => import('./features/media/news-list/news-list').then((m) => m.NewsList) },
       {
         path: 'media/news/:slug',
@@ -78,16 +83,17 @@ export const routes: Routes = [
       { path: 'media/press', loadComponent: () => import('./features/media/press/press').then((m) => m.Press) },
       { path: 'partners', loadComponent: () => import('./features/partners/partners').then((m) => m.Partners) },
       {
+        // By id, not slug — partners have never had one, same as videos above.
+        path: 'partners/:id',
+        loadComponent: () => import('./features/partners/partner-detail/partner-detail').then((m) => m.PartnerDetail),
+      },
+      {
         path: 'get-involved/volunteer',
         loadComponent: () => import('./features/get-involved/volunteer/volunteer').then((m) => m.Volunteer),
       },
       {
         path: 'get-involved/membership',
         loadComponent: () => import('./features/get-involved/membership/membership').then((m) => m.Membership),
-      },
-      {
-        path: 'get-involved/careers',
-        loadComponent: () => import('./features/get-involved/careers/careers').then((m) => m.Careers),
       },
       // /donate stays a placeholder — donations are Phase 6 and explicitly blocked (no payment
       // provider integration exists yet); do not wire it to /pages, there is no such page.

@@ -1,124 +1,126 @@
 <ta-admin-page-header [heading]="title" [description]="lede" />
 
+
+@if (editing()) {
+  <section class="edbox">
+    <h2 class="edbox-title">{{ cardTitle() }}</h2>
+    <form class="form edgrid" [formRoot]="channelForm" (submit)="onSubmit()">
+      @if (channelForm().errors().length > 0) {
+        <p class="form-banner full" role="alert">{{ channelForm().errors()[0].message }}</p>
+      }
+
+      <div class="field">
+        <label for="channel-type">{{ i18n.pick('النوع', 'Type') }}</label>
+        <select id="channel-type" (change)="onTypeChange($any($event.target).value)">
+          @for (t of types; track t) {
+            <option [value]="t" [selected]="t === model().type">{{ typeLabel(t) }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="channel-label-ar">{{ i18n.pick('التسمية (عربي)', 'Label (Arabic)') }} <span class="req" aria-hidden="true">*</span></label>
+        <input
+          id="channel-label-ar"
+          type="text"
+          [formField]="channelForm.labelAr"
+          aria-required="true"
+          [attr.aria-invalid]="channelForm.labelAr().touched() && !channelForm.labelAr().valid()"
+          [attr.aria-describedby]="channelForm.labelAr().touched() && !channelForm.labelAr().valid() ? 'channel-label-ar-error' : null"
+        />
+        <ul class="field-errors" id="channel-label-ar-error" aria-live="polite">
+          @if (channelForm.labelAr().touched() && !channelForm.labelAr().valid()) {
+            @for (err of channelForm.labelAr().errors(); track $index) {
+              <li>{{ err.message }}</li>
+            }
+          }
+        </ul>
+      </div>
+      <div class="field">
+        <label for="channel-label-en">{{ i18n.pick('التسمية (English)', 'Label (English)') }}</label>
+        <input id="channel-label-en" type="text" dir="ltr" [formField]="channelForm.labelEn" />
+      </div>
+
+      <div class="field">
+        <label for="channel-value">{{ i18n.pick('القيمة المعروضة', 'Displayed value') }} <span class="req" aria-hidden="true">*</span></label>
+        <input
+          id="channel-value"
+          type="text"
+          [attr.dir]="isLtrValue(model().type) ? 'ltr' : null"
+          [formField]="channelForm.value"
+          aria-required="true"
+          [attr.aria-invalid]="channelForm.value().touched() && !channelForm.value().valid()"
+          [attr.aria-describedby]="channelForm.value().touched() && !channelForm.value().valid() ? 'channel-value-error' : null"
+        />
+        <ul class="field-errors" id="channel-value-error" aria-live="polite">
+          @if (channelForm.value().touched() && !channelForm.value().valid()) {
+            @for (err of channelForm.value().errors(); track $index) {
+              <li>{{ err.message }}</li>
+            }
+          }
+        </ul>
+      </div>
+
+      <div class="field">
+        <label for="channel-url">{{ i18n.pick('الرابط', 'URL') }}</label>
+        <input
+          id="channel-url"
+          type="text"
+          dir="ltr"
+          [formField]="channelForm.url"
+          [attr.aria-invalid]="channelForm.url().touched() && !channelForm.url().valid()"
+          [attr.aria-describedby]="'channel-url-hint' + (channelForm.url().touched() && !channelForm.url().valid() ? ' channel-url-error' : '')"
+        />
+        <p class="field-hint" id="channel-url-hint">{{ urlHint(model().type) }}</p>
+        <ul class="field-errors" id="channel-url-error" aria-live="polite">
+          @if (channelForm.url().touched() && !channelForm.url().valid()) {
+            @for (err of channelForm.url().errors(); track $index) {
+              <li>{{ err.message }}</li>
+            }
+          }
+        </ul>
+      </div>
+
+      <div class="field">
+        <span class="thumb-label">{{ i18n.pick('أيقونة مرفوعة (اختياري)', 'Uploaded icon (optional)') }}</span>
+        <p class="field-hint">{{ i18n.pick('إن وُجدت، تُفضَّل على رمز النص أدناه.', 'When set, this is preferred over the text glyph key below.') }}</p>
+        <div class="thumb-row">
+          @if (icon(); as ic) {
+            @if (ic.url) {
+              <img class="thumb-preview" [src]="ic.url" [alt]="i18n.pick(ic.altAr ?? '', ic.altEn)" />
+            }
+            <ta-button type="button" variant="ghost" size="sm" (click)="pickIcon()">{{ i18n.pick('تغيير', 'Change') }}</ta-button>
+            <ta-button type="button" variant="ghost" size="sm" (click)="clearIcon()">{{ i18n.pick('إزالة', 'Remove') }}</ta-button>
+          } @else {
+            <ta-button type="button" variant="lite" size="sm" (click)="pickIcon()">{{ i18n.pick('اختيار أيقونة', 'Choose an icon') }}</ta-button>
+          }
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="channel-icon">{{ i18n.pick('رمز نصي (اختياري)', 'Text glyph key (optional)') }}</label>
+        <input id="channel-icon" type="text" dir="ltr" [formField]="channelForm.icon" />
+      </div>
+
+      <label class="published-toggle">
+        <input type="checkbox" [checked]="model().published" (change)="model.set({ ...model(), published: $any($event.target).checked })" />
+        {{ i18n.pick('منشور', 'Published') }}
+      </label>
+
+      <div class="full edbox-foot">
+        <ta-button type="button" variant="ghost" size="sm" (click)="cancelEdit()">{{ i18n.pick('إلغاء', 'Cancel') }}</ta-button>
+        <ta-button type="submit" variant="primary" size="sm" [disabled]="saving()">{{ i18n.pick('حفظ', 'Save') }}</ta-button>
+      </div>
+    </form>
+  </section>
+}
+
 <div class="layout">
   <section class="panel main">
     <div class="panel-head">
       <h2>{{ i18n.pick('القنوات', 'Channels') }}</h2>
       <ta-button type="button" variant="lite" size="sm" (click)="startCreate()">+ {{ i18n.pick('إضافة قناة', 'Add channel') }}</ta-button>
     </div>
-
-    @if (editing()) {
-      <form class="form inline-editor" [formRoot]="channelForm" (submit)="onSubmit()">
-        @if (channelForm().errors().length > 0) {
-          <p class="form-banner" role="alert">{{ channelForm().errors()[0].message }}</p>
-        }
-
-        <div class="field">
-          <label for="channel-type">{{ i18n.pick('النوع', 'Type') }}</label>
-          <select id="channel-type" (change)="onTypeChange($any($event.target).value)">
-            @for (t of types; track t) {
-              <option [value]="t" [selected]="t === model().type">{{ typeLabel(t) }}</option>
-            }
-          </select>
-        </div>
-
-        <div class="field-row">
-          <div class="field">
-            <label for="channel-label-ar">{{ i18n.pick('التسمية (عربي)', 'Label (Arabic)') }} <span class="req" aria-hidden="true">*</span></label>
-            <input
-              id="channel-label-ar"
-              type="text"
-              [formField]="channelForm.labelAr"
-              aria-required="true"
-              [attr.aria-invalid]="channelForm.labelAr().touched() && !channelForm.labelAr().valid()"
-              [attr.aria-describedby]="channelForm.labelAr().touched() && !channelForm.labelAr().valid() ? 'channel-label-ar-error' : null"
-            />
-            <ul class="field-errors" id="channel-label-ar-error" aria-live="polite">
-              @if (channelForm.labelAr().touched() && !channelForm.labelAr().valid()) {
-                @for (err of channelForm.labelAr().errors(); track $index) {
-                  <li>{{ err.message }}</li>
-                }
-              }
-            </ul>
-          </div>
-          <div class="field">
-            <label for="channel-label-en">{{ i18n.pick('التسمية (English)', 'Label (English)') }}</label>
-            <input id="channel-label-en" type="text" dir="ltr" [formField]="channelForm.labelEn" />
-          </div>
-        </div>
-
-        <div class="field">
-          <label for="channel-value">{{ i18n.pick('القيمة المعروضة', 'Displayed value') }} <span class="req" aria-hidden="true">*</span></label>
-          <input
-            id="channel-value"
-            type="text"
-            [attr.dir]="isLtrValue(model().type) ? 'ltr' : null"
-            [formField]="channelForm.value"
-            aria-required="true"
-            [attr.aria-invalid]="channelForm.value().touched() && !channelForm.value().valid()"
-            [attr.aria-describedby]="channelForm.value().touched() && !channelForm.value().valid() ? 'channel-value-error' : null"
-          />
-          <ul class="field-errors" id="channel-value-error" aria-live="polite">
-            @if (channelForm.value().touched() && !channelForm.value().valid()) {
-              @for (err of channelForm.value().errors(); track $index) {
-                <li>{{ err.message }}</li>
-              }
-            }
-          </ul>
-        </div>
-
-        <div class="field">
-          <label for="channel-url">{{ i18n.pick('الرابط', 'URL') }}</label>
-          <input
-            id="channel-url"
-            type="text"
-            dir="ltr"
-            [formField]="channelForm.url"
-            [attr.aria-invalid]="channelForm.url().touched() && !channelForm.url().valid()"
-            [attr.aria-describedby]="'channel-url-hint' + (channelForm.url().touched() && !channelForm.url().valid() ? ' channel-url-error' : '')"
-          />
-          <p class="field-hint" id="channel-url-hint">{{ urlHint(model().type) }}</p>
-          <ul class="field-errors" id="channel-url-error" aria-live="polite">
-            @if (channelForm.url().touched() && !channelForm.url().valid()) {
-              @for (err of channelForm.url().errors(); track $index) {
-                <li>{{ err.message }}</li>
-              }
-            }
-          </ul>
-        </div>
-
-        <div class="field">
-          <span class="thumb-label">{{ i18n.pick('أيقونة مرفوعة (اختياري)', 'Uploaded icon (optional)') }}</span>
-          <p class="field-hint">{{ i18n.pick('إن وُجدت، تُفضَّل على رمز النص أدناه.', 'When set, this is preferred over the text glyph key below.') }}</p>
-          <div class="thumb-row">
-            @if (icon(); as ic) {
-              @if (ic.url) {
-                <img class="thumb-preview" [src]="ic.url" [alt]="i18n.pick(ic.altAr ?? '', ic.altEn)" />
-              }
-              <ta-button type="button" variant="ghost" size="sm" (click)="pickIcon()">{{ i18n.pick('تغيير', 'Change') }}</ta-button>
-              <ta-button type="button" variant="ghost" size="sm" (click)="clearIcon()">{{ i18n.pick('إزالة', 'Remove') }}</ta-button>
-            } @else {
-              <ta-button type="button" variant="lite" size="sm" (click)="pickIcon()">{{ i18n.pick('اختيار أيقونة', 'Choose an icon') }}</ta-button>
-            }
-          </div>
-        </div>
-
-        <div class="field">
-          <label for="channel-icon">{{ i18n.pick('رمز نصي (اختياري)', 'Text glyph key (optional)') }}</label>
-          <input id="channel-icon" type="text" dir="ltr" [formField]="channelForm.icon" />
-        </div>
-
-        <label class="published-toggle">
-          <input type="checkbox" [checked]="model().published" (change)="model.set({ ...model(), published: $any($event.target).checked })" />
-          {{ i18n.pick('منشور', 'Published') }}
-        </label>
-
-        <div class="dialog-actions">
-          <ta-button type="button" variant="ghost" size="sm" (click)="cancelEdit()">{{ i18n.pick('إلغاء', 'Cancel') }}</ta-button>
-          <ta-button type="submit" variant="primary" size="sm" [disabled]="saving()">{{ i18n.pick('حفظ', 'Save') }}</ta-button>
-        </div>
-      </form>
-    }
 
     @if (channels().length === 0) {
       <p class="state">{{ i18n.pick('لا توجد قنوات بعد.', 'No channels yet.') }}</p>

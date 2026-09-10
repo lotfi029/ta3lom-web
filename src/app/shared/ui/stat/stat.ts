@@ -14,6 +14,9 @@ export class Stat {
   readonly label = input.required<string>();
   readonly suffix = input('');
   readonly duration = input(1200);
+  /** 'center' for home's stat cards; 'start' when the figure sits in a start-aligned sidebar
+   *  (about/reports, about/beneficiaries) under a heading. */
+  readonly align = input<'center' | 'start'>('center');
 
   protected readonly display = signal(0);
 

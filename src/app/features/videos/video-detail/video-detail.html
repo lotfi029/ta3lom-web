@@ -1,0 +1,79 @@
+@if (data.isLoading()) {
+  <div class="wrap page">
+    <p class="state">…</p>
+  </div>
+} @else if (data.error() || !data.value()) {
+  <div class="wrap page">
+    <p class="state">{{ notFoundMessage }}</p>
+    <ta-button variant="lite" routerLink="/videos">{{ backLabel }}</ta-button>
+  </div>
+} @else {
+  @let v = data.value()!;
+  <article class="wrap page">
+    <!-- A poster with a play button, not an iframe on load: ta-video-modal owns the player, so
+         no YouTube cookie is set until the visitor actually asks to watch (NFR-33). -->
+    <button type="button" class="poster tile" (click)="play()">
+      <ta-image
+        [src]="thumbnailUrl(v)"
+        [alt]="v.thumbnail ? label(v.thumbnail.altAr, v.thumbnail.altEn) : label(v.titleAr, v.titleEn)"
+        [width]="1200"
+        [height]="675"
+        [priority]="true"
+        imgClass="img-cover"
+      />
+      <span class="dur mono" dir="ltr">{{ v.duration }}</span>
+      <span class="play-badge" aria-hidden="true">&#9658;</span>
+      <span class="visually-hidden">{{ watchLabel }}</span>
+    </button>
+
+    @if (v.category) {
+      <ta-chip>{{ label(v.category.nameAr, v.category.nameEn) }}</ta-chip>
+    }
+    <h1>{{ label(v.titleAr, v.titleEn) }}</h1>
+
+    <dl class="meta">
+      <dt>{{ durationLabel }}</dt>
+      <dd class="mono" dir="ltr">{{ v.duration }}</dd>
+    </dl>
+
+    @if (v.descAr) {
+      <p class="sec-lede">{{ label(v.descAr, v.descEn) }}</p>
+    }
+
+    <div class="actions">
+      <ta-button variant="primary" (click)="play()">{{ watchLabel }}</ta-button>
+      <ta-button variant="lite" routerLink="/videos">{{ backLabel }}</ta-button>
+    </div>
+
+    @if (related().length > 0) {
+      <section class="related">
+        <h2>{{ relatedTitle }}</h2>
+        <div class="grid g3" taReveal [taRevealStagger]="true">
+          @for (item of related(); track item.id) {
+            <a class="related-card" [routerLink]="['/videos', item.id]">
+              <span class="tile">
+                <ta-image
+                  [src]="thumbnailUrl(item)"
+                  [alt]="item.thumbnail ? label(item.thumbnail.altAr, item.thumbnail.altEn) : label(item.titleAr, item.titleEn)"
+                  [width]="320"
+                  [height]="180"
+                  imgClass="img-cover"
+                />
+                <span class="dur mono" dir="ltr">{{ item.duration }}</span>
+              </span>
+              <h3>{{ label(item.titleAr, item.titleEn) }}</h3>
+            </a>
+          }
+        </div>
+      </section>
+    }
+  </article>
+
+  <ta-video-modal
+    [open]="playing()"
+    [youtubeId]="v.youtubeId"
+    [title]="label(v.titleAr, v.titleEn) || videoPlayerLabel"
+    [closeLabel]="closeLabel"
+    (closed)="playing.set(false)"
+  />
+}

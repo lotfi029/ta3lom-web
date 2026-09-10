@@ -6,9 +6,11 @@
 // from sitemap.xml/routes.txt, which this same script writes from the same data
 // (docs/architecture/02-routing-and-rendering.md:199).
 
-export const PROGRAM_SLUGS: string[] = ["nujoom-al-uloom"];
-export const NEWS_SLUGS: string[] = ["ziyarat-tafaqudiya"];
+export const PROGRAM_SLUGS: string[] = [];
+export const NEWS_SLUGS: string[] = [];
 export const ARTICLE_SLUGS: string[] = [];
+export const VIDEO_IDS: string[] = [];
+export const PARTNER_IDS: string[] = ["bf43ea9b-ac70-445b-b1d1-ff2049cc2f2d"];
 
 /** Every route, unprefixed by locale — the same list writeSitemap() and writeRoutesFile() build from. */
-export const ROUTES: string[] = ["/","/about/identity","/about/leadership","/about/governance","/about/reports","/about/assembly","/about/beneficiaries","/programs","/videos","/media/news","/media/articles","/media/press","/partners","/get-involved/volunteer","/get-involved/membership","/get-involved/careers","/donate","/contact","/privacy","/programs/nujoom-al-uloom","/media/news/ziyarat-tafaqudiya"];
+export const ROUTES: string[] = ["/","/about/identity","/about/leadership","/about/governance","/about/reports","/about/assembly","/about/beneficiaries","/programs","/videos","/media/news","/media/articles","/media/press","/partners","/get-involved/volunteer","/get-involved/membership","/donate","/contact","/privacy","/partners/bf43ea9b-ac70-445b-b1d1-ff2049cc2f2d"];

@@ -54,10 +54,16 @@ export class AdminCategoriesData {
   private readonly api = inject(API_URL);
 
   /** One resource per scope so the three-tables-in-one-screen layout can show all of them at
-   *  once without one shared query signal fighting itself. */
-  programCategories = httpResource<PagedData<Category>>(() => `${this.api}/admin/categories?scope=program&size=100`);
-  postCategories = httpResource<PagedData<Category>>(() => `${this.api}/admin/categories?scope=post&size=100`);
-  videoCategories = httpResource<PagedData<Category>>(() => `${this.api}/admin/categories?scope=video&size=100`);
+   *  once without one shared query signal fighting itself.
+   *
+   *  No `size` param: `ListCategoryDto` (list-category.dto.ts) is the one list DTO in the real
+   *  API that does NOT extend the shared `PageDto` — categories are never paginated, and
+   *  `size` isn't merely ignored, it 400s (`forbidNonWhitelisted: true` in main.ts rejects any
+   *  property the DTO doesn't declare). Confirmed against the real API, not the stub, which
+   *  accepted it silently and let this go unnoticed all session. */
+  programCategories = httpResource<PagedData<Category>>(() => `${this.api}/admin/categories?scope=program`);
+  postCategories = httpResource<PagedData<Category>>(() => `${this.api}/admin/categories?scope=post`);
+  videoCategories = httpResource<PagedData<Category>>(() => `${this.api}/admin/categories?scope=video`);
 
   private reloadAll(): void {
     this.programCategories.reload();

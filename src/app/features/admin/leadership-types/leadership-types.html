@@ -1,25 +1,26 @@
 <ta-admin-page-header [heading]="title" [description]="lede" [addLabel]="i18n.pick('+ نوع جذري', '+ Root type')" (add)="startCreateRoot()" />
 
 @if (isCreating()) {
-  <form class="form inline-editor" [formRoot]="typeForm" (submit)="onSubmit()">
-    @if (typeForm().errors().length > 0) {
-      <p class="form-banner" role="alert">{{ typeForm().errors()[0].message }}</p>
-    }
+  <section class="edbox">
+    <h2 class="edbox-title">{{ editing() ? editTitle : newTitle }}</h2>
+    <form class="form edgrid" [formRoot]="typeForm" (submit)="onSubmit()">
+      @if (typeForm().errors().length > 0) {
+        <p class="form-banner full" role="alert">{{ typeForm().errors()[0].message }}</p>
+      }
 
-    @if (createParent(); as parent) {
-      <p class="field-hint parent-hint">{{ i18n.pick('نوع فرعي لـ: ', 'Sub-type of: ') }}<b>{{ parent.nameAr }}</b></p>
-    }
+      @if (createParent(); as parent) {
+        <p class="field-hint parent-hint">{{ i18n.pick('نوع فرعي لـ: ', 'Sub-type of: ') }}<b>{{ parent.nameAr }}</b></p>
+      }
 
-    @if (typeForm.parentId().errors().length > 0) {
-      <!-- Server-side depth/cycle rejections land on the `parentId` field — the parent select
-           only renders in edit mode, so a create-child submission needs this shown here too,
-           or a depth violation would fail with no visible feedback at all. Also referenced by
-           the #type-parent select's aria-describedby below, so a screen-reader user who tabs
-           straight to that field (rather than reading the form top-to-bottom) still hears it. -->
-      <p class="field-hint error" id="type-parent-error" role="alert">{{ typeForm.parentId().errors()[0].message }}</p>
-    }
+      @if (typeForm.parentId().errors().length > 0) {
+        <!-- Server-side depth/cycle rejections land on the `parentId` field — the parent select
+             only renders in edit mode, so a create-child submission needs this shown here too,
+             or a depth violation would fail with no visible feedback at all. Also referenced by
+             the #type-parent select's aria-describedby below, so a screen-reader user who tabs
+             straight to that field (rather than reading the form top-to-bottom) still hears it. -->
+        <p class="field-hint error" id="type-parent-error" role="alert">{{ typeForm.parentId().errors()[0].message }}</p>
+      }
 
-    <div class="field-row">
       <div class="field">
         <label for="type-slug">{{ i18n.pick('الرابط', 'Slug') }} <span class="req" aria-hidden="true">*</span></label>
         <input
@@ -60,9 +61,7 @@
           }
         </ul>
       </div>
-    </div>
 
-    <div class="field-row">
       <div class="field">
         <label for="type-name-en">{{ i18n.pick('الاسم (English)', 'Name (English)') }}</label>
         <input id="type-name-en" type="text" dir="ltr" [formField]="typeForm.nameEn" />
@@ -86,19 +85,19 @@
           <p class="field-hint" id="type-parent-hint">{{ i18n.pick('حتى ثلاثة مستويات؛ يرفض الخادم أي إعادة تصنيف تتجاوز ذلك.', 'Up to three levels; the server refuses any reparenting beyond that.') }}</p>
         </div>
       }
-    </div>
 
-    <label class="published-toggle">
-      <input type="checkbox" [checked]="model().published" (change)="model.set({ ...model(), published: $any($event.target).checked })" />
-      {{ i18n.pick('منشور', 'Published') }}
-    </label>
-    <p class="field-hint">{{ i18n.pick('إلغاء نشر نوع يخفي كل الفرع بأكمله، بما في ذلك الأعضاء المنشورين تحته.', 'Unpublishing a type hides its whole branch, including published members underneath it.') }}</p>
+      <label class="published-toggle">
+        <input type="checkbox" [checked]="model().published" (change)="model.set({ ...model(), published: $any($event.target).checked })" />
+        {{ i18n.pick('منشور', 'Published') }}
+      </label>
+      <p class="field-hint">{{ i18n.pick('إلغاء نشر نوع يخفي كل الفرع بأكمله، بما في ذلك الأعضاء المنشورين تحته.', 'Unpublishing a type hides its whole branch, including published members underneath it.') }}</p>
 
-    <div class="dialog-actions">
-      <ta-button type="button" variant="ghost" size="sm" (click)="cancelEdit()">{{ i18n.pick('إلغاء', 'Cancel') }}</ta-button>
-      <ta-button type="submit" variant="primary" size="sm" [disabled]="saving()">{{ i18n.pick('حفظ', 'Save') }}</ta-button>
-    </div>
-  </form>
+      <div class="full edbox-foot">
+        <ta-button type="button" variant="ghost" size="sm" (click)="cancelEdit()">{{ i18n.pick('إلغاء', 'Cancel') }}</ta-button>
+        <ta-button type="submit" variant="primary" size="sm" [disabled]="saving()">{{ i18n.pick('حفظ', 'Save') }}</ta-button>
+      </div>
+    </form>
+  </section>
 }
 
 <div class="panel">

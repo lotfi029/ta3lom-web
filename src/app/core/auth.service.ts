@@ -1,5 +1,6 @@
 import { HttpClient } from '@angular/common/http';
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { Injectable, PLATFORM_ID, computed, inject, signal } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
 import { firstValueFrom } from 'rxjs';
 import { API_URL } from './api.token';
 
@@ -32,12 +33,41 @@ export class AuthService {
   private readonly http = inject(HttpClient);
   private readonly apiUrl = inject(API_URL);
 
+  private readonly platformId = inject(PLATFORM_ID);
+
   private readonly _accessToken = signal<string | null>(null);
   private readonly _currentEditor = signal<EditorSummary | null>(null);
 
   readonly accessToken = this._accessToken.asReadonly();
   readonly currentEditor = this._currentEditor.asReadonly();
   readonly isAuthenticated = computed(() => this._accessToken() !== null);
+
+  private refreshTimer?: ReturnType<typeof setTimeout>;
+
+  /**
+   * Renews the access token shortly BEFORE it expires, rather than waiting for a request to be
+   * rejected. `expiresIn` arrives with every login and refresh and was previously discarded, so
+   * the token simply went stale: the first admin call after that got a 401, which authInterceptor
+   * recovered from by refreshing and replaying. The recovery worked, but the failed request is
+   * still a real 401 logged in the console — the one a user reported after leaving the dashboard
+   * open and then attaching a file — and it costs an extra round trip on whichever action
+   * happened to be first.
+   *
+   * A minute of headroom covers clock skew and a slow refresh; the 30s floor keeps an unusually
+   * short-lived token from scheduling a timer in the past and spinning.
+   */
+  private scheduleRefresh(expiresIn: number): void {
+    // Browser only: a pending timer would keep the prerender process alive at build time.
+    if (!isPlatformBrowser(this.platformId)) return;
+
+    clearTimeout(this.refreshTimer);
+    const delayMs = Math.max(expiresIn - 60, 30) * 1000;
+    this.refreshTimer = setTimeout(() => {
+      // A failure here is not fatal and must not surface as an unhandled rejection: the session
+      // may simply have ended, and authInterceptor still has its own 401 recovery underneath.
+      void this.refresh().catch(() => this.clearSession());
+    }, delayMs);
+  }
 
   async login(email: string, password: string): Promise<EditorSummary> {
     const res = await firstValueFrom(
@@ -48,6 +78,7 @@ export class AuthService {
       ),
     );
     this._accessToken.set(res.accessToken);
+    this.scheduleRefresh(res.expiresIn);
     this._currentEditor.set(res.editor);
     return res.editor;
   }
@@ -58,6 +89,7 @@ export class AuthService {
       this.http.post<RefreshResponse>(`${this.apiUrl}/auth/refresh`, {}, { withCredentials: true }),
     );
     this._accessToken.set(res.accessToken);
+    this.scheduleRefresh(res.expiresIn);
     return res.accessToken;
   }
 
@@ -87,6 +119,8 @@ export class AuthService {
   }
 
   clearSession(): void {
+    clearTimeout(this.refreshTimer);
+    this.refreshTimer = undefined;
     this._accessToken.set(null);
     this._currentEditor.set(null);
   }

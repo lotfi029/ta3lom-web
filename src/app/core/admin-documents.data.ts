@@ -1,7 +1,6 @@
 import { HttpClient, httpResource } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { AssetRef } from './admin-media.data';
 import { API_URL } from './api.token';
 import { PagedData } from './paged-data';
 
@@ -17,7 +16,12 @@ export interface AdminDocument {
   metaAr: string | null;
   metaEn: string | null;
   assetId: string | null;
-  file: AssetRef | null;
+  /** The API deliberately does NOT embed a full AssetRef here — documents.mapper.ts flattens
+   *  just the two fields a download row needs (`PDF · 4.6 MB`) off the joined asset, to avoid a
+   *  second request. Confirmed against the real API; the stub returned a full `file` object,
+   *  which is why this interface previously claimed one that never arrives. */
+  sizeBytes: number | null;
+  originalName: string | null;
   published: boolean;
   sort: number;
   createdAt: string;

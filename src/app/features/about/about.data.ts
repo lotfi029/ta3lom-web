@@ -1,6 +1,7 @@
 import { httpResource } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { API_URL } from '../../core/api.token';
+import { Locale, pick } from '../../core/i18n';
 import { PagedData } from '../../core/paged-data';
 
 export interface AssetRef {
@@ -46,6 +47,25 @@ export interface LeadershipMember {
   briefAr: string | null;
   briefEn: string | null;
   photo: AssetRef | null;
+  /**
+   * Optional, NOT nullable, and that mirrors the API deliberately: the public mapper spreads
+   * these in only when they hold a value (`...(row.phone ? { phone: row.phone } : {})` in
+   * ta3lom-api's leadership.mapper.ts) rather than sending an explicit null, so a member who has
+   * not consented to publishing a number has no `phone` key at all. Typing them as `?:` keeps
+   * that distinction instead of inventing a null the API never sends. They are personal data
+   * published for public collection — the admin form carries the PDPL warning to match.
+   */
+  phone?: string;
+  email?: string;
+  sort: number;
+}
+
+export interface StatItem {
+  key: string;
+  labelAr: string | null;
+  labelEn: string | null;
+  programs: number | null;
+  beneficiaries: number | null;
   sort: number;
 }
 
@@ -78,6 +98,12 @@ export class AboutData {
 
   readonly settings = httpResource<SettingsMap>(() => `${this.api}/settings`);
 
+  /** Feeds the beneficiaries total on /about/reports and /about/beneficiaries. Declared here,
+   *  and `StatItem` re-declared above, rather than imported from features/home: nothing may
+   *  import from `features` (the boundaries rule in CLAUDE.md), and the same six fields already
+   *  appear in two feature services for that reason — see media.data.ts's docMeta note. */
+  readonly stats = httpResource<PagedData<StatItem>>(() => `${this.api}/stats`);
+
   readonly aboutItems = httpResource<PagedData<AboutItem>>(() => `${this.api}/about/items?size=100`);
 
   readonly leadershipStructure = httpResource<LeadershipTypeNode[]>(() => `${this.api}/leadership/structure`);
@@ -104,7 +130,17 @@ function fileKind(originalName: string | null): string {
   return ext ?? 'PDF';
 }
 
-export function docMeta(doc: DocumentItem): string {
+/**
+ * The editor's own meta line wins. `metaAr`/`metaEn` are what the admin's document form writes
+ * — "محدّثة 2025 · 24 صفحة" — and the prototype prints exactly that. This function used to
+ * ignore both fields and always synthesise "PDF · 1.2 MB" from the file, so nothing an editor
+ * typed there ever reached the site. The synthesised string stays as the fallback for documents
+ * that have no meta line yet, which is better than an empty row.
+ */
+export function docMeta(doc: DocumentItem, locale: Locale): string {
+  const authored = pick(locale, doc.metaAr ?? '', doc.metaEn);
+  if (authored.trim()) return authored;
+
   const kind = fileKind(doc.originalName);
   return doc.sizeBytes ? `${kind} · ${formatBytes(doc.sizeBytes)}` : kind;
 }

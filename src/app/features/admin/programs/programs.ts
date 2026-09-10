@@ -52,6 +52,9 @@ export class Programs {
   protected readonly i18n = inject(I18nService);
 
   protected readonly title = this.i18n.pick('البرامج', 'Programs');
+  /** The editor card names the action, as the prototype's `.edbox h3` does. */
+  protected readonly newTitle = this.i18n.pick('برنامج جديد', 'New program');
+  protected readonly editTitle = this.i18n.pick('تعديل البرنامج', 'Edit program');
   protected readonly lede = this.i18n.pick(
     'برامج الجمعية التدريبية والتعليمية — كل برنامج له رابط ثابت وصفحة عامة خاصة به.',
     "The association's training and educational programs — each has a permanent link and its own public page.",
@@ -182,8 +185,7 @@ export class Programs {
       this.toast.show(this.i18n.pick('أكمل الرابط والتصنيف والعنوان أولاً.', 'Fill in the slug, category and title first.'));
       throw new Error('program not ready to save');
     }
-    const dto = this.buildDto(value);
-    const created = await this.data.create({ ...dto, published: false });
+    const created = await this.data.create({ ...this.buildDto(value), slug: value.slug, published: false });
     this.editing.set(created);
     return created.id;
   };
@@ -194,9 +196,15 @@ export class Programs {
     this.editing.set(await this.data.get(current.id));
   }
 
-  private buildDto(value: ProgramFormModel): CreateProgramDto {
+  /**
+   * Returns the UPDATE shape — no `slug` — with the create call sites adding it as a literal.
+   * `UpdateProgramDto` is `PartialType(OmitType(CreateProgramDto, ['slug']))` server-side and the
+   * ValidationPipe runs `forbidNonWhitelisted: true`, so sending `slug` in a PATCH is a 400. This
+   * was the live bug on posts, found the same way; programs had it too and nobody had hit it yet.
+   * See the fuller note in posts.ts's buildDto for why the type alone did not catch it.
+   */
+  private buildDto(value: ProgramFormModel): Omit<CreateProgramDto, 'slug'> {
     return {
-      slug: value.slug,
       categoryId: value.categoryId,
       titleAr: value.titleAr,
       titleEn: value.titleEn || undefined,
@@ -216,12 +224,11 @@ export class Programs {
       action: async () => {
         const value = this.model();
         try {
-          const dto = this.buildDto(value);
           const current = this.editing();
           if (current) {
-            await this.data.update(current.id, dto);
+            await this.data.update(current.id, this.buildDto(value));
           } else {
-            await this.data.create(dto);
+            await this.data.create({ ...this.buildDto(value), slug: value.slug });
           }
           return undefined;
         } catch (error) {

@@ -50,6 +50,9 @@ export class Posts {
   protected readonly i18n = inject(I18nService);
 
   protected readonly title = this.i18n.pick('المنشورات', 'Posts');
+  /** The editor card names the action, as the prototype's `.edbox h3` does. */
+  protected readonly newTitle = this.i18n.pick('منشور جديد', 'New post');
+  protected readonly editTitle = this.i18n.pick('تعديل المنشور', 'Edit post');
   protected readonly lede = this.i18n.pick(
     'الأخبار والمقالات — يحدد النوع الصفحة التي يظهر فيها المنشور.',
     'News and articles — the kind decides which listing page a post appears on.',
@@ -138,13 +141,19 @@ export class Posts {
     this.model.set({
       slug: post.slug,
       kind: post.kind,
-      categoryId: post.categoryId,
+      // `?? ''` guards the FieldTree — see the note in videos.ts's startEdit: an undefined here
+      // drops the field entirely and every postForm.categoryId(...) call throws.
+      categoryId: post.categoryId ?? '',
       titleAr: post.titleAr,
       titleEn: post.titleEn ?? '',
       excerptAr: post.excerptAr ?? '',
       excerptEn: post.excerptEn ?? '',
       thumbnailId: post.thumbnailId,
-      publishedOn: post.publishedOn,
+      // `<input type="date">` only accepts YYYY-MM-DD; the API returns a full ISO timestamp
+      // ("2026-03-11T00:00:00.000Z"), which the browser rejects outright and renders as an EMPTY
+      // field — so editing a post looked like it had lost its publish date. The create path
+      // (emptyModel) already stored the short form; only this one didn't.
+      publishedOn: post.publishedOn.slice(0, 10),
       published: post.published,
     });
     this.bodyAr.set(post.bodyAr ?? '');
@@ -176,8 +185,7 @@ export class Posts {
     if (!value.slug || !value.categoryId || !value.titleAr) {
       throw new Error('post not ready to save');
     }
-    const dto = this.buildDto(value);
-    const created = await this.data.create({ ...dto, published: false });
+    const created = await this.data.create({ ...this.buildDto(value), slug: value.slug, published: false });
     this.editing.set(created);
     return created.id;
   };
@@ -188,9 +196,23 @@ export class Posts {
     this.editing.set(await this.data.get(current.id));
   }
 
-  private buildDto(value: PostFormModel): CreatePostDto {
+  /**
+   * Everything EXCEPT `slug`; the two create call sites add it back as a literal.
+   *
+   * `Omit<CreatePostDto, 'slug'>` rather than `UpdatePostDto` deliberately: it satisfies the
+   * update signature (which is that type again, all-optional) while keeping the required fields
+   * required, so spreading it into the create literal still fails to compile if one goes missing.
+   * That is not stylistic. `UpdatePostDto` is `PartialType(OmitType(CreatePostDto, ['slug']))`
+   * server-side and the global ValidationPipe runs `forbidNonWhitelisted: true`, so a `slug` in a
+   * PATCH body is a 400, not a field quietly ignored — every attempt to save an edited post
+   * failed. The web-side type already said `Partial<Omit<CreatePostDto, 'slug'>>`; it compiled
+   * regardless because TypeScript's excess-property check fires only on object literals, never on
+   * a variable, and this was a variable. Building the create payload as a literal at the call
+   * site puts that check back, so the next field the API drops from update fails to compile
+   * instead of failing silently against production.
+   */
+  private buildDto(value: PostFormModel): Omit<CreatePostDto, 'slug'> {
     return {
-      slug: value.slug,
       kind: value.kind,
       categoryId: value.categoryId,
       titleAr: value.titleAr,
@@ -211,12 +233,11 @@ export class Posts {
       action: async () => {
         const value = this.model();
         try {
-          const dto = this.buildDto(value);
           const current = this.editing();
           if (current) {
-            await this.data.update(current.id, dto);
+            await this.data.update(current.id, this.buildDto(value));
           } else {
-            await this.data.create(dto);
+            await this.data.create({ ...this.buildDto(value), slug: value.slug });
           }
           return undefined;
         } catch (error) {

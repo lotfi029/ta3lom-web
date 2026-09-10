@@ -14,6 +14,8 @@ import { provideClientHydration } from '@angular/platform-browser';
 import { authInterceptor } from './core/auth.interceptor';
 import { errorInterceptor } from './core/error.interceptor';
 import { I18nService } from './core/i18n';
+import { resolveDevLocalePrefix } from './core/dev-locale-prefix';
+import { installForeignErrorFilter } from './core/foreign-error-filter';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -30,6 +32,8 @@ export const appConfig: ApplicationConfig = {
       const i18n = inject(I18nService);
       document.documentElement.lang = locale;
       document.documentElement.dir = i18n.direction;
+      installForeignErrorFilter();
+      resolveDevLocalePrefix(i18n.locale);
     }),
   ],
 };

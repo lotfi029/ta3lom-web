@@ -1,4 +1,4 @@
-<nav class="about-subnav" aria-label="أقسام من نحن" i18n-aria-label="About section subnav landmark label@@aboutSubnavLabel">
+<nav class="wrap about-subnav" aria-label="أقسام من نحن" i18n-aria-label="About section subnav landmark label@@aboutSubnavLabel">
   @for (link of links; track link.path) {
     <a [routerLink]="link.path" routerLinkActive="on" ariaCurrentWhenActive="page">{{ link.label }}</a>
   }

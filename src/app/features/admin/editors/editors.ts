@@ -39,6 +39,9 @@ export class Editors {
   protected readonly i18n = inject(I18nService);
 
   protected readonly title = this.i18n.pick('المحررون', 'Editors');
+  /** The editor card names the action, as the prototype's `.edbox h3` does. */
+  protected readonly newTitle = this.i18n.pick('حساب جديد', 'New account');
+  protected readonly editTitle = this.i18n.pick('تعديل الحساب', 'Edit account');
   protected readonly lede = this.i18n.pick('حسابات الوصول إلى لوحة التحكم.', 'Accounts with access to this dashboard.');
 
   protected readonly roleLabels: Record<EditorRole, string> = {

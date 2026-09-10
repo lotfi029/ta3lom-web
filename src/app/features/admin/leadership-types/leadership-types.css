@@ -1,25 +1,3 @@
-.inline-editor {
-  background: var(--gray);
-  border-radius: var(--r);
-  padding: var(--space-5);
-  margin-block-end: var(--space-5);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-
-.field-row {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: var(--space-4);
-}
-
-@media (width >= 700px) {
-  .field-row {
-    grid-template-columns: 1fr 1fr;
-  }
-}
-
 .field-hint {
   font-size: 0.8rem;
   color: var(--muted);
@@ -43,12 +21,6 @@
   gap: var(--space-2);
   font-size: 0.9rem;
   min-block-size: 44px;
-}
-
-.dialog-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--space-3);
 }
 
 .panel {
@@ -116,14 +88,4 @@
 .ref-list .muted {
   color: var(--muted);
   font-size: 0.85rem;
-}
-
-.modal-box {
-  padding: var(--space-6);
-  max-inline-size: 420px;
-}
-
-.modal-box p {
-  color: var(--ink-2);
-  font-size: 0.9rem;
 }

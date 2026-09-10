@@ -1,4 +1,4 @@
-<div class="stat">
+<div class="stat" [class.start]="align() === 'start'">
   <span class="num mono">{{ display() }}{{ suffix() }}</span>
   <span class="label">{{ label() }}</span>
 </div>

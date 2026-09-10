@@ -5,6 +5,10 @@
   text-align: center;
 }
 
+.stat.start {
+  text-align: start;
+}
+
 .num {
   font-size: clamp(2rem, 4vw, 3rem);
   font-weight: 500;

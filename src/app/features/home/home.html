@@ -1,21 +1,12 @@
 <section class="hero">
   <svg class="hero-logo" viewBox="380 320 1250 1060" aria-hidden="true"><use href="logo.svg#logo-src" /></svg>
   <div class="wrap">
-    <span class="eyebrow">{{ eyebrow }}</span>
     <h1>{{ leadStart }}<br /><em>{{ leadAccent }}</em></h1>
     <p>{{ lede }}</p>
     <div class="cta">
       <ta-button variant="lite" routerLink="/programs">{{ cta1 }}</ta-button>
       <ta-button variant="ghost" routerLink="/about/identity">{{ cta2 }}</ta-button>
     </div>
-    <div class="guar">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-        <path d="M12 2l8 4v6c0 5-3.5 9-8 10-4.5-1-8-5-8-10V6z" />
-        <path d="M9 12l2 2 4-4" />
-      </svg>
-      {{ guarantee }}
-    </div>
-
     <!-- Section 2: visual-only search pill, routes to /programs -->
     <form class="search" (submit)="goToPrograms($event)">
       <input [placeholder]="searchPlaceholder" [attr.aria-label]="searchPlaceholder" />
@@ -164,7 +155,7 @@
         <p class="state">{{ label('لا توجد مقاطع منشورة بعد.', 'No videos published yet.') }}</p>
       } @else {
         <div class="grid g4">
-          @for (video of data.videos.value()!.items; track video.id) {
+          @for (video of videoCards(); track video.id) {
             <ta-card routerLink="/videos">
               <div class="tile">
                 <ta-image
@@ -317,21 +308,36 @@
       </button>
       <div class="marquee" [class.paused]="marqueePaused()">
         <div class="track">
+          <!-- The list is rendered TWICE (`concat` below) so the 50% translate in @keyframes marq
+               lands on an identical frame and the loop is seamless. That means every card here
+               exists twice, so the duplicates must stay out of the accessibility tree and out of
+               the tab order — hence aria-hidden + tabindex="-1" on the second half. -->
           @for (partner of partnersFlat().concat(partnersFlat()); track $index) {
-            <div class="logo">
-              <div class="logo-img">
+            @let isDuplicate = $index >= partnersFlat().length;
+            <a
+              class="logo"
+              [routerLink]="'/partners/' + partner.id"
+              [attr.aria-hidden]="isDuplicate ? 'true' : null"
+              [attr.tabindex]="isDuplicate ? -1 : null"
+            >
+              <span class="logo-img">
                 @if (partner.logo?.url; as logoUrl) {
                   <ta-image
                     [src]="logoUrl"
                     [alt]="label(partner.logo!.altAr, partner.logo!.altEn) || label(partner.nameAr, partner.nameEn)"
-                    [width]="120"
-                    [height]="60"
-                    imgClass="img-contain"
+                    [width]="64"
+                    [height]="64"
                   />
+                } @else {
+                  <!-- Decorative: the name it comes from is read out immediately after. -->
+                  <span class="logo-monogram" aria-hidden="true">{{ partnerInitial(partner) }}</span>
                 }
-              </div>
+              </span>
               <b>{{ label(partner.nameAr, partner.nameEn) }}</b>
-            </div>
+              @if (partner.briefAr) {
+                <p>{{ label(partner.briefAr, partner.briefEn) }}</p>
+              }
+            </a>
           }
         </div>
       </div>

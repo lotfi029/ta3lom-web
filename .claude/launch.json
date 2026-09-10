@@ -1,0 +1,23 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "ta3lom-dev",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["start"],
+      "port": 4200
+    },
+    {
+      "name": "ta3lom-dev-en",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["ng", "serve", "--configuration", "en", "--port", "4201"],
+      "port": 4201
+    },
+    {
+      "name": "ta3lom-static",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["http-server", "dist/ta3lom/browser", "-p", "4300", "-c-1"],
+      "port": 4300
+    }
+  ]
+}

@@ -1,9 +1,8 @@
 import {
-  AfterViewInit,
   Component,
   ElementRef,
   OnDestroy,
-  PLATFORM_ID,
+  afterNextRender,
   effect,
   inject,
   input,
@@ -11,7 +10,6 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { isPlatformBrowser } from '@angular/common';
 import Editor from '@toast-ui/editor';
 import '@toast-ui/editor/dist/toastui-editor.css';
 // Toast UI only registers a locale when its i18n file is explicitly imported — passing
@@ -54,13 +52,12 @@ type ExecCommand = (command: string, payload?: Record<string, unknown>) => void;
   templateUrl: './markdown-editor.html',
   styleUrl: './markdown-editor.css',
 })
-export class MarkdownEditor implements AfterViewInit, OnDestroy {
+export class MarkdownEditor implements OnDestroy {
   readonly value = model.required<string>();
   readonly label = input.required<string>();
   readonly hint = input<string>();
 
   private readonly editorHost = viewChild.required<ElementRef<HTMLElement>>('editorHost');
-  private readonly platformId = inject(PLATFORM_ID);
   private readonly picker = inject(MediaPickerService);
   protected readonly i18n = inject(I18nService);
 
@@ -70,7 +67,9 @@ export class MarkdownEditor implements AfterViewInit, OnDestroy {
   protected readonly overLimit = signal(false);
 
   private editor?: Editor;
+  private toolbarObserver?: MutationObserver;
   private applyingExternalValue = false;
+  private destroyed = false;
 
   constructor() {
     // Signal Forms / a parent form-reset can set `value` from outside — sync it into the
@@ -85,25 +84,72 @@ export class MarkdownEditor implements AfterViewInit, OnDestroy {
         this.updatePreview();
       }
     });
+
+    // afterNextRender, NOT ngAfterViewInit — and it is the toolbar that forces the choice, not
+    // just the fact that afterNextRender is browser-only (which conveniently replaces the old
+    // isPlatformBrowser guard: it never runs during prerendering).
+    //
+    // Toast UI measures every toolbar button ONCE, as it mounts, and caches the widths forever —
+    // no resize recomputes them. A button that is hidden at that moment is not measured at all;
+    // the library substitutes a flat 80px guess. Constructing the editor in ngAfterViewInit ran
+    // it before the browser had laid this component's grid out, so the toolbar was still one
+    // column wide, most tools started life in the overflow dropdown, and each was cached at the
+    // 80px guess instead of its real 56px — leaving six tools stranded behind "more" on a
+    // toolbar with room for all eighteen. Waiting for the render to finish means the first
+    // measurement is taken against the real full-width toolbar.
+    afterNextRender(() => this.createEditor());
   }
 
-  ngAfterViewInit(): void {
-    if (!isPlatformBrowser(this.platformId)) return;
-
+  private createEditor(): void {
     this.editor = new Editor({
       el: this.editorHost().nativeElement,
-      height: '480px',
+      // 'auto', not a pixel height, and the reason is layout rather than sizing. The prototype's
+      // editor is one card with a full-width toolbar above a writing area and live preview side
+      // by side (its .md-wrap/.md-bar/.md-split). Toast UI's toolbar and writing area are nested
+      // inside this host, a level below the preview's parent, so base.css flattens the wrappers
+      // with `display: contents` to place all four in one grid. A fixed height makes the library
+      // stamp `display: flex` on the root through a `:not(.auto-height) > …` rule that ties with
+      // ours on specificity and wins on order; `height: 'auto'` adds the `auto-height` class the
+      // rule excludes, which is the library's own supported way out. The writing area's height
+      // then comes from base.css instead.
+      height: 'auto',
       initialEditType: 'markdown',
       previewStyle: 'tab',
       hideModeSwitch: true,
       initialValue: this.value(),
       usageStatistics: false,
       language: this.i18n.locale === 'ar' ? 'ar' : 'en',
+      // Every tool here is one the API's Markdown sanitiser actually keeps — checked against
+      // ALLOWED_TAGS in ta3lom-api's common/markdown/sanitise.ts rather than assumed, because a
+      // button whose output is stripped on write silently eats the editor's work.
+      //   included: h2/h3/h4 (allowed), bold/italic (strong/em), strike (del), quote
+      //             (blockquote), ul/ol + indent/outdent (ul/ol/li), code + codeblock
+      //             (code/pre), hr, link (a), table, image (img)
+      //   excluded: the stock `heading` popup — it offers h1, and the page owns its only h1
+      //             (non-negotiable #14), which is why the single-level buttons below exist
+      //   excluded: `task` — GFM task lists render <input type="checkbox">, and `input` is NOT
+      //             in the allow-list, so every checkbox would vanish on save
+      // BOTH the order and the grouping are load-bearing, not taste. Toast UI walks this list in
+      // order, budgeting the toolbar's clientWidth minus 50, and moves everything past the line
+      // into a "more" dropdown — 56px per button (46px plus its 5px side margins) and, the part
+      // that is easy to miss, 25px for every divider BETWEEN groups. Seven groups spent 150px of
+      // divider — nearly three buttons' worth — which is why these are five: each group merged
+      // buys back a tool that would otherwise be hidden.
+      //
+      // The order then sorts by how often أ. ريم actually reaches for each tool, so that what
+      // overflows on a narrow screen is what a Media Centre officer writing news wants least.
+      // Measured: at 1500px all eighteen fit with no dropdown at all; at 1366px twelve stay
+      // visible and only the rule and the two code tools drop behind "more".
       toolbarItems: [
-        [this.headingButton(2, this.i18n.pick('عنوان', 'Heading')), this.headingButton(3, this.i18n.pick('عنوان فرعي', 'Subheading'))],
-        ['bold', 'italic'],
+        [
+          this.headingButton(2, this.i18n.pick('عنوان', 'Heading')),
+          this.headingButton(3, this.i18n.pick('عنوان فرعي', 'Subheading')),
+          this.headingButton(4, this.i18n.pick('عنوان فرعي صغير', 'Minor subheading')),
+        ],
+        ['bold', 'italic', 'strike'],
         ['ul', 'ol', 'quote'],
-        ['link', 'table', this.imageButton()],
+        ['link', this.imageButton(), 'table'],
+        ['indent', 'outdent', 'hr', 'code', 'codeblock'],
       ],
       events: {
         change: () => this.onEditorChange(),
@@ -115,18 +161,62 @@ export class MarkdownEditor implements AfterViewInit, OnDestroy {
     // a "Write / Preview" tab switcher, and its Preview tab would show that same unwanted CSS.
     // There is no "no preview at all" previewStyle, so the tab switcher itself is hidden here,
     // leaving Write as the only reachable mode; this component's own .prose pane is the preview.
-    this.editorHost().nativeElement.querySelector('.toastui-editor-md-tab-container')?.remove();
+    //
+    // HIDDEN, not removed: Toast UI still holds a reference to this node, and its own destroy()
+    // walks that tree calling removeChild. Detaching the node behind its back made teardown
+    // throw NotFoundError out of ngOnDestroy every time an editor form closed, which aborts
+    // Angular's view destruction midway and leaves the DOM in a broken state.
+    const tabContainer = this.editorHost().nativeElement.querySelector<HTMLElement>('.toastui-editor-md-tab-container');
+    if (tabContainer) tabContainer.style.display = 'none';
 
+    this.nameOverflowButton();
     this.updatePreview();
   }
 
-  ngOnDestroy(): void {
-    this.editor?.destroy();
+  /**
+   * Toast UI gives every toolbar tool an `aria-label` from its i18n bundle — verified in the
+   * browser, all eighteen read correctly in Arabic — but the overflow ("more") button it builds
+   * itself has no accessible name at all: no aria-label, no title, no text, just a CSS sprite.
+   * A screen-reader user hears "button", and the three tools behind it are unreachable in
+   * practice. That is exactly audit finding F-18, so it gets named here.
+   *
+   * Via MutationObserver rather than a one-off assignment because Toast UI re-runs its overflow
+   * calculation on resize and re-renders the toolbar's children when the split changes, throwing
+   * away whatever attribute we set on the previous button instance.
+   */
+  private nameOverflowButton(): void {
+    const toolbar = this.editorHost().nativeElement.querySelector<HTMLElement>('.toastui-editor-defaultUI-toolbar');
+    if (!toolbar) return;
+
+    const label = this.i18n.pick('أدوات إضافية', 'More tools');
+    const apply = () => {
+      const more = toolbar.querySelector<HTMLElement>('button.more');
+      if (more && more.getAttribute('aria-label') !== label) more.setAttribute('aria-label', label);
+    };
+
+    apply();
+    this.toolbarObserver = new MutationObserver(apply);
+    this.toolbarObserver.observe(toolbar, { childList: true, subtree: true });
   }
 
-  /** Toast UI's stock "heading" toolbar item is an h1-h6 popup — building two single-level
-   *  buttons instead is the only way to offer h2/h3 without h1 on the toolbar. */
-  private headingButton(level: 2 | 3, tooltip: string) {
+  ngOnDestroy(): void {
+    // Set BEFORE editor.destroy(): the library fires one last change event from inside it.
+    this.destroyed = true;
+    this.toolbarObserver?.disconnect();
+    // A third-party widget failing to tear itself down must never take Angular's own view
+    // destruction with it — that is what turns one editor's teardown into a broken page.
+    try {
+      this.editor?.destroy();
+    } catch {
+      // Toast UI could not clean up its own DOM; Angular is about to remove the host element
+      // anyway, so there is nothing left to salvage and nothing useful to report.
+    }
+  }
+
+  /** Toast UI's stock "heading" toolbar item is an h1-h6 popup — building single-level buttons
+   *  instead is the only way to offer h2/h3/h4 without h1 on the toolbar. h4 is the deepest
+   *  level the API's sanitiser keeps. */
+  private headingButton(level: 2 | 3 | 4, tooltip: string) {
     // A real DOM node created imperatively for Toast UI's own toolbar — never rendered by
     // Angular's template compiler, so it carries no _ngcontent scoping attribute and a normal
     // component stylesheet rule could never reach it (the same reason base.css keeps a few
@@ -171,7 +261,11 @@ export class MarkdownEditor implements AfterViewInit, OnDestroy {
   }
 
   private onEditorChange(): void {
-    if (this.applyingExternalValue || !this.editor) return;
+    // `destroyed` first: Toast UI emits a final `change` from inside its own destroy(), and by
+    // then Angular has already torn down this component's `value` model — writing to it logs
+    // "NG0953: Unexpected emit for destroyed OutputRef" on every cancel or save that closes an
+    // editor form. The value is on its way out with the component, so there is nothing to keep.
+    if (this.destroyed || this.applyingExternalValue || !this.editor) return;
     this.value.set(this.editor.getMarkdown());
     this.updatePreview();
   }

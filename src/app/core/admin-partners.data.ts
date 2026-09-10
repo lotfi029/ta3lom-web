@@ -14,6 +14,9 @@ export interface Partner {
   nameEn: string | null;
   briefAr: string | null;
   briefEn: string | null;
+  /** Raw Markdown for the editor; the public DTO carries the rendered bodyArHtml instead. */
+  bodyAr: string | null;
+  bodyEn: string | null;
   logoId: string | null;
   logo: AssetRef | null;
   websiteUrl: string | null;
@@ -33,6 +36,8 @@ export interface CreatePartnerDto {
   nameEn?: string;
   briefAr?: string;
   briefEn?: string;
+  bodyAr?: string;
+  bodyEn?: string;
   logoId?: string | null;
   websiteUrl?: string;
   year?: string;

@@ -56,6 +56,9 @@ export class Leadership {
   protected readonly i18n = inject(I18nService);
 
   protected readonly title = this.i18n.pick('القيادة', 'Leadership');
+  /** The editor card names the action, as the prototype's `.edbox h3` does. */
+  protected readonly newTitle = this.i18n.pick('عضو جديد', 'New member');
+  protected readonly editTitle = this.i18n.pick('تعديل العضو', 'Edit member');
   protected readonly lede = this.i18n.pick('المدير التنفيذي وأعضاء مجلس الإدارة والفريق.', 'The executive director, board members and staff.');
   protected readonly pdplWarning = this.i18n.pick(
     'هذه بيانات شخصية وستكون منشورة للعامة وقابلة للجمع الآلي. تأكد من الحصول على موافقة العضو قبل النشر.',
@@ -146,7 +149,9 @@ export class Leadership {
     this.createType.set(null);
     this.photo.set(member.photo);
     this.model.set({
-      typeId: member.typeId,
+      // `?? ''` guards the FieldTree — see the note in videos.ts's startEdit. Falls back to the
+      // nested ref's id, since the API returns `type` even in versions that omit the scalar.
+      typeId: member.typeId ?? member.type?.id ?? '',
       nameAr: member.nameAr,
       nameEn: member.nameEn ?? '',
       titleAr: member.titleAr,

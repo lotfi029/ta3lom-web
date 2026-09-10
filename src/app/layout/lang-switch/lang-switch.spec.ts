@@ -2,7 +2,7 @@ import { LOCALE_ID, provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { describe, expect, it } from 'vitest';
-import { LangSwitch } from './lang-switch';
+import { LangSwitch, localeHref } from './lang-switch';
 
 /**
  * Session 1 owed test (08-testing-and-budgets.md): the language switch preserves the current
@@ -28,22 +28,18 @@ describe('LangSwitch', () => {
   }
 
   it('preserves a nested program-detail path when switching from ar to en', () => {
-    const fixture = setup('ar', '/ar/programs/nujoom-al-uloom');
-    const link: HTMLAnchorElement = fixture.nativeElement.querySelector('a.lang');
-    expect(link.getAttribute('href')).toBe('/en/programs/nujoom-al-uloom');
+    expect(localeHref('/ar/programs/nujoom-al-uloom', 'en')).toBe('/en/programs/nujoom-al-uloom');
   });
 
   it('preserves a nested path when switching from en to ar', () => {
-    const fixture = setup('en', '/en/media/news/ziyarat-tafaqudiya');
-    const link: HTMLAnchorElement = fixture.nativeElement.querySelector('a.lang');
-    expect(link.getAttribute('href')).toBe('/ar/media/news/ziyarat-tafaqudiya');
+    expect(localeHref('/en/media/news/ziyarat-tafaqudiya', 'ar')).toBe('/ar/media/news/ziyarat-tafaqudiya');
   });
 
   it('lands on the other locale root, not a blank path, from the home page', () => {
-    const fixture = setup('ar', '/ar');
-    const link: HTMLAnchorElement = fixture.nativeElement.querySelector('a.lang');
-    expect(link.getAttribute('href')).toBe('/en/');
+    expect(localeHref('/ar', 'en')).toBe('/en/');
   });
+
+
 
   it('sets hreflang and lang to the target locale, and shows the target locale label', () => {
     const fixture = setup('ar', '/ar/contact');

@@ -1,7 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormField, FormRoot, form, maxLength, required, submit } from '@angular/forms/signals';
 import { AdminDocument, AdminDocumentsData, CreateDocumentDto, DocumentSection } from '../../../core/admin-documents.data';
-import { AssetRef } from '../../../core/admin-media.data';
 import { I18nService } from '../../../core/i18n';
 import { SeoService } from '../../../core/seo.service';
 import { mapSubmissionError } from '../../../core/signal-forms.util';
@@ -38,6 +37,9 @@ export class Documents {
   protected readonly i18n = inject(I18nService);
 
   protected readonly title = this.i18n.pick('المستندات', 'Documents');
+  /** The editor card names the action, as the prototype's `.edbox h3` does. */
+  protected readonly newTitle = this.i18n.pick('مستند جديد', 'New document');
+  protected readonly editTitle = this.i18n.pick('تعديل المستند', 'Edit document');
   protected readonly lede = this.i18n.pick('التقارير والمستندات القابلة للتحميل — يجب اختيار ملف قبل النشر.', 'Downloadable reports and documents — a file must be chosen before publishing.');
 
   protected readonly sectionLabels: Record<DocumentSection, string> = {
@@ -51,7 +53,10 @@ export class Documents {
   protected readonly editing = signal<AdminDocument | null>(null);
   protected readonly isCreating = signal(false);
   protected readonly saving = signal(false);
-  protected readonly file = signal<AssetRef | null>(null);
+  /** Just the attached asset's id — the template only needs to know whether a file is attached
+   *  (it renders a static "PDF" chip, not asset metadata), and the API's document DTO never
+   *  returns a full AssetRef to populate one from. */
+  protected readonly file = signal<string | null>(null);
   protected readonly deleteTarget = signal<AdminDocument | null>(null);
   protected readonly deleting = signal(false);
 
@@ -94,7 +99,10 @@ export class Documents {
   protected startEdit(doc: AdminDocument): void {
     this.isCreating.set(true);
     this.editing.set(doc);
-    this.file.set(doc.file);
+    // The API returns `assetId` plus the flattened `originalName`/`sizeBytes`, not a full
+    // AssetRef (documents.mapper.ts) — the file row only needs to know a file IS attached, so
+    // presence is derived from assetId rather than from an object that never arrives.
+    this.file.set(doc.assetId);
     this.model.set({
       section: doc.section,
       titleAr: doc.titleAr,
@@ -114,7 +122,7 @@ export class Documents {
   protected async pickFile(): Promise<void> {
     const asset = await this.picker.pick({ filter: 'pdf' });
     if (!asset) return;
-    this.file.set(asset);
+    this.file.set(asset.id);
     this.model.set({ ...this.model(), assetId: asset.id });
   }
 

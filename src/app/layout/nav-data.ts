@@ -22,7 +22,21 @@ export function buildNavGroups(i18n: I18nService): NavGroup[] {
       links: [
         { label: i18n.pick('الهوية والرسالة', 'Identity & mission'), path: '/about/identity' },
         { label: i18n.pick('القيادة والهيكل', 'Leadership & structure'), path: '/about/leadership' },
-        { label: i18n.pick('الحوكمة والسياسات', 'Governance & policies'), path: '/about/governance' },
+      ],
+    },
+    /**
+     * Promoted out of "من نحن" to a top level of its own. The first child is the section's own
+     * page: a dropdown trigger here is a <button>, not a link, so without it that page would be
+     * reachable only through the about sub-nav — the same shape the media dropdown uses.
+     *
+     * The path stays /about/governance. Only the LABEL was renamed; a URL is a contract that
+     * sitemap.xml, the prerendered output and any shared link already depend on.
+     */
+    {
+      id: 'nav-structure',
+      label: i18n.pick('الهيكل الإداري', 'Administrative structure'),
+      links: [
+        { label: i18n.pick('الهيكل الإداري', 'Administrative structure'), path: '/about/governance' },
         { label: i18n.pick('التقارير المالية', 'Financial reports'), path: '/about/reports' },
         { label: i18n.pick('الجمعية العمومية', 'General assembly'), path: '/about/assembly' },
         { label: i18n.pick('المستفيدون', 'Beneficiaries'), path: '/about/beneficiaries' },
@@ -46,7 +60,6 @@ export function buildNavGroups(i18n: I18nService): NavGroup[] {
       links: [
         { label: i18n.pick('التطوع', 'Volunteer'), path: '/get-involved/volunteer' },
         { label: i18n.pick('عضوية المركز الإعلامي', 'Media membership'), path: '/get-involved/membership' },
-        { label: i18n.pick('خدمات الموظفين', 'Employee services'), path: '/get-involved/careers' },
       ],
     },
     { id: 'contact', label: i18n.pick('تواصل', 'Contact'), path: '/contact' },

@@ -27,36 +27,6 @@
   flex-wrap: wrap;
 }
 
-.link-btn {
-  background: none;
-  border: none;
-  color: var(--brand-700);
-  cursor: pointer;
-  font-size: 0.85rem;
-  padding: var(--space-2);
-  min-inline-size: 44px;
-  min-block-size: 44px;
-}
-
-.link-btn.danger {
-  color: var(--danger);
-}
-
-.link-btn:focus-visible {
-  outline: 2px solid var(--brand);
-  outline-offset: 2px;
-}
-
-.modal-box {
-  padding: var(--space-6);
-  max-inline-size: 480px;
-}
-
-.modal-box p {
-  color: var(--ink-2);
-  font-size: 0.9rem;
-}
-
 .payload-list {
   margin: 0 0 var(--space-5);
   display: grid;
@@ -76,10 +46,4 @@
   margin: 0;
   font-size: 0.9rem;
   overflow-wrap: break-word;
-}
-
-.dialog-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--space-3);
 }

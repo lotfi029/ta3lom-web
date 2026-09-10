@@ -1,55 +1,113 @@
-<div class="wrap page">
-  <h1>{{ title }}</h1>
-  <p class="sec-lede">{{ lede }}</p>
-  <ta-about-subnav />
+<ta-page-head [heading]="title" [crumbs]="crumbs" />
+<ta-about-subnav />
 
-  @if (data.leadershipStructure.isLoading()) {
-    <p class="state">…</p>
-  } @else if (data.leadershipStructure.error()) {
-    <p class="state">{{ i18n.pick('تعذر تحميل الهيكل التنظيمي.', 'Could not load the org structure.') }}</p>
-  } @else if ((data.leadershipStructure.value()?.length ?? 0) === 0) {
-    <p class="state">{{ emptyMessage }}</p>
-  } @else {
-    <ng-template #node let-nodes let-level="level">
-      @for (n of nodes; track n.id) {
-        <section class="org-node">
-          <div class="org-heading" role="heading" [attr.aria-level]="level">{{ label(n.nameAr, n.nameEn) }}</div>
-          @if (n.members.length > 0) {
-            <div class="grid g3">
-              @for (member of n.members; track member.id) {
-                <div class="member-card">
-                  @if (member.photo?.url; as photoUrl) {
-                    <ta-image
-                      [src]="photoUrl"
-                      [alt]="label(member.photo!.altAr, member.photo!.altEn) || label(member.nameAr, member.nameEn)"
-                      [width]="200"
-                      [height]="200"
-                      imgClass="img-cover"
-                    />
-                  }
-                  <b>{{ label(member.nameAr, member.nameEn) }}</b>
-                  <span>{{ label(member.titleAr, member.titleEn) }}</span>
-                  @if (member.briefAr) {
-                    <p>{{ label(member.briefAr, member.briefEn) }}</p>
-                  }
-                </div>
+<section>
+  <div class="wrap">
+    @if (data.leadershipStructure.isLoading()) {
+      <p class="state">…</p>
+    } @else if (data.leadershipStructure.error()) {
+      <p class="state">{{ i18n.pick('تعذر تحميل الهيكل التنظيمي.', 'Could not load the org structure.') }}</p>
+    } @else if ((data.leadershipStructure.value()?.length ?? 0) === 0) {
+      <p class="state">{{ emptyMessage }}</p>
+    } @else {
+      <ng-template #node let-nodes let-level="level">
+        @for (n of nodes; track n.id) {
+          <section class="org-node">
+            <!-- Real h2/h3/h4 rather than a div with role="heading": leadership types are capped
+                 at depth 3, so the outline stays inside h2-h4 under the page's single h1 (#5). -->
+            @switch (level) {
+              @case (2) {
+                <h2 class="org-title root" taReveal>{{ label(n.nameAr, n.nameEn) }}</h2>
               }
-            </div>
-          }
-          @if (n.children.length > 0) {
-            <div class="org-children">
+              @case (3) {
+                <h3 class="org-title" taReveal>{{ label(n.nameAr, n.nameEn) }}</h3>
+              }
+              @default {
+                <h4 class="org-title" taReveal>{{ label(n.nameAr, n.nameEn) }}</h4>
+              }
+            }
+
+            @if (n.members.length > 0) {
+              <!-- One member is a single wide row, not a lone card stranded in a 3-up grid —
+                   which is how the executive director rendered before. -->
+              <div
+                [class]="n.members.length === 1 ? 'solo' : 'grid g3'"
+                taReveal
+                [taRevealStagger]="n.members.length > 1"
+              >
+                @for (member of n.members; track member.id) {
+                  <div class="person">
+                    <span class="avatar">
+                      @if (member.photo?.url; as photoUrl) {
+                        <ta-image
+                          [src]="photoUrl"
+                          [alt]="label(member.photo!.altAr, member.photo!.altEn) || label(member.nameAr, member.nameEn)"
+                          [width]="128"
+                          [height]="128"
+                          imgClass="img-cover"
+                        />
+                      } @else {
+                        <!-- Decorative: the name it is derived from is read out immediately
+                             after, so announcing the letter as well is noise. -->
+                        <span aria-hidden="true">{{ initial(member) }}</span>
+                      }
+                    </span>
+                    <span class="person-body">
+                      <b>{{ label(member.nameAr, member.nameEn) }}</b>
+                      <span class="ti">{{ label(member.titleAr, member.titleEn) }}</span>
+                      @if (member.briefAr) {
+                        <span class="br">{{ label(member.briefAr, member.briefEn) }}</span>
+                      }
+                      <!-- dir="ltr" on Saudi numbers and email addresses inside RTL text (F-21):
+                           without it the browser reorders the digits around the leading zero. -->
+                      @if (member.phone) {
+                        <a class="ct" dir="ltr" [href]="telHref(member.phone)">{{ member.phone }}</a>
+                      }
+                      @if (member.email) {
+                        <a class="ct" dir="ltr" [href]="'mailto:' + member.email">{{ member.email }}</a>
+                      }
+                    </span>
+                  </div>
+                }
+              </div>
+            }
+
+            @if (n.children.length > 0) {
               <ng-container
                 [ngTemplateOutlet]="node"
                 [ngTemplateOutletContext]="{ $implicit: n.children, level: level + 1 }"
               />
+            }
+          </section>
+        }
+      </ng-template>
+      <ng-container
+        [ngTemplateOutlet]="node"
+        [ngTemplateOutletContext]="{ $implicit: data.leadershipStructure.value(), level: 2 }"
+      />
+
+      @if (orgChartRows().length > 0) {
+        <h2 class="org-title root">{{ orgChartTitle }}</h2>
+        <!-- The chart itself is aria-hidden below, which is right for the boxes — every name in
+             it is already a real heading above. But the top box is the one thing in the diagram
+             that is NOT repeated anywhere else: that the whole structure reports to the General
+             Assembly. Hiding it would leave that relationship available to sighted users only, so
+             it is stated here in text for everyone else. -->
+        <p class="visually-hidden">{{ orgChartSummary }}</p>
+        <!-- Presentational: every name in the boxes is already a real heading above, so exposing
+             them again would make a screen reader read the whole structure twice. -->
+        <div class="orgchart" aria-hidden="true" taReveal>
+          <div class="lvl"><div class="box top">{{ assemblyBoxLabel }}</div></div>
+          @for (row of orgChartRows(); track $index) {
+            <div class="v"></div>
+            <div class="lvl">
+              @for (name of row; track name) {
+                <div class="box">{{ name }}</div>
+              }
             </div>
           }
-        </section>
+        </div>
       }
-    </ng-template>
-    <ng-container
-      [ngTemplateOutlet]="node"
-      [ngTemplateOutletContext]="{ $implicit: data.leadershipStructure.value(), level: 2 }"
-    />
-  }
-</div>
+    }
+  </div>
+</section>

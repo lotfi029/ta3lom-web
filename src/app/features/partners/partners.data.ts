@@ -22,6 +22,10 @@ export interface PartnerItem {
   year: string | null;
   logo: AssetRef | null;
   sort: number;
+  /** Rendered, sanitised HTML from the API — never raw Markdown (ADR-008). Present on the
+   *  single-partner response that feeds the profile page. */
+  bodyArHtml: string | null;
+  bodyEnHtml: string | null;
 }
 
 export interface PartnersGrouped {
@@ -35,4 +39,10 @@ export class PartnersData {
   private readonly api = inject(API_URL);
 
   readonly grouped = httpResource<PartnersGrouped>(() => `${this.api}/partners`);
+
+  /** One partner, for its profile page. Keyed on the uuid because partners carry no slug — the
+   *  same shape as videos.data.ts's videoDetail. The API 404s an unpublished partner. */
+  partnerDetail(id: () => string) {
+    return httpResource<PartnerItem>(() => (id() ? `${this.api}/partners/${id()}` : undefined));
+  }
 }

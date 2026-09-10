@@ -1,31 +1,82 @@
-<div class="wrap page">
-  <h1>{{ title }}</h1>
-  <p class="sec-lede">{{ lede }}</p>
-  <ta-about-subnav />
+<ta-page-head [heading]="title" [crumbs]="crumbs" />
+<ta-about-subnav />
 
-  @if (pageBody()) {
-    <div class="prose" [innerHTML]="pageBody()"></div>
-  }
+<section>
+  <div class="wrap">
+    @if (data.aboutItems.isLoading()) {
+      <p class="state">…</p>
+    } @else if (data.aboutItems.error()) {
+      <p class="state">{{ i18n.pick('تعذر تحميل المحتوى.', 'Could not load content.') }}</p>
+    } @else if (!pageBody() && !hasAnyItems()) {
+      <p class="state">{{ emptyMessage }}</p>
+    } @else {
+      <div class="split">
+        <div taReveal>
+          @if (pageBody()) {
+            <div class="prose" [innerHTML]="pageBody()"></div>
+          }
 
-  @if (data.aboutItems.isLoading()) {
-    <p class="state">…</p>
-  } @else if (data.aboutItems.error()) {
-    <p class="state">{{ i18n.pick('تعذر تحميل المحتوى.', 'Could not load content.') }}</p>
-  } @else if (groups().length === 0) {
-    <p class="state">{{ emptyMessage }}</p>
-  } @else {
-    <div class="identity-groups">
-      @for (group of groups(); track group.kind) {
-        <section class="identity-group">
-          <h2>{{ group.heading }}</h2>
-          @for (item of group.items; track item.title) {
-            <div class="identity-item">
-              <h3>{{ item.title }}</h3>
-              <p>{{ item.body }}</p>
+          @if (statements().length > 0) {
+            <div class="grid g2 statements">
+              @for (statement of statements(); track statement.title) {
+                <ta-card variant="tint">
+                  <span class="eyebrow-sm">{{ statement.title }}</span>
+                  <p class="statement-body">{{ statement.body }}</p>
+                </ta-card>
+              }
             </div>
           }
-        </section>
+
+          @if (objectives().length > 0) {
+            <h2 class="group-title">{{ objectivesHeading }}</h2>
+            <!-- The prototype renders objectives as a plain bulleted list, `<b>title</b> — body`
+                 on one line each, rather than as cards: they read as a set of commitments, and a
+                 card grid gives each one more visual weight than the whole set. -->
+            <ul class="prose objectives">
+              @for (objective of objectives(); track objective.title) {
+                <li><b>{{ objective.title }}</b> — {{ objective.body }}</li>
+              }
+            </ul>
+          }
+
+        </div>
+
+        <aside class="aside" taReveal>
+          <h2>{{ governanceAside.heading }}</h2>
+          <p>{{ governanceAside.body }}</p>
+          <!-- An SVG chevron with .rtl-mirror, not a literal "→". The prototype writes the arrow
+               as a text character, but a text node cannot be mirrored — base.css's .rtl-mirror
+               only transforms elements — so in Arabic the arrow kept pointing at the physical
+               right, away from the direction the reader is actually travelling. Same pattern as
+               post-detail.html's back link. -->
+          <ta-button routerLink="/about/governance" variant="primary" size="sm">
+            {{ governanceAside.cta }}
+            <svg class="cta-arrow rtl-mirror" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M9 6l6 6-6 6" />
+            </svg>
+          </ta-button>
+        </aside>
+      </div>
+
+      <!-- Outside the .split on purpose: the prototype runs the values grid across the full
+           measure below both columns, so three cards sit three-up rather than squeezed into the
+           narrower content column.
+           The heading travels WITH the cards rather than staying at the foot of the left column
+           where the prototype's markup leaves it. In DOM order — which is what a screen reader
+           follows, whatever the grid does visually — a heading left behind in that column is
+           followed by the whole governance aside, so anyone navigating by heading landed on
+           "القيم" and met a governance CTA instead of a single value. -->
+      @if (values().length > 0) {
+        <h2 class="group-title">{{ valuesHeading }}</h2>
+        <div class="grid g3 values" taReveal [taRevealStagger]="true">
+          @for (value of values(); track value.title) {
+            <ta-card>
+              <h3>{{ value.title }}</h3>
+              <p>{{ value.body }}</p>
+            </ta-card>
+          }
+        </div>
       }
-    </div>
-  }
-</div>
+    }
+  </div>
+</section>

@@ -3,11 +3,12 @@ import { I18nService } from '../../../core/i18n';
 import { SeoService } from '../../../core/seo.service';
 import { DocList, DocListItem } from '../../../shared/ui/doc-list/doc-list';
 import { AboutData, docMeta } from '../about.data';
+import { PageHead } from '../../../shared/ui/page-head/page-head';
 import { AboutSubnav } from '../about-subnav';
 
 @Component({
   selector: 'ta-assembly',
-  imports: [AboutSubnav, DocList],
+  imports: [AboutSubnav, DocList, PageHead],
   templateUrl: './assembly.html',
 })
 export class Assembly {
@@ -16,7 +17,15 @@ export class Assembly {
   private readonly seo = inject(SeoService);
 
   protected readonly title = this.i18n.pick('الجمعية العمومية', 'General assembly');
-  protected readonly lede = this.i18n.pick(
+  protected readonly crumbs = [
+    { label: this.i18n.pick('الرئيسية', 'Home'), path: '/' },
+    { label: this.i18n.pick('من نحن', 'About'), path: '/about/identity' },
+    { label: this.title },
+  ];
+
+  /** Not rendered — the prototype shows no lede on this page. Kept as the SEO description,
+   *  which non-negotiable #4 requires every route to set. */
+  private readonly metaDescription = this.i18n.pick(
     'محاضر الجمعية العمومية ومجلس الإدارة.',
     'General assembly and board minutes.',
   );
@@ -30,7 +39,7 @@ export class Assembly {
     (this.data.assemblyDocs.value()?.items ?? []).map((doc) => ({
       id: doc.id,
       title: this.i18n.pick(doc.titleAr, doc.titleEn),
-      meta: docMeta(doc),
+      meta: docMeta(doc, this.i18n.locale),
       href: this.data.documentFileUrl(doc.id),
     })),
   );
@@ -38,7 +47,7 @@ export class Assembly {
   constructor() {
     this.seo.set({
       title: `${this.title} — ${this.i18n.pick('تعلم', 'ta3lom')}`,
-      description: this.lede,
+      description: this.metaDescription,
       canonical: `https://ta3lom.sa/${this.i18n.locale}/about/assembly`,
     });
   }

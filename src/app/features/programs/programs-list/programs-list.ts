@@ -9,6 +9,7 @@ import { Card } from '../../../shared/ui/card/card';
 import { Chip } from '../../../shared/ui/chip/chip';
 import { Image } from '../../../shared/ui/image/image';
 import { FilterChips, FilterChipOption } from '../../../shared/ui/filter-chips/filter-chips';
+import { Reveal } from '../../../shared/util/reveal.directive';
 
 /**
  * FR-10 / US-05: filter by managed category, reflected in the URL query string so the
@@ -16,7 +17,7 @@ import { FilterChips, FilterChipOption } from '../../../shared/ui/filter-chips/f
  */
 @Component({
   selector: 'ta-programs-list',
-  imports: [Card, Chip, Image, FilterChips],
+  imports: [Card, Chip, Image, FilterChips, Reveal],
   templateUrl: './programs-list.html',
   styleUrl: './programs-list.css',
 })

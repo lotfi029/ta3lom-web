@@ -4,10 +4,12 @@ import { SeoService } from '../../../core/seo.service';
 import { DocList, DocListItem } from '../../../shared/ui/doc-list/doc-list';
 import { AboutData, docMeta } from '../about.data';
 import { AboutSubnav } from '../about-subnav';
+import { PageHead } from '../../../shared/ui/page-head/page-head';
+import { Reveal } from '../../../shared/util/reveal.directive';
 
 @Component({
   selector: 'ta-governance',
-  imports: [AboutSubnav, DocList],
+  imports: [AboutSubnav, DocList, PageHead, Reveal],
   templateUrl: './governance.html',
   styleUrl: './governance.css',
 })
@@ -16,11 +18,18 @@ export class Governance {
   protected readonly data = inject(AboutData);
   private readonly seo = inject(SeoService);
 
-  protected readonly title = this.i18n.pick('الحوكمة والسياسات', 'Governance & policies');
-  protected readonly lede = this.i18n.pick(
+  protected readonly title = this.i18n.pick('الهيكل الإداري', 'Administrative structure');
+  /** Not rendered — the prototype shows no lede on this page. Kept as the SEO description,
+   *  which non-negotiable #4 requires every route to set. */
+  private readonly metaDescription = this.i18n.pick(
     'السياسات واللوائح المعتمدة لدى الجمعية.',
     "The association's approved policies and bylaws.",
   );
+  protected readonly crumbs = [
+    { label: this.i18n.pick('الرئيسية', 'Home'), path: '/' },
+    { label: this.i18n.pick('من نحن', 'About'), path: '/about/identity' },
+    { label: this.title },
+  ];
   protected readonly emptyMessage = this.i18n.pick(
     'لا توجد مستندات منشورة في هذا القسم بعد.',
     'No published documents in this section yet.',
@@ -32,7 +41,7 @@ export class Governance {
     (this.data.governanceDocs.value()?.items ?? []).map((doc) => ({
       id: doc.id,
       title: this.i18n.pick(doc.titleAr, doc.titleEn),
-      meta: docMeta(doc),
+      meta: docMeta(doc, this.i18n.locale),
       href: this.data.documentFileUrl(doc.id),
     })),
   );
@@ -57,7 +66,7 @@ export class Governance {
   constructor() {
     this.seo.set({
       title: `${this.title} — ${this.i18n.pick('تعلم', 'ta3lom')}`,
-      description: this.lede,
+      description: this.metaDescription,
       canonical: `https://ta3lom.sa/${this.i18n.locale}/about/governance`,
     });
   }

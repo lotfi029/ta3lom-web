@@ -12,8 +12,11 @@
     @for (group of groups(); track group.type) {
       <section class="partner-group">
         <h2>{{ group.heading }}</h2>
-        <div class="grid g3">
+        <div class="grid g3" taReveal [taRevealStagger]="true">
           @for (partner of group.items; track partner.id) {
+            <!-- The card is NOT itself a link: it already carries an external website anchor, and
+                 an <a> inside an <a> is invalid and unreachable by keyboard. Two clearly-named
+                 links instead — the profile here, the partner's own site below. -->
             <div class="partner-card">
               <div class="partner-logo">
                 @if (partner.logo?.url; as logoUrl) {
@@ -24,6 +27,9 @@
                     [height]="90"
                     imgClass="img-contain"
                   />
+                } @else {
+                  <!-- Decorative: the name is right below it. -->
+                  <span class="partner-monogram" aria-hidden="true">{{ partnerInitial(partner) }}</span>
                 }
               </div>
               <b>{{ label(partner.nameAr, partner.nameEn) }}</b>
@@ -33,11 +39,28 @@
               @if (partner.briefAr) {
                 <p>{{ label(partner.briefAr, partner.briefEn) }}</p>
               }
-              @if (partner.websiteUrl) {
-                <a class="website-link" [href]="partner.websiteUrl" target="_blank" rel="noopener noreferrer">
-                  {{ i18n.pick('زيارة الموقع', 'Visit website') }}
+              <div class="partner-links">
+                <!-- The accessible name carries the partner too: a page of cards all saying
+                     "View profile" tells a screen-reader user nothing about which one (F-18). -->
+                <a
+                  class="profile-link"
+                  [routerLink]="'/partners/' + partner.id"
+                  [attr.aria-label]="i18n.pick('ملف ' + partner.nameAr, 'Profile of ' + (partner.nameEn || partner.nameAr))"
+                >
+                  {{ i18n.pick('الملف التعريفي', 'View profile') }}
                 </a>
-              }
+                @if (partner.websiteUrl) {
+                  <a
+                    class="website-link"
+                    [href]="partner.websiteUrl"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    [attr.aria-label]="i18n.pick('موقع ' + partner.nameAr, 'Website of ' + (partner.nameEn || partner.nameAr))"
+                  >
+                    {{ i18n.pick('زيارة الموقع', 'Visit website') }}
+                  </a>
+                }
+              </div>
             </div>
           }
         </div>

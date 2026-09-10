@@ -1,12 +1,13 @@
 <ta-admin-page-header [heading]="title" [description]="lede" [addLabel]="i18n.pick('+ مستند', '+ Document')" (add)="startCreate()" />
 
 @if (isCreating()) {
-  <form class="form inline-editor" [formRoot]="documentForm" (submit)="onSubmit()">
-    @if (documentForm().errors().length > 0) {
-      <p class="form-banner" role="alert">{{ documentForm().errors()[0].message }}</p>
-    }
+  <section class="edbox">
+    <h2 class="edbox-title">{{ editing() ? editTitle : newTitle }}</h2>
+    <form class="form edgrid" [formRoot]="documentForm" (submit)="onSubmit()">
+      @if (documentForm().errors().length > 0) {
+        <p class="form-banner full" role="alert">{{ documentForm().errors()[0].message }}</p>
+      }
 
-    <div class="field-row">
       <div class="field">
         <label for="doc-section">{{ i18n.pick('القسم', 'Section') }} <span class="req" aria-hidden="true">*</span></label>
         <select
@@ -46,9 +47,7 @@
           }
         </ul>
       </div>
-    </div>
 
-    <div class="field-row">
       <div class="field">
         <label for="doc-title-en">{{ i18n.pick('العنوان (English)', 'Title (English)') }}</label>
         <input id="doc-title-en" type="text" dir="ltr" [formField]="documentForm.titleEn" />
@@ -57,49 +56,47 @@
         <label for="doc-meta-ar">{{ i18n.pick('وصف قصير (عربي)', 'Short meta (Arabic)') }}</label>
         <input id="doc-meta-ar" type="text" [formField]="documentForm.metaAr" placeholder="PDF" />
       </div>
-    </div>
 
-    <div class="field-row">
       <div class="field">
         <label for="doc-meta-en">{{ i18n.pick('وصف قصير (English)', 'Short meta (English)') }}</label>
         <input id="doc-meta-en" type="text" dir="ltr" [formField]="documentForm.metaEn" placeholder="PDF" />
       </div>
-    </div>
 
-    <div class="field">
-      <span class="thumb-label">{{ i18n.pick('الملف', 'File') }} <span class="req" aria-hidden="true">*</span></span>
-      <div class="thumb-row">
-        @if (file(); as f) {
-          <span class="file-chip">PDF</span>
-          <ta-button type="button" variant="ghost" size="sm" (click)="pickFile()">{{ i18n.pick('تغيير', 'Change') }}</ta-button>
-          <ta-button type="button" variant="ghost" size="sm" (click)="clearFile()">{{ i18n.pick('إزالة', 'Remove') }}</ta-button>
-        } @else {
-          <ta-button type="button" variant="lite" size="sm" (click)="pickFile()">{{ i18n.pick('اختيار ملف', 'Choose a file') }}</ta-button>
+      <div class="field">
+        <span class="thumb-label">{{ i18n.pick('الملف', 'File') }} <span class="req" aria-hidden="true">*</span></span>
+        <div class="thumb-row">
+          @if (file(); as f) {
+            <span class="file-chip">PDF</span>
+            <ta-button type="button" variant="ghost" size="sm" (click)="pickFile()">{{ i18n.pick('تغيير', 'Change') }}</ta-button>
+            <ta-button type="button" variant="ghost" size="sm" (click)="clearFile()">{{ i18n.pick('إزالة', 'Remove') }}</ta-button>
+          } @else {
+            <ta-button type="button" variant="lite" size="sm" (click)="pickFile()">{{ i18n.pick('اختيار ملف', 'Choose a file') }}</ta-button>
+          }
+        </div>
+      </div>
+
+      <div class="published-row">
+        <label class="published-toggle" [class.disabled]="!model().assetId">
+          <input
+            type="checkbox"
+            [checked]="model().published"
+            [disabled]="!model().assetId"
+            [attr.aria-describedby]="!model().assetId ? 'doc-publish-blocked-hint' : null"
+            (change)="model.set({ ...model(), published: $any($event.target).checked })"
+          />
+          {{ i18n.pick('منشور', 'Published') }}
+        </label>
+        @if (publishBlockedReason(); as reason) {
+          <p class="field-hint" id="doc-publish-blocked-hint">{{ reason }}</p>
         }
       </div>
-    </div>
 
-    <div class="published-row">
-      <label class="published-toggle" [class.disabled]="!model().assetId">
-        <input
-          type="checkbox"
-          [checked]="model().published"
-          [disabled]="!model().assetId"
-          [attr.aria-describedby]="!model().assetId ? 'doc-publish-blocked-hint' : null"
-          (change)="model.set({ ...model(), published: $any($event.target).checked })"
-        />
-        {{ i18n.pick('منشور', 'Published') }}
-      </label>
-      @if (publishBlockedReason(); as reason) {
-        <p class="field-hint" id="doc-publish-blocked-hint">{{ reason }}</p>
-      }
-    </div>
-
-    <div class="dialog-actions">
-      <ta-button type="button" variant="ghost" size="sm" (click)="cancelEdit()">{{ i18n.pick('إلغاء', 'Cancel') }}</ta-button>
-      <ta-button type="submit" variant="primary" size="sm" [disabled]="saving()">{{ i18n.pick('حفظ', 'Save') }}</ta-button>
-    </div>
-  </form>
+      <div class="full edbox-foot">
+        <ta-button type="button" variant="ghost" size="sm" (click)="cancelEdit()">{{ i18n.pick('إلغاء', 'Cancel') }}</ta-button>
+        <ta-button type="submit" variant="primary" size="sm" [disabled]="saving()">{{ i18n.pick('حفظ', 'Save') }}</ta-button>
+      </div>
+    </form>
+  </section>
 }
 
 <ta-data-table [data]="data.list.value() ?? { items: [], total: 0, page: 1, size: 50 }" [caption]="title" [emptyMessage]="i18n.pick('لا توجد مستندات بعد.', 'No documents yet.')">

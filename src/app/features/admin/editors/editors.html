@@ -1,12 +1,13 @@
 <ta-admin-page-header [heading]="title" [description]="lede" [addLabel]="i18n.pick('+ محرر', '+ Editor')" (add)="startCreate()" />
 
 @if (isCreating()) {
-  <form class="form inline-editor" [formRoot]="editorForm" (submit)="onSubmit()">
-    @if (editorForm().errors().length > 0) {
-      <p class="form-banner" role="alert">{{ editorForm().errors()[0].message }}</p>
-    }
+  <section class="edbox">
+    <h2 class="edbox-title">{{ editing() ? editTitle : newTitle }}</h2>
+    <form class="form edgrid" [formRoot]="editorForm" (submit)="onSubmit()">
+      @if (editorForm().errors().length > 0) {
+        <p class="form-banner full" role="alert">{{ editorForm().errors()[0].message }}</p>
+      }
 
-    <div class="field-row">
       <div class="field">
         <label for="editor-email">{{ i18n.pick('البريد الإلكتروني', 'Email') }} <span class="req" aria-hidden="true">*</span></label>
         <input
@@ -47,9 +48,7 @@
           }
         </ul>
       </div>
-    </div>
 
-    <div class="field-row">
       <div class="field">
         <label for="editor-password">
           {{ editing() ? i18n.pick('كلمة مرور جديدة (اختياري)', 'New password (optional)') : i18n.pick('كلمة المرور', 'Password') }}
@@ -92,13 +91,13 @@
           }
         }
       </div>
-    </div>
 
-    <div class="dialog-actions">
-      <ta-button type="button" variant="ghost" size="sm" (click)="cancelEdit()">{{ i18n.pick('إلغاء', 'Cancel') }}</ta-button>
-      <ta-button type="submit" variant="primary" size="sm" [disabled]="saving()">{{ i18n.pick('حفظ', 'Save') }}</ta-button>
-    </div>
-  </form>
+      <div class="full edbox-foot">
+        <ta-button type="button" variant="ghost" size="sm" (click)="cancelEdit()">{{ i18n.pick('إلغاء', 'Cancel') }}</ta-button>
+        <ta-button type="submit" variant="primary" size="sm" [disabled]="saving()">{{ i18n.pick('حفظ', 'Save') }}</ta-button>
+      </div>
+    </form>
+  </section>
 }
 
 <ta-data-table [data]="data.list.value() ?? { items: [], total: 0, page: 1, size: 50 }" [caption]="title" [emptyMessage]="i18n.pick('لا يوجد محررون بعد.', 'No editors yet.')">

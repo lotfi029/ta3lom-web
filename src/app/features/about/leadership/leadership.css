@@ -1,47 +1,116 @@
-.org-node {
-  margin-block-end: var(--space-9);
+/* Sized by depth, as in the prototype — a nested body reads as subordinate to the one above it.
+   The old fixed 1.3rem at every level flattened the hierarchy the page exists to show. */
+.org-title {
+  font-size: 1.2rem;
+  margin-block: 28px 12px;
 }
 
-.org-heading {
-  font-size: 1.3rem;
-  font-weight: 700;
-  margin-block-end: var(--space-5);
+.org-title.root {
+  font-size: 1.5rem;
+  margin-block-start: 44px;
 }
 
-.member-card {
+/* Prototype `.person` (line 152): a horizontal row, avatar at the start. Replaces a vertical
+   centre-aligned card, which gave a 96px portrait more weight than the person's name. */
+.person {
+  display: flex;
+  gap: var(--space-4);
+  align-items: flex-start;
   background: var(--gray);
   border-radius: var(--rc);
-  padding: var(--space-5);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  text-align: center;
+  padding: 18px;
 }
 
-.member-card ta-image {
-  display: block;
-  width: 96px;
-  height: 96px;
-  margin-inline: auto;
+/* A single member gets one wide row rather than a lone card in a three-column grid. */
+.solo {
+  max-width: 640px;
+}
+
+.avatar {
+  inline-size: 64px;
+  block-size: 64px;
   border-radius: 50%;
+  background: var(--grad);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-weight: 600;
+  font-size: 1.2rem;
+  flex: none;
   overflow: hidden;
 }
 
-.member-card span {
-  /* .member-card's background is --gray — --muted is 4.41:1 there, under the AA minimum. */
-  color: var(--muted-on-gray);
-  font-size: 0.9rem;
+.person-body {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
 }
 
-.member-card p {
+.person b {
+  font-weight: 500;
+}
+
+.ti {
+  font-size: 0.88rem;
+  color: var(--muted-on-gray);
+}
+
+.br {
   font-size: 0.88rem;
   color: var(--ink-2);
-  margin-inline: auto;
+  margin-block-start: 6px;
 }
 
-.org-children {
-  margin-inline-start: var(--space-6);
-  margin-block-start: var(--space-6);
-  padding-inline-start: var(--space-6);
-  border-inline-start: 2px solid var(--line);
+.ct {
+  font-family: var(--fm);
+  font-size: 0.8rem;
+
+  /* --brand is 3.4:1 on white and lower again on --gray; --brand-700 clears 4.5:1 on both. */
+  color: var(--brand-700);
+  margin-block-start: 6px;
+
+  /* Phone and email are the row's only interactive targets and sit in a card, not inline in a
+     sentence, so they take the full 44px of non-negotiable #7. */
+  min-block-size: 44px;
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  word-break: break-all;
+}
+
+/* Prototype `.orgchart` (line 160): levels stacked and centred, joined by short connectors. */
+.orgchart {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-block-start: 30px;
+}
+
+.lvl {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+
+.box {
+  background: var(--gray);
+  border-radius: 12px;
+  padding-block: 10px;
+  padding-inline: 18px;
+  font-weight: 500;
+  font-size: 0.92rem;
+  text-align: center;
+  min-inline-size: 150px;
+}
+
+.box.top {
+  background: var(--brand);
+  color: #fff;
+}
+
+.v {
+  inline-size: 1px;
+  block-size: 26px;
+  background: var(--line);
 }

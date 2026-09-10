@@ -2,27 +2,31 @@ import { Component, computed, inject } from '@angular/core';
 import { I18nService } from '../../../core/i18n';
 import { PagesData } from '../../../core/pages.data';
 import { SeoService } from '../../../core/seo.service';
+import { Button } from '../../../shared/ui/button/button';
+import { PageHead } from '../../../shared/ui/page-head/page-head';
+import { Stat } from '../../../shared/ui/stat/stat';
+import { Reveal } from '../../../shared/util/reveal.directive';
+import { AboutData } from '../about.data';
 import { AboutSubnav } from '../about-subnav';
 
-interface Criterion {
-  title: string;
-  body: string;
-}
-
 /**
- * FR-63: `/pages/about/beneficiaries` is now wired in (was called from nowhere in this repo).
- * The eligibility/how-to-apply structure below stays hardcoded — the seeded page is a single
- * Markdown body, not that structured shape — but its content renders above them, editable from
- * `/admin/pages` without a code change, same additive treatment as Identity's page body.
+ * FR-63: everything on this page comes from `/pages/about/beneficiaries`.
+ *
+ * An earlier version rendered that page body AND a hardcoded "who we serve" paragraph, three
+ * hardcoded eligibility cards and a hardcoded how-to-apply paragraph. The seeded body already
+ * contains both an audience list and an application procedure, so against the real API the page
+ * said the same thing twice in two different layouts — and the hardcoded half could not be
+ * corrected from the admin. The prototype keeps all of it in the editable body; so does this now.
  */
 @Component({
   selector: 'ta-beneficiaries',
-  imports: [AboutSubnav],
+  imports: [AboutSubnav, Button, PageHead, Reveal, Stat],
   templateUrl: './beneficiaries.html',
   styleUrl: './beneficiaries.css',
 })
 export class Beneficiaries {
   protected readonly i18n = inject(I18nService);
+  protected readonly data = inject(AboutData);
   protected readonly pageData = inject(PagesData).bySlug('about/beneficiaries');
   private readonly seo = inject(SeoService);
 
@@ -32,49 +36,40 @@ export class Beneficiaries {
   });
 
   protected readonly title = this.i18n.pick('المستفيدون', 'Beneficiaries');
-  protected readonly lede = this.i18n.pick(
+  protected readonly crumbs = [
+    { label: this.i18n.pick('الرئيسية', 'Home'), path: '/' },
+    { label: this.i18n.pick('من نحن', 'About'), path: '/about/identity' },
+    { label: this.title },
+  ];
+
+  private readonly fallbackLede = this.i18n.pick(
     'من نخدم ومعايير الأهلية وطريقة التقديم.',
     'Who we serve, eligibility and how to apply.',
   );
 
-  protected readonly whoWeServe = this.i18n.pick(
-    'تخدم الجمعية الطلاب والأسر والمعلمين في مراحل التعليم العام، مع تركيز خاص على الفئات ذات الاحتياجات التعليمية الإضافية والمجتمعات الأقل حظًا من الوصول إلى الموارد التعليمية الرقمية.',
-    "The association serves students, families and teachers across general education stages, with particular focus on those with additional learning needs and communities with less access to digital learning resources.",
+  /** The prototype takes this page's lede from the page record rather than hardcoding it — it is
+   *  the one about page that shows a lede at all. `metaDescAr`/`metaDescEn` is that field
+   *  (ta3lom-api's pages.mapper.ts). Falls back to the static string until an editor sets one. */
+  protected readonly lede = computed(() => {
+    const page = this.pageData.value();
+    const authored = page ? this.i18n.pick(page.metaDescAr ?? '', page.metaDescEn) : '';
+    return authored.trim() || this.fallbackLede;
+  });
+
+  protected readonly programsCta = this.i18n.pick('البرامج', 'Programs');
+  protected readonly totalLabel = this.i18n.pick(
+    'إجمالي المستفيدين',
+    'Total beneficiaries',
   );
 
-  protected readonly criteria: Criterion[] = [
-    {
-      title: this.i18n.pick('الطلاب والأسر', 'Students and families'),
-      body: this.i18n.pick(
-        'الطلاب المسجلون في مراحل التعليم العام داخل المملكة العربية السعودية، وأسرهم.',
-        'Students enrolled in general education stages within Saudi Arabia, and their families.',
-      ),
-    },
-    {
-      title: this.i18n.pick('المعلمون', 'Teachers'),
-      body: this.i18n.pick(
-        'المعلمون والمعلمات الراغبون في تطوير مهاراتهم التعليمية والتقنية.',
-        'Teachers seeking to develop their educational and technical skills.',
-      ),
-    },
-    {
-      title: this.i18n.pick('الجهات التعليمية', 'Educational entities'),
-      body: this.i18n.pick(
-        'المدارس والجهات التعليمية الراغبة في التعاون على برامج ومبادرات مشتركة.',
-        'Schools and educational entities seeking to collaborate on joint programs and initiatives.',
-      ),
-    },
-  ];
-
-  protected readonly howToApply = this.i18n.pick(
-    'يمكن التقديم للاستفادة من برامج الجمعية عبر صفحة كل برنامج على حدة، أو بالتواصل المباشر مع الجمعية عبر نموذج التواصل.',
-    "You can apply to benefit from the association's programs through each program's own page, or by contacting the association directly through the contact form.",
+  protected readonly beneficiariesTotal = computed(() =>
+    (this.data.stats.value()?.items ?? []).reduce((sum, stat) => sum + (stat.beneficiaries ?? 0), 0),
   );
 
   constructor() {
     this.seo.set({
       title: `${this.title} — ${this.i18n.pick('تعلم', 'ta3lom')}`,
-      description: this.lede,
+      description: this.fallbackLede,
       canonical: `https://ta3lom.sa/${this.i18n.locale}/about/beneficiaries`,
     });
   }

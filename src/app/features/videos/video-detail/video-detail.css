@@ -1,0 +1,84 @@
+.poster {
+  display: block;
+  inline-size: 100%;
+  max-inline-size: 900px;
+  margin-block-end: var(--space-6);
+  border: none;
+  padding: 0;
+  background: var(--tint);
+  cursor: pointer;
+  border-radius: var(--rc);
+}
+
+/* Always visible here, unlike the library's hover-only badge: on a page whose whole purpose is
+   this one video, the play affordance should never need to be discovered. */
+.poster .play-badge {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2.4rem;
+  color: #fff;
+  background: rgb(0 0 0 / 30%);
+  transition: background var(--dur-1);
+}
+
+.poster:hover .play-badge,
+.poster:focus-visible .play-badge {
+  background: rgb(0 0 0 / 45%);
+}
+
+h1 {
+  font-size: clamp(1.7rem, 3.5vw, 2.6rem);
+  margin-block: var(--space-3) var(--space-4);
+}
+
+.meta {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-4);
+  font-size: 0.9rem;
+  color: var(--muted-on-gray);
+}
+
+.meta dt::after {
+  content: ':';
+}
+
+.meta dd {
+  margin: 0;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-block-start: var(--space-6);
+}
+
+.related {
+  margin-block-start: var(--space-9);
+}
+
+.related h2 {
+  font-size: 1.5rem;
+  margin-block-end: var(--space-5);
+}
+
+.related-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  color: inherit;
+  text-decoration: none;
+}
+
+.related-card h3 {
+  font-size: 1rem;
+}
+
+.related-card:hover h3 {
+  color: var(--brand-700);
+}

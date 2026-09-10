@@ -8,11 +8,12 @@ import { MediaData } from '../media.data';
 import { Card } from '../../../shared/ui/card/card';
 import { Image } from '../../../shared/ui/image/image';
 import { FilterChips, FilterChipOption } from '../../../shared/ui/filter-chips/filter-chips';
+import { Reveal } from '../../../shared/util/reveal.directive';
 
 /** FR-13 / US-35: articles listing, filterable by managed category, URL-shareable. */
 @Component({
   selector: 'ta-articles-list',
-  imports: [Card, Image, FilterChips],
+  imports: [Card, Image, FilterChips, Reveal],
   templateUrl: './articles-list.html',
   styleUrl: './articles-list.css',
 })

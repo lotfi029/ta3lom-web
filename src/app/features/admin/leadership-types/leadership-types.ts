@@ -45,6 +45,9 @@ export class LeadershipTypes {
   protected readonly i18n = inject(I18nService);
 
   protected readonly title = this.i18n.pick('أنواع القيادة', 'Leadership types');
+  /** The editor card names the action, as the prototype's `.edbox h3` does. */
+  protected readonly newTitle = this.i18n.pick('نوع جديد', 'New type');
+  protected readonly editTitle = this.i18n.pick('تعديل النوع', 'Edit type');
   protected readonly lede = this.i18n.pick(
     'هيكل الجمعية — حتى ثلاثة مستويات. الأنواع تُستخدم لتصنيف أعضاء القيادة.',
     "The association's structure — up to three levels. Types are used to group leadership members.",

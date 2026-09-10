@@ -1,13 +1,17 @@
-<div class="wrap page">
-  <h1>{{ title }}</h1>
-  <p class="sec-lede">{{ lede }}</p>
-  <ta-about-subnav />
+<ta-page-head [heading]="title" [crumbs]="crumbs" />
+<ta-about-subnav />
 
-  @if (data.assemblyDocs.isLoading()) {
-    <p class="state">…</p>
-  } @else if (data.assemblyDocs.error()) {
-    <p class="state">{{ i18n.pick('تعذر تحميل المحاضر.', 'Could not load minutes.') }}</p>
-  } @else {
-    <ta-doc-list [items]="docs()" [emptyMessage]="emptyMessage" [downloadLabel]="downloadLabel" />
-  }
-</div>
+<!-- Full width, with no .split. The only thing the prototype puts in this page's sidebar is a
+     hardcoded next-meeting date, and no API field carries one — a two-column layout here would
+     leave an empty column. Flagged for a decision on where that date should come from. -->
+<section>
+  <div class="wrap">
+    @if (data.assemblyDocs.isLoading()) {
+      <p class="state">…</p>
+    } @else if (data.assemblyDocs.error()) {
+      <p class="state">{{ i18n.pick('تعذر تحميل المحاضر.', 'Could not load minutes.') }}</p>
+    } @else {
+      <ta-doc-list [items]="docs()" [emptyMessage]="emptyMessage" [downloadLabel]="downloadLabel" />
+    }
+  </div>
+</section>

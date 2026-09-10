@@ -4,6 +4,9 @@ import { SeoService } from '../../core/seo.service';
 import { PartnersData, PartnerItem } from './partners.data';
 import { Image } from '../../shared/ui/image/image';
 import { Button } from '../../shared/ui/button/button';
+import { Reveal } from '../../shared/util/reveal.directive';
+import { avatarInitial } from '../../shared/util/avatar-initial';
+import { RouterLink } from '@angular/router';
 
 interface PartnerGroup {
   type: 'executive' | 'donor' | 'award';
@@ -14,7 +17,7 @@ interface PartnerGroup {
 /** FR-15 / US-37. */
 @Component({
   selector: 'ta-partners',
-  imports: [Image, Button],
+  imports: [Image, Button, Reveal, RouterLink],
   templateUrl: './partners.html',
   styleUrl: './partners.css',
 })
@@ -57,6 +60,12 @@ export class Partners {
       description: this.lede,
       canonical: `https://ta3lom.sa/${this.i18n.locale}/partners`,
     });
+  }
+
+  /** Monogram for a partner with no logo, so a card is never a blank tile — same helper the
+   *  home marquee and the leadership page use. */
+  protected partnerInitial(partner: PartnerItem): string {
+    return avatarInitial(this.label(partner.nameAr, partner.nameEn));
   }
 
   protected label(ar: string | null, en: string | null | undefined): string {

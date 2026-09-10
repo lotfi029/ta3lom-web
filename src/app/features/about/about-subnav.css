@@ -1,32 +1,50 @@
+/* Prototype `.subnav` (line 106): a full-bleed white bar under the page-head band. The host is
+   the full-width element; the inner .wrap keeps the links on the same measure as the content. */
+:host {
+  display: block;
+  background: #fff;
+  border-block-end: 1px solid var(--line);
+}
+
 .about-subnav {
   display: flex;
-  flex-wrap: wrap;
   gap: var(--space-2);
-  padding-block: var(--space-6);
-  border-block-end: 1px solid var(--line);
-  margin-block-end: var(--space-8);
+  padding-block: 14px;
+
+  /* Scrolls, does NOT wrap. Six Arabic labels wrap to two rows on a phone, which turns a
+     one-line bar into a block that pushes the page content down; the prototype scrolls them
+     instead. scrollbar-width hides the bar itself — the overflow is still keyboard- and
+     touch-reachable, and each link remains a tab stop. */
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.about-subnav::-webkit-scrollbar {
+  display: none;
 }
 
 .about-subnav a {
   display: inline-flex;
   align-items: center;
+  white-space: nowrap;
   min-height: 44px;
   padding-inline: var(--space-4);
   border-radius: var(--rp);
   text-decoration: none;
   color: var(--ink);
-  font-size: 0.92rem;
-  font-weight: 500;
+  font-size: 0.9rem;
   transition: background var(--dur-1);
 }
 
-.about-subnav a:hover {
+.about-subnav a:hover:not(.on) {
   background: var(--gray-2);
 }
 
+/* Back to the prototype's ink-on-white active pill. A previous version used --brand-900 on
+   --tint to fix a 3.11:1 contrast failure, but that failure belongs to brand-on-tint; the
+   prototype's own active state is white on --ink at roughly 13:1 and never had the problem. */
 .about-subnav a.on {
-  background: var(--tint);
-
-  /* --brand text is 3.11:1 on --tint — under the 4.5:1 AA minimum. --brand-900 is 6.07:1. */
-  color: var(--brand-900);
+  background: var(--ink);
+  color: #fff;
+  font-weight: 500;
 }

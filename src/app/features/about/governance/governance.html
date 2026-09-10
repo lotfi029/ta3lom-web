@@ -1,43 +1,45 @@
-<div class="wrap page">
-  <h1>{{ title }}</h1>
-  <p class="sec-lede">{{ lede }}</p>
-  <ta-about-subnav />
+<ta-page-head [heading]="title" [crumbs]="crumbs" />
+<ta-about-subnav />
 
-  @if (licenceNumber(); as number) {
-    <section class="licence">
-      <h2>{{ licenceTitle }}</h2>
-      <dl>
-        <div>
-          <dt i18n="Licence number label@@govLicenceNumber">رقم الترخيص</dt>
-          <dd class="mono" dir="ltr">{{ number }}</dd>
-        </div>
-        @if (licenceAuthority(); as authority) {
-          <div>
-            <dt i18n="Licensing authority label@@govLicenceAuthority">جهة الترخيص</dt>
-            <dd>{{ authority }}</dd>
-          </div>
+<section>
+  <div class="wrap">
+    <div class="split">
+      <div>
+        @if (data.governanceDocs.isLoading()) {
+          <p class="state">…</p>
+        } @else if (data.governanceDocs.error()) {
+          <p class="state">{{ i18n.pick('تعذر تحميل المستندات.', 'Could not load documents.') }}</p>
+        } @else {
+          <ta-doc-list [items]="docs()" [emptyMessage]="emptyMessage" [downloadLabel]="downloadLabel" />
         }
-        @if (licenceFounded(); as founded) {
-          <div>
-            <dt i18n="Founding year label@@govLicenceFounded">سنة التأسيس</dt>
-            <dd class="mono" dir="ltr">{{ founded }}</dd>
-          </div>
-        }
-        @if (licenceHq(); as hq) {
-          <div>
-            <dt i18n="Headquarters label@@govLicenceHq">المقر</dt>
-            <dd>{{ hq }}</dd>
-          </div>
-        }
-      </dl>
-    </section>
-  }
+      </div>
 
-  @if (data.governanceDocs.isLoading()) {
-    <p class="state">…</p>
-  } @else if (data.governanceDocs.error()) {
-    <p class="state">{{ i18n.pick('تعذر تحميل المستندات.', 'Could not load documents.') }}</p>
-  } @else {
-    <ta-doc-list [items]="docs()" [emptyMessage]="emptyMessage" [downloadLabel]="downloadLabel" />
-  }
-</div>
+      <!-- The licence panel belongs beside the documents, not above them: it is reference detail
+           a visitor checks while scanning the policies, which is what the prototype's sticky
+           aside is for. It was previously a full-width block that pushed the documents — the
+           actual point of the page — below the fold. -->
+      @if (licenceNumber(); as number) {
+        <aside class="aside licence" taReveal>
+          <h2>{{ licenceTitle }}</h2>
+          <dl>
+            <dt i18n="Licence number label@@govLicenceNumber">رقم الترخيص</dt>
+            <dd class="mono" dir="ltr">{{ number }}</dd>
+
+            @if (licenceAuthority(); as authority) {
+              <dt i18n="Supervising body label@@govLicenceAuthority">الجهة المشرفة</dt>
+              <dd>{{ authority }}</dd>
+            }
+            @if (licenceFounded(); as founded) {
+              <dt i18n="Founding date label@@govLicenceFounded">تاريخ التأسيس</dt>
+              <dd class="mono" dir="ltr">{{ founded }}</dd>
+            }
+            @if (licenceHq(); as hq) {
+              <dt i18n="Headquarters label@@govLicenceHq">المقر</dt>
+              <dd>{{ hq }}</dd>
+            }
+          </dl>
+        </aside>
+      }
+    </div>
+  </div>
+</section>

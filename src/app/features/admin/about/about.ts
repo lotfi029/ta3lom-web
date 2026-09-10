@@ -10,6 +10,7 @@ import { Button } from '../../../shared/ui/button/button';
 import { Dialog } from '../../../shared/ui/dialog/dialog';
 import { MarkdownEditor } from '../../../shared/ui/markdown-editor/markdown-editor';
 import { ReorderList } from '../../../shared/ui/reorder-list/reorder-list';
+import { scrollToEditor } from '../../../shared/util/scroll-to-editor';
 
 interface ItemFormModel {
   kind: AboutItemKind;
@@ -72,6 +73,7 @@ export class About {
     this.pageBodyEn.set(page.bodyEn ?? '');
     this.pageMetaDescAr.set(page.metaDescAr ?? '');
     this.pageMetaDescEn.set(page.metaDescEn ?? '');
+    scrollToEditor();
   }
 
   protected cancelEditPage(): void {
@@ -129,6 +131,19 @@ export class About {
     return { kind: 'vision', titleAr: '', titleEn: '', bodyAr: '', bodyEn: '', published: true };
   }
 
+  /** Both editors are hoisted above the panels they belong to, so each card's heading has to name
+   *  what is being edited — the button that opened it may be well down the page. */
+  protected pageCardTitle(page: AdminPage): string {
+    return this.i18n.pick(`تعديل ${this.pageLabel(page)}`, `Edit ${this.pageLabel(page)}`);
+  }
+
+  protected itemCardTitle(kind: AboutItemKind): string {
+    const label = this.kindLabel(kind);
+    return this.editingItem()
+      ? this.i18n.pick(`تعديل: ${label}`, `Edit ${label}`)
+      : this.i18n.pick(`${label} — بند جديد`, `New ${label} item`);
+  }
+
   protected kindLabel(kind: AboutItemKind): string {
     return this.kindLabels[kind];
   }
@@ -150,6 +165,7 @@ export class About {
     this.editingKind.set(kind);
     this.editingItem.set(null);
     this.model.set({ ...this.emptyModel(), kind });
+    scrollToEditor();
   }
 
   protected startEditItem(kind: AboutItemKind, item: AboutItem): void {
@@ -163,6 +179,7 @@ export class About {
       bodyEn: item.bodyEn ?? '',
       published: item.published,
     });
+    scrollToEditor();
   }
 
   protected cancelEditItem(): void {

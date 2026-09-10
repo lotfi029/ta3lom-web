@@ -56,6 +56,15 @@ async function main() {
         await page.close();
         continue;
       }
+      // Let CSS transitions settle before axe reads colours. `.btn` carries
+      // `transition: all var(--dur-1)` (0.2s) and the reveal directive animates opacity over
+      // --dur-3 (0.55s); axe's colour-contrast rule calls getComputedStyle, which mid-transition
+      // returns an INTERPOLATED background. That produced an intermittent "serious" contrast
+      // failure on a primary button whose resting contrast is 4.86:1 — a real pass reported as a
+      // failure roughly one run in two. Waiting past the longest transition makes the gate
+      // deterministic; it costs well under a second per route.
+      await page.waitForTimeout(700);
+
       const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag22aa']).analyze();
       for (const violation of results.violations) {
         const entry = { route, rule: violation.id, impact: violation.impact, help: violation.help, nodes: violation.nodes.map((n) => n.target.join(' ')) };

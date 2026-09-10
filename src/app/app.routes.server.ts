@@ -1,5 +1,5 @@
 import { RenderMode, ServerRoute } from '@angular/ssr';
-import { PROGRAM_SLUGS, NEWS_SLUGS, ARTICLE_SLUGS } from './prerender-manifest';
+import { PROGRAM_SLUGS, NEWS_SLUGS, ARTICLE_SLUGS, VIDEO_IDS, PARTNER_IDS } from './prerender-manifest';
 
 /**
  * Part 0 (Session 2): these three routes used to independently `fetch()` the API for the same
@@ -35,6 +35,25 @@ export const serverRoutes: ServerRoute[] = [
     renderMode: RenderMode.Prerender,
     async getPrerenderParams() {
       return ARTICLE_SLUGS.map((slug) => ({ slug }));
+    },
+  },
+  // Keyed on the video's UUID, not a slug — videos are the one public detail route the API does
+  // not give a slug. Without this entry the build fails outright ("route uses prerendering and
+  // includes parameters, but getPrerenderParams is missing"), because the `**` rule below claims
+  // videos/:id and prerendering cannot expand a parameter it has no values for.
+  {
+    path: 'videos/:id',
+    renderMode: RenderMode.Prerender,
+    async getPrerenderParams() {
+      return VIDEO_IDS.map((id) => ({ id }));
+    },
+  },
+  // Partners are keyed on their uuid for the same reason videos are — no slug on the model.
+  {
+    path: 'partners/:id',
+    renderMode: RenderMode.Prerender,
+    async getPrerenderParams() {
+      return PARTNER_IDS.map((id) => ({ id }));
     },
   },
   {

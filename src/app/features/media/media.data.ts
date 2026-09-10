@@ -85,7 +85,9 @@ export class MediaData {
   readonly newsCategory = signal<string>('all');
   readonly articlesCategory = signal<string>('all');
 
-  readonly categories = httpResource<PagedData<CategoryRef>>(() => `${this.api}/categories?scope=post&size=100`);
+  // No `size` param — list-category.dto.ts does not extend the shared PageDto, so `size` 400s
+  // rather than being accepted or ignored (confirmed against the real API).
+  readonly categories = httpResource<PagedData<CategoryRef>>(() => `${this.api}/categories?scope=post`);
 
   readonly news = httpResource<PagedData<PostCard>>(() => {
     const category = this.newsCategory();

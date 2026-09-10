@@ -15,6 +15,7 @@ import { Button } from '../../../shared/ui/button/button';
 import { Dialog } from '../../../shared/ui/dialog/dialog';
 import { ReorderList } from '../../../shared/ui/reorder-list/reorder-list';
 import { CATEGORY_COLORS } from '../../../shared/util/category-colors';
+import { scrollToEditor } from '../../../shared/util/scroll-to-editor';
 
 interface CategoryFormModel {
   slug: string;
@@ -59,6 +60,15 @@ export class Categories {
     video: this.i18n.pick('الفيديو', 'Videos'),
   };
 
+  /** The hoisted editor card sits above all three scope panels, so its heading has to say WHICH
+   *  scope is being edited — the Add button that opened it may be several panels down. */
+  protected cardTitle(scope: CategoryScope): string {
+    const label = this.scopeLabels[scope];
+    return this.editingCategory()
+      ? this.i18n.pick(`تعديل تصنيف ${label}`, `Edit ${label} category`)
+      : this.i18n.pick(`تصنيف ${label} جديد`, `New ${label} category`);
+  }
+
   protected readonly editingScope = signal<CategoryScope | null>(null);
   protected readonly editingCategory = signal<Category | null>(null);
   protected readonly saving = signal(false);
@@ -98,6 +108,7 @@ export class Categories {
     this.editingScope.set(scope);
     this.editingCategory.set(null);
     this.model.set(this.emptyModel());
+    scrollToEditor();
   }
 
   protected startEdit(scope: CategoryScope, category: Category): void {
@@ -112,6 +123,7 @@ export class Categories {
       color: category.color ?? CATEGORY_COLORS[0].hex,
       published: category.published,
     });
+    scrollToEditor();
   }
 
   protected cancelEdit(): void {

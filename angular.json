@@ -3,7 +3,9 @@
   "version": 1,
   "cli": {
     "packageManager": "npm",
-    "schematicCollections": ["angular-eslint"],
+    "schematicCollections": [
+      "angular-eslint"
+    ],
     "analytics": false
   },
   "newProjectRoot": "projects",
@@ -32,7 +34,10 @@
                 "input": "public"
               }
             ],
-            "styles": ["src/styles/tokens.css", "src/styles/base.css"],
+            "styles": [
+              "src/styles/tokens.css",
+              "src/styles/base.css"
+            ],
             "server": "src/main.server.ts",
             "outputMode": "static",
             "ssr": false,
@@ -40,7 +45,9 @@
             "security": {
               "allowedHosts": []
             },
-            "polyfills": ["@angular/localize/init"]
+            "polyfills": [
+              "@angular/localize/init"
+            ]
           },
           "configurations": {
             "production": {
@@ -79,13 +86,17 @@
               "optimization": false,
               "extractLicenses": false,
               "sourceMap": true,
-              "localize": ["ar"]
+              "localize": [
+                "ar"
+              ]
             },
             "en": {
               "optimization": false,
               "extractLicenses": false,
               "sourceMap": true,
-              "localize": ["en"]
+              "localize": [
+                "en"
+              ]
             },
             "ci": {
               "fileReplacements": [
@@ -114,12 +125,18 @@
               "buildTarget": "ta3lom:build:en"
             }
           },
-          "defaultConfiguration": "ar"
+          "defaultConfiguration": "ar",
+          "options": {
+            "proxyConfig": "proxy.conf.mjs"
+          }
         },
         "lint": {
           "builder": "@angular-eslint/builder:lint",
           "options": {
-            "lintFilePatterns": ["src/**/*.ts", "src/**/*.html"]
+            "lintFilePatterns": [
+              "src/**/*.ts",
+              "src/**/*.html"
+            ]
           }
         },
         "test": {
@@ -128,7 +145,9 @@
             "tsConfig": "tsconfig.spec.json",
             "runner": "vitest",
             "buildTarget": "ta3lom:build:development",
-            "setupFiles": ["src/test-setup.ts"]
+            "setupFiles": [
+              "src/test-setup.ts"
+            ]
           }
         }
       }

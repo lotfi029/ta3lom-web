@@ -485,6 +485,9 @@ on('GET', '/media/:id/file', (req, res, { params }) => {
 
 on('GET', '/categories', (req, res, { query }) => {
   if (!query.scope) throw new ApiError(400, 'VALIDATION_FAILED', 'Validation failed', { fields: { scope: 'scope is required' } });
+  // Same DTO as the admin list (list-category.dto.ts declares `scope` and nothing else), so the
+  // same params are rejected here — see assertNoRejectedParams' comment.
+  assertNoRejectedParams(query, ['page', 'size']);
   const items = db.categories.filter((c) => c.published && c.scope === query.scope).sort((a, b) => a.sort - b.sort);
   // Paged envelope, per 02-api-surface.md's "every list endpoint returns the same envelope" —
   // programs.data.ts/videos.data.ts/media.data.ts all type this httpResource<PagedData<CategoryRef>>.
@@ -771,11 +774,27 @@ function clearRefreshCookie(res) {
  * (optional) runs domain checks (THUMBNAIL_REQUIRED etc.) when `published` is being set true;
  * `opts.reorderScope` groups reorder validation (e.g. by typeId / parentId).
  */
+/** Mirrors the real API's `forbidNonWhitelisted: true` ValidationPipe for the specific params a
+ *  given endpoint's DTO does not declare: an undeclared query param is a 400 there, never a
+ *  silently-ignored extra. Without this the stub is more permissive than production, which is
+ *  how a broken request shape reaches a browser with CI still green. */
+function assertNoRejectedParams(query, rejectParams) {
+  if (!rejectParams) return;
+  for (const param of rejectParams) {
+    if (query[param] !== undefined) {
+      throw new ApiError(400, 'VALIDATION_FAILED', 'Validation failed', {
+        fields: { [param]: `property ${param} should not exist` },
+      });
+    }
+  }
+}
+
 function standardFive(name, store, opts = {}) {
-  const { toDto = (x) => x, requiredRole, allowCreate = true, allowDelete = true, reorderScope, listFilter } = opts;
+  const { toDto = (x) => x, requiredRole, allowCreate = true, allowDelete = true, reorderScope, listFilter, rejectParams } = opts;
 
   on('GET', `/admin/${name}`, (req, res, { query }) => {
     requireAuth(req, requiredRole);
+    assertNoRejectedParams(query, rejectParams);
     let items = [...store];
     if (query.published !== undefined) items = items.filter((x) => String(x.published) === query.published);
     if (listFilter) items = items.filter((x) => listFilter(x, query));
@@ -877,13 +896,26 @@ standardFive('videos', db.videos, {
   publish: (row) => assertPublishable([row.thumbnailId]),
 });
 standardFive('documents', db.documents, {
-  toDto: (d) => ({ ...d, file: assetRef(d.assetId) }),
+  // documents.mapper.ts deliberately does NOT embed a full AssetRef — it flattens just the two
+  // fields a download row needs off the joined asset, to avoid a second request. This stub used
+  // to return a `file` object the real API never sends, which is exactly the kind of drift that
+  // let a real bug reach the browser while CI stayed green.
+  toDto: (d) => {
+    const asset = d.assetId ? db.media.find((m) => m.id === d.assetId) : null;
+    return { ...d, sizeBytes: asset?.sizeBytes ?? null, originalName: asset?.originalName ?? null };
+  },
   publish: (row) => {
     if (!row.assetId) throw new ApiError(400, 'FILE_REQUIRED', 'A document cannot be published without a file', { fields: { assetId: 'required before publishing' } });
   },
 });
 standardFive('categories', db.categories, {
   toDto: withUsageCount,
+  // ListCategoryDto is the ONE list DTO in the real API that does not extend the shared PageDto
+  // — categories are never paginated, and because the app runs ValidationPipe with
+  // `forbidNonWhitelisted: true`, sending `size` is a 400, not a silently-ignored extra. This
+  // stub accepted it happily, so a real "the category dropdown is empty" bug shipped while the
+  // e2e and a11y suites stayed green. Rejecting it here keeps the contract honest in CI.
+  rejectParams: ['page', 'size'],
   // One entry per real referencing row, matching categories.service.ts's getUsage() exactly —
   // not a synthetic "N item(s)" placeholder.
   referencedBy: (c) => {

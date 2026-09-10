@@ -15,6 +15,7 @@ import { Button } from '../../../shared/ui/button/button';
 import { Dialog } from '../../../shared/ui/dialog/dialog';
 import { MediaPickerService } from '../../../shared/ui/media-picker/media-picker.service';
 import { ReorderList } from '../../../shared/ui/reorder-list/reorder-list';
+import { scrollToEditor } from '../../../shared/util/scroll-to-editor';
 
 interface ChannelFormModel {
   type: ContactChannelType;
@@ -66,6 +67,12 @@ export class ContactChannels {
   protected readonly i18n = inject(I18nService);
 
   protected readonly title = this.i18n.pick('بيانات التواصل', 'Contact details');
+  /** One list rather than grouped panels here, so the card only has to name the action. */
+  protected cardTitle(): string {
+    return this.editingChannel()
+      ? this.i18n.pick('تعديل القناة', 'Edit channel')
+      : this.i18n.pick('قناة جديدة', 'New channel');
+  }
   protected readonly lede = this.i18n.pick(
     'قنوات التواصل التي تظهر في التذييل وصفحة التواصل — إضافة نوع social يظهر في صف الأيقونات فورًا.',
     'The contact channels shown in the footer and contact page — adding a social channel appears in the icon row immediately.',
@@ -162,6 +169,7 @@ export class ContactChannels {
     this.editingChannel.set(null);
     this.icon.set(null);
     this.model.set(this.emptyModel());
+    scrollToEditor();
   }
 
   protected startEdit(channel: ContactChannel): void {
@@ -178,6 +186,7 @@ export class ContactChannels {
       iconId: channel.iconId,
       published: channel.published,
     });
+    scrollToEditor();
   }
 
   protected cancelEdit(): void {

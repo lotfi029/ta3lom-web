@@ -1,7 +1,11 @@
-<div class="wrap page">
-  <h1>{{ title }}</h1>
-  <p class="sec-lede">{{ lede }}</p>
+<ta-page-head [heading]="title" [lede]="lede" [crumbs]="crumbs" />
+<ta-get-involved-subnav />
 
+<section>
+  <div class="wrap">
+
+    <div class="split">
+      <div taReveal>
   @if (submitted()) {
     <div class="form-success" role="status">
       <h2 #successHeading tabindex="-1">{{ successTitle }}</h2>
@@ -88,16 +92,33 @@
 
       <div class="field">
         <label for="v-area">{{ areaLabel }} <span class="req" aria-hidden="true">*</span></label>
-        <input
-          id="v-area"
-          type="text"
-          [formField]="volunteerForm.area"
-          [attr.aria-invalid]="volunteerForm.area().touched() && !volunteerForm.area().valid()"
-          [attr.aria-describedby]="
-            volunteerForm.area().touched() && !volunteerForm.area().valid() ? 'v-area-hint v-area-error' : 'v-area-hint'
-          "
-        />
-        <p class="field-hint" id="v-area-hint">{{ areaHint }}</p>
+        <!-- A select when the admin has configured areas, a free-text input when it has not.
+             The fallback is not defensive padding: an empty `volunteer.areas` setting would
+             otherwise render a select with no options and make the form impossible to submit. -->
+        @if (areas().length > 0) {
+          <select
+            id="v-area"
+            [formField]="volunteerForm.area"
+            [attr.aria-invalid]="volunteerForm.area().touched() && !volunteerForm.area().valid()"
+            [attr.aria-describedby]="volunteerForm.area().touched() && !volunteerForm.area().valid() ? 'v-area-error' : null"
+          >
+            <option value="">{{ areaPlaceholder }}</option>
+            @for (area of areas(); track area.ar) {
+              <option [value]="i18n.pick(area.ar, area.en)">{{ i18n.pick(area.ar, area.en) }}</option>
+            }
+          </select>
+        } @else {
+          <input
+            id="v-area"
+            type="text"
+            [formField]="volunteerForm.area"
+            [attr.aria-invalid]="volunteerForm.area().touched() && !volunteerForm.area().valid()"
+            [attr.aria-describedby]="
+              volunteerForm.area().touched() && !volunteerForm.area().valid() ? 'v-area-hint v-area-error' : 'v-area-hint'
+            "
+          />
+          <p class="field-hint" id="v-area-hint">{{ areaHint }}</p>
+        }
         <ul class="field-errors" id="v-area-error" aria-live="polite">
           @if (volunteerForm.area().touched() && !volunteerForm.area().valid()) {
             @for (err of volunteerForm.area().errors(); track $index) {
@@ -145,4 +166,19 @@
       </ta-button>
     </form>
   }
-</div>
+      </div>
+
+      <aside class="aside" taReveal>
+        <h2>{{ asideTitle }}</h2>
+        <p>{{ asideBody }}</p>
+        @if (areas().length > 0) {
+          <ul class="area-list">
+            @for (area of areas(); track area.ar) {
+              <li>{{ i18n.pick(area.ar, area.en) }}</li>
+            }
+          </ul>
+        }
+      </aside>
+    </div>
+  </div>
+</section>

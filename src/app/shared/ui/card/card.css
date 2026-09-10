@@ -13,6 +13,12 @@
   border: 1px solid var(--line);
 }
 
+/* The prototype's vision/mission pair on /about/identity, which it sets inline as
+   `style="background:var(--tint)"` to lift the two statements off the page's other cards. */
+.card.tint {
+  background: var(--tint);
+}
+
 .card.link {
   cursor: pointer;
   text-decoration: none;

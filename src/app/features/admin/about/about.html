@@ -1,5 +1,95 @@
 <ta-admin-page-header [heading]="title" [description]="lede" />
 
+@if (editingPage(); as page) {
+  <section class="edbox">
+    <h2 class="edbox-title">{{ pageCardTitle(page) }}</h2>
+    <div class="form edgrid">
+      <p class="field-hint full">{{ i18n.pick('الرابط جزء من مسارات هذا الموقع ولا يمكن تغييره من هنا.', 'The slug is a route in this web repo and cannot be changed here.') }}</p>
+
+      <div class="field">
+        <label for="page-title-ar">{{ i18n.pick('العنوان (عربي)', 'Title (Arabic)') }}</label>
+        <input id="page-title-ar" type="text" [value]="pageTitleAr()" (input)="pageTitleAr.set($any($event.target).value)" />
+      </div>
+      <div class="field">
+        <label for="page-title-en">{{ i18n.pick('العنوان (English)', 'Title (English)') }}</label>
+        <input id="page-title-en" type="text" dir="ltr" [value]="pageTitleEn()" (input)="pageTitleEn.set($any($event.target).value)" />
+      </div>
+
+      <div class="field">
+        <label for="page-meta-ar">{{ i18n.pick('وصف SEO (عربي)', 'SEO description (Arabic)') }}</label>
+        <textarea id="page-meta-ar" rows="2" [value]="pageMetaDescAr()" (input)="pageMetaDescAr.set($any($event.target).value)"></textarea>
+      </div>
+      <div class="field">
+        <label for="page-meta-en">{{ i18n.pick('وصف SEO (English)', 'SEO description (English)') }}</label>
+        <textarea id="page-meta-en" rows="2" dir="ltr" [value]="pageMetaDescEn()" (input)="pageMetaDescEn.set($any($event.target).value)"></textarea>
+      </div>
+
+      <ta-markdown-editor class="full" [(value)]="pageBodyAr" [label]="i18n.pick('النص (عربي)', 'Body (Arabic)')" />
+      <ta-markdown-editor class="full" [(value)]="pageBodyEn" [label]="i18n.pick('النص (English)', 'Body (English)')" />
+
+      <div class="full edbox-foot">
+        <ta-button type="button" variant="ghost" size="sm" (click)="cancelEditPage()">{{ i18n.pick('إلغاء', 'Cancel') }}</ta-button>
+        <ta-button type="button" variant="primary" size="sm" [disabled]="pageSaving()" (click)="savePage()">{{ i18n.pick('حفظ', 'Save') }}</ta-button>
+      </div>
+    </div>
+  </section>
+}
+
+
+
+@if (editingKind(); as kind) {
+  <section class="edbox">
+    <h2 class="edbox-title">{{ itemCardTitle(kind) }}</h2>
+    <form class="form edgrid" [formRoot]="itemForm" (submit)="onSubmitItem()">
+      @if (itemForm().errors().length > 0) {
+        <p class="form-banner full" role="alert">{{ itemForm().errors()[0].message }}</p>
+      }
+
+      <div class="field">
+        <label for="item-title-ar">{{ i18n.pick('العنوان (عربي)', 'Title (Arabic)') }} <span class="req" aria-hidden="true">*</span></label>
+        <input
+          id="item-title-ar"
+          type="text"
+          [formField]="itemForm.titleAr"
+          aria-required="true"
+          [attr.aria-invalid]="itemForm.titleAr().touched() && !itemForm.titleAr().valid()"
+          [attr.aria-describedby]="itemForm.titleAr().touched() && !itemForm.titleAr().valid() ? 'item-title-ar-error' : null"
+        />
+        <ul class="field-errors" id="item-title-ar-error" aria-live="polite">
+          @if (itemForm.titleAr().touched() && !itemForm.titleAr().valid()) {
+            @for (err of itemForm.titleAr().errors(); track $index) {
+              <li>{{ err.message }}</li>
+            }
+          }
+        </ul>
+      </div>
+      <div class="field">
+        <label for="item-title-en">{{ i18n.pick('العنوان (English)', 'Title (English)') }}</label>
+        <input id="item-title-en" type="text" dir="ltr" [formField]="itemForm.titleEn" />
+      </div>
+
+      <div class="field">
+        <label for="item-body-ar">{{ i18n.pick('النص (عربي)', 'Body (Arabic)') }}</label>
+        <textarea id="item-body-ar" rows="3" [formField]="itemForm.bodyAr"></textarea>
+      </div>
+      <div class="field">
+        <label for="item-body-en">{{ i18n.pick('النص (English)', 'Body (English)') }}</label>
+        <textarea id="item-body-en" rows="3" dir="ltr" [formField]="itemForm.bodyEn"></textarea>
+      </div>
+
+      <label class="published-toggle">
+        <input type="checkbox" [checked]="model().published" (change)="model.set({ ...model(), published: $any($event.target).checked })" />
+        {{ i18n.pick('منشور', 'Published') }}
+      </label>
+
+      <div class="full edbox-foot">
+        <ta-button type="button" variant="ghost" size="sm" (click)="cancelEditItem()">{{ i18n.pick('إلغاء', 'Cancel') }}</ta-button>
+        <ta-button type="submit" variant="primary" size="sm" [disabled]="itemSaving()">{{ i18n.pick('حفظ', 'Save') }}</ta-button>
+      </div>
+    </form>
+  </section>
+}
+
 <section class="panel">
   <h2>{{ i18n.pick('الصفحات', 'Pages') }}</h2>
 
@@ -14,41 +104,6 @@
       </button>
     </div>
 
-    @if (editingPage()?.id === page.id) {
-      <div class="inline-editor">
-        <p class="field-hint">{{ i18n.pick('الرابط جزء من مسارات هذا الموقع ولا يمكن تغييره من هنا.', 'The slug is a route in this web repo and cannot be changed here.') }}</p>
-
-        <div class="field-row">
-          <div class="field">
-            <label for="page-title-ar">{{ i18n.pick('العنوان (عربي)', 'Title (Arabic)') }}</label>
-            <input id="page-title-ar" type="text" [value]="pageTitleAr()" (input)="pageTitleAr.set($any($event.target).value)" />
-          </div>
-          <div class="field">
-            <label for="page-title-en">{{ i18n.pick('العنوان (English)', 'Title (English)') }}</label>
-            <input id="page-title-en" type="text" dir="ltr" [value]="pageTitleEn()" (input)="pageTitleEn.set($any($event.target).value)" />
-          </div>
-        </div>
-
-        <div class="field-row">
-          <div class="field">
-            <label for="page-meta-ar">{{ i18n.pick('وصف SEO (عربي)', 'SEO description (Arabic)') }}</label>
-            <textarea id="page-meta-ar" rows="2" [value]="pageMetaDescAr()" (input)="pageMetaDescAr.set($any($event.target).value)"></textarea>
-          </div>
-          <div class="field">
-            <label for="page-meta-en">{{ i18n.pick('وصف SEO (English)', 'SEO description (English)') }}</label>
-            <textarea id="page-meta-en" rows="2" dir="ltr" [value]="pageMetaDescEn()" (input)="pageMetaDescEn.set($any($event.target).value)"></textarea>
-          </div>
-        </div>
-
-        <ta-markdown-editor [(value)]="pageBodyAr" [label]="i18n.pick('النص (عربي)', 'Body (Arabic)')" />
-        <ta-markdown-editor [(value)]="pageBodyEn" [label]="i18n.pick('النص (English)', 'Body (English)')" />
-
-        <div class="dialog-actions">
-          <ta-button type="button" variant="ghost" size="sm" (click)="cancelEditPage()">{{ i18n.pick('إلغاء', 'Cancel') }}</ta-button>
-          <ta-button type="button" variant="primary" size="sm" [disabled]="pageSaving()" (click)="savePage()">{{ i18n.pick('حفظ', 'Save') }}</ta-button>
-        </div>
-      </div>
-    }
   }
 </section>
 
@@ -61,60 +116,6 @@
 
     @if (multipleWarning(kind); as warning) {
       <p class="warning-note">{{ warning }}</p>
-    }
-
-    @if (editingKind() === kind) {
-      <form class="form inline-editor" [formRoot]="itemForm" (submit)="onSubmitItem()">
-        @if (itemForm().errors().length > 0) {
-          <p class="form-banner" role="alert">{{ itemForm().errors()[0].message }}</p>
-        }
-
-        <div class="field-row">
-          <div class="field">
-            <label for="item-title-ar">{{ i18n.pick('العنوان (عربي)', 'Title (Arabic)') }} <span class="req" aria-hidden="true">*</span></label>
-            <input
-              id="item-title-ar"
-              type="text"
-              [formField]="itemForm.titleAr"
-              aria-required="true"
-              [attr.aria-invalid]="itemForm.titleAr().touched() && !itemForm.titleAr().valid()"
-              [attr.aria-describedby]="itemForm.titleAr().touched() && !itemForm.titleAr().valid() ? 'item-title-ar-error' : null"
-            />
-            <ul class="field-errors" id="item-title-ar-error" aria-live="polite">
-              @if (itemForm.titleAr().touched() && !itemForm.titleAr().valid()) {
-                @for (err of itemForm.titleAr().errors(); track $index) {
-                  <li>{{ err.message }}</li>
-                }
-              }
-            </ul>
-          </div>
-          <div class="field">
-            <label for="item-title-en">{{ i18n.pick('العنوان (English)', 'Title (English)') }}</label>
-            <input id="item-title-en" type="text" dir="ltr" [formField]="itemForm.titleEn" />
-          </div>
-        </div>
-
-        <div class="field-row">
-          <div class="field">
-            <label for="item-body-ar">{{ i18n.pick('النص (عربي)', 'Body (Arabic)') }}</label>
-            <textarea id="item-body-ar" rows="3" [formField]="itemForm.bodyAr"></textarea>
-          </div>
-          <div class="field">
-            <label for="item-body-en">{{ i18n.pick('النص (English)', 'Body (English)') }}</label>
-            <textarea id="item-body-en" rows="3" dir="ltr" [formField]="itemForm.bodyEn"></textarea>
-          </div>
-        </div>
-
-        <label class="published-toggle">
-          <input type="checkbox" [checked]="model().published" (change)="model.set({ ...model(), published: $any($event.target).checked })" />
-          {{ i18n.pick('منشور', 'Published') }}
-        </label>
-
-        <div class="dialog-actions">
-          <ta-button type="button" variant="ghost" size="sm" (click)="cancelEditItem()">{{ i18n.pick('إلغاء', 'Cancel') }}</ta-button>
-          <ta-button type="submit" variant="primary" size="sm" [disabled]="itemSaving()">{{ i18n.pick('حفظ', 'Save') }}</ta-button>
-        </div>
-      </form>
     }
 
     @if (itemsFor(kind).length === 0) {

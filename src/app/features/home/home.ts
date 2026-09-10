@@ -9,6 +9,7 @@ import { Image } from '../../shared/ui/image/image';
 import { Stat } from '../../shared/ui/stat/stat';
 import { AccordionHero, AccordionHeroItem } from '../../shared/ui/accordion-hero/accordion-hero';
 import { HomeData } from './home.data';
+import { avatarInitial } from '../../shared/util/avatar-initial';
 
 interface Pillar {
   title: string;
@@ -34,7 +35,6 @@ export class Home {
   private readonly router = inject(Router);
 
   protected readonly logoAlt = this.i18n.pick('شعار جمعية التعلم الإلكتروني', 'E-Learning Association logo');
-  protected readonly eyebrow = this.i18n.pick('جمعية تعليمية أهلية · رؤية 2030', 'Licensed educational non-profit · Vision 2030');
   protected readonly leadStart = this.i18n.pick('فكرتك تتعلّم.', 'Your idea, learning.');
   protected readonly leadAccent = this.i18n.pick('بكل بساطة.', 'Made simple.');
   protected readonly lede = this.i18n.pick(
@@ -43,16 +43,10 @@ export class Home {
   );
   protected readonly cta1 = this.i18n.pick('استكشف البرامج', 'Explore programs');
   protected readonly cta2 = this.i18n.pick('من نحن', 'About us');
-  protected readonly guarantee = this.i18n.pick('محتوى مجاني بالكامل · جمعية مرخّصة رقم 1234', 'Always free content · Licensed association no. 1234');
   protected readonly searchPlaceholder = this.i18n.pick('عندك هدف تعليمي؟ ابحث عن برنامج…', 'Have a learning goal in mind? Find a program…');
   protected readonly searchLabel = this.i18n.pick('بحث', 'Search');
 
   protected readonly pillars: Pillar[] = [
-    {
-      title: this.i18n.pick('خدمات الموظفين', 'Employee services'),
-      subtitle: this.i18n.pick('بوابة الخدمات الداخلية', 'Internal services portal'),
-      path: '/get-involved/careers',
-    },
     {
       title: this.i18n.pick('عضوية المركز الإعلامي', 'Media membership'),
       subtitle: this.i18n.pick('انضم كعضو إعلامي', 'Join as an accredited member'),
@@ -136,16 +130,34 @@ export class Home {
     'كل ريال يتحول إلى محتوى تعليمي يصل إلى طالب يحتاجه.',
     'Every riyal becomes learning content that reaches a student who needs it.',
   );
-  protected readonly donateLabel = this.i18n.pick('تبرع الآن', 'Donate');
+  protected readonly donateLabel = this.i18n.pick('المتجر', 'Store');
 
+  /** The section below the hero shows four, while the hero strip above takes five from the same
+   *  request — so this trims rather than letting the extra card leak into a four-up grid. */
+  protected readonly videoCards = () => (this.data.videos.value()?.items ?? []).slice(0, 4);
+
+  /**
+   * DELIBERATE DEVIATION FROM THE APPROVED PROTOTYPE, at the client's explicit request.
+   * The prototype feeds this hero strip from published programs (`feat = pubProg().slice(0,5)`,
+   * ta3lom-prototype.html:1040/1047, cards linking to /programs/:slug); it now shows published
+   * videos instead. Nothing else about the strip changes.
+   *
+   * Each card links to that video's own page (/videos/:id — by id because videos carry no slug).
+   * AccordionHeroItem still tracks by its own `id` rather than href: the strip is a fixed set of
+   * cards whose identity is the video, and href is a derived detail, not a key.
+   */
   protected readonly accordionItems = () =>
-    (this.data.programs.value()?.items ?? []).slice(0, 5).map(
-      (p): AccordionHeroItem => ({
-        href: `/programs/${p.slug}`,
-        label: this.i18n.pick(p.titleAr, p.titleEn),
-        summary: this.label(p.summaryAr, p.summaryEn),
-        imageSrc: p.thumbnail?.url ?? '',
-        imageAlt: p.thumbnail ? this.label(p.thumbnail.altAr, p.thumbnail.altEn) : this.i18n.pick(p.titleAr, p.titleEn),
+    (this.data.videos.value()?.items ?? []).slice(0, 5).map(
+      (v): AccordionHeroItem => ({
+        id: v.id,
+        href: `/videos/${v.id}`,
+        label: this.i18n.pick(v.titleAr, v.titleEn),
+        summary: this.label(v.descAr, v.descEn),
+        // A video need not carry an uploaded thumbnail, but it always has a YouTube id, and
+        // YouTube always serves art for it — the same fallback the /videos library uses, so a
+        // thumbnail-less video is never a blank card.
+        imageSrc: v.thumbnail?.url ?? `https://i.ytimg.com/vi/${v.youtubeId}/hqdefault.jpg`,
+        imageAlt: v.thumbnail ? this.label(v.thumbnail.altAr, v.thumbnail.altEn) : this.i18n.pick(v.titleAr, v.titleEn),
       }),
     );
 
@@ -154,6 +166,13 @@ export class Home {
     if (!groups) return [];
     return [...groups.executive, ...groups.donor, ...groups.award];
   };
+
+  /** The monogram shown when a partner has no logo, so a marquee card is never an empty tile.
+   *  avatarInitial() is the leadership page's helper — same job (strip an honorific, take the
+   *  first letter), already unit-tested, so it is reused rather than reimplemented. */
+  protected partnerInitial(partner: { nameAr: string; nameEn: string | null }): string {
+    return avatarInitial(this.label(partner.nameAr, partner.nameEn));
+  }
 
   protected readonly mediaItems = () => {
     const news = this.data.news.value()?.items ?? [];

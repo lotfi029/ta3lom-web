@@ -17,5 +17,5 @@ import { RouterLink } from '@angular/router';
 export class Card {
   readonly routerLink = input<string | undefined>(undefined);
   readonly href = input<string | undefined>(undefined);
-  readonly variant = input<'default' | 'white'>('default');
+  readonly variant = input<'default' | 'white' | 'tint'>('default');
 }

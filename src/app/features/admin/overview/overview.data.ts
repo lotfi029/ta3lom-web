@@ -15,6 +15,11 @@ import { PagedData } from '../../../core/paged-data';
 export interface RebuildStatus {
   lastBuildAt: string | null;
   state: 'idle' | 'running';
+  /** False when the API has no GITHUB_DISPATCH_TOKEN/REPO — every dispatch would 503, so the
+   *  screen disables the control rather than offering a button that can only fail. Optional so
+   *  an older API that predates the flag degrades to "assume configured" rather than disabling
+   *  the button everywhere. */
+  configured?: boolean;
 }
 
 export interface AuditEntry {

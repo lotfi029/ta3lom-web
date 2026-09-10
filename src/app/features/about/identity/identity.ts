@@ -4,16 +4,19 @@ import { PagesData } from '../../../core/pages.data';
 import { SeoService } from '../../../core/seo.service';
 import { AboutData, AboutItemKind } from '../about.data';
 import { AboutSubnav } from '../about-subnav';
+import { Button } from '../../../shared/ui/button/button';
+import { Card } from '../../../shared/ui/card/card';
+import { PageHead } from '../../../shared/ui/page-head/page-head';
+import { Reveal } from '../../../shared/util/reveal.directive';
 
-interface ItemGroup {
-  kind: AboutItemKind;
-  heading: string;
-  items: { title: string; body: string }[];
+interface AboutEntry {
+  title: string;
+  body: string;
 }
 
 @Component({
   selector: 'ta-identity',
-  imports: [AboutSubnav],
+  imports: [AboutSubnav, Button, Card, PageHead, Reveal],
   templateUrl: './identity.html',
   styleUrl: './identity.css',
 })
@@ -31,43 +34,57 @@ export class Identity {
   });
 
   protected readonly title = this.i18n.pick('الهوية والرسالة', 'Identity & mission');
-  protected readonly lede = this.i18n.pick(
-    'الرؤية والرسالة والقيم والأهداف.',
-    'Vision, mission, values and objectives.',
-  );
+  protected readonly crumbs = [
+    { label: this.i18n.pick('الرئيسية', 'Home'), path: '/' },
+    { label: this.i18n.pick('من نحن', 'About'), path: '/about/identity' },
+    { label: this.title },
+  ];
+
+  protected readonly objectivesHeading = this.i18n.pick('الأهداف', 'Objectives');
+  protected readonly valuesHeading = this.i18n.pick('القيم', 'Values');
   protected readonly emptyMessage = this.i18n.pick(
     'لا يوجد محتوى منشور بعد.',
     'No published content yet.',
   );
 
-  private readonly groupHeadings: Record<AboutItemKind, string> = {
-    vision: this.i18n.pick('الرؤية', 'Vision'),
-    mission: this.i18n.pick('الرسالة', 'Mission'),
-    value: this.i18n.pick('القيم', 'Values'),
-    objective: this.i18n.pick('الأهداف', 'Objectives'),
+  protected readonly governanceAside = {
+    heading: this.i18n.pick('الحوكمة والسياسات', 'Governance & policies'),
+    body: this.i18n.pick(
+      'تلتزم الجمعية بنشر سياساتها ولوائحها بشفافية كاملة.',
+      'The association is committed to publishing its policies and bylaws in full transparency.',
+    ),
+    cta: this.i18n.pick('الحوكمة والسياسات', 'Governance & policies'),
   };
 
-  protected readonly groups = computed<ItemGroup[]>(() => {
+  private entries(kind: AboutItemKind): AboutEntry[] {
     const items = this.data.aboutItems.value()?.items ?? [];
-    const kinds: AboutItemKind[] = ['vision', 'mission', 'value', 'objective'];
-    return kinds
-      .map((kind) => ({
-        kind,
-        heading: this.groupHeadings[kind],
-        items: items
-          .filter((item): item is typeof item & { bodyAr: string } => item.kind === kind && !!item.bodyAr?.trim())
-          .map((item) => ({
-            title: this.i18n.pick(item.titleAr, item.titleEn),
-            body: this.i18n.pick(item.bodyAr, item.bodyEn),
-          })),
-      }))
-      .filter((group) => group.items.length > 0);
-  });
+    return items
+      .filter((item): item is typeof item & { bodyAr: string } => item.kind === kind && !!item.bodyAr?.trim())
+      .map((item) => ({
+        title: this.i18n.pick(item.titleAr, item.titleEn),
+        body: this.i18n.pick(item.bodyAr, item.bodyEn),
+      }));
+  }
+
+  /** Vision and mission are one pair of tinted cards, not two separate sections — the prototype
+   *  puts them side by side in a `.grid.g2`. Each card's own title IS the label; an earlier
+   *  version printed a hardcoded group heading ('الرؤية') above an item whose titleAr is also
+   *  'الرؤية', so both rendered their label twice. */
+  protected readonly statements = computed(() => [...this.entries('vision'), ...this.entries('mission')]);
+  protected readonly objectives = computed(() => this.entries('objective'));
+  protected readonly values = computed(() => this.entries('value'));
+
+  protected readonly hasAnyItems = computed(
+    () => this.statements().length + this.objectives().length + this.values().length > 0,
+  );
 
   constructor() {
     this.seo.set({
       title: `${this.title} — ${this.i18n.pick('تعلم', 'ta3lom')}`,
-      description: this.lede,
+      description: this.i18n.pick(
+        'الرؤية والرسالة والقيم والأهداف.',
+        'Vision, mission, values and objectives.',
+      ),
       canonical: `https://ta3lom.sa/${this.i18n.locale}/about/identity`,
     });
   }

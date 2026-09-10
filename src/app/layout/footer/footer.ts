@@ -32,7 +32,7 @@ export class Footer {
   protected readonly videosLabel = this.i18n.pick('الفيديو', 'Videos');
   protected readonly mediaLabel = this.i18n.pick('المركز الإعلامي', 'Media');
   protected readonly partnersLabel = this.i18n.pick('الشركاء', 'Partners');
-  protected readonly donateLabel = this.i18n.pick('تبرع الآن', 'Donate');
+  protected readonly donateLabel = this.i18n.pick('المتجر', 'Store');
 
   protected readonly governanceLabel = this.i18n.pick('الحوكمة والسياسات', 'Governance & policies');
   protected readonly reportsLabel = this.i18n.pick('التقارير المالية', 'Financial reports');

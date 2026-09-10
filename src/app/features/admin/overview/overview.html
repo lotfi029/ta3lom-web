@@ -33,8 +33,19 @@
     <p class="form-banner" role="alert">{{ rebuildError() }}</p>
   }
 
+  @if (!rebuildConfigured()) {
+    <p class="explanation" id="rebuild-unconfigured-hint">{{ rebuildUnconfiguredMessage }}</p>
+  }
+
   <div class="rebuild-row">
-    <ta-button type="button" variant="primary" size="sm" [disabled]="rebuilding()" (click)="onRebuild()">
+    <ta-button
+      type="button"
+      variant="primary"
+      size="sm"
+      [disabled]="rebuilding() || !rebuildConfigured()"
+      [attr.aria-describedby]="!rebuildConfigured() ? 'rebuild-unconfigured-hint' : null"
+      (click)="onRebuild()"
+    >
       {{ rebuilding() ? rebuildingLabel : rebuildBtnLabel }}
     </ta-button>
 

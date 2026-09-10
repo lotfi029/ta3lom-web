@@ -1,5 +1,129 @@
 <ta-admin-page-header [heading]="title" [description]="lede" />
 
+
+@if (editingType(); as type) {
+  <section class="edbox">
+    <h2 class="edbox-title">{{ cardTitle(type) }}</h2>
+    <form class="form edgrid" [formRoot]="partnerForm" (submit)="onSubmit()">
+      @if (partnerForm().errors().length > 0) {
+        <p class="form-banner full" role="alert">{{ partnerForm().errors()[0].message }}</p>
+      }
+
+      <div class="field">
+        <label for="partner-name-ar">{{ i18n.pick('الاسم (عربي)', 'Name (Arabic)') }} <span class="req" aria-hidden="true">*</span></label>
+        <input
+          id="partner-name-ar"
+          type="text"
+          [formField]="partnerForm.nameAr"
+          aria-required="true"
+          [attr.aria-invalid]="partnerForm.nameAr().touched() && !partnerForm.nameAr().valid()"
+          [attr.aria-describedby]="partnerForm.nameAr().touched() && !partnerForm.nameAr().valid() ? 'partner-name-ar-error' : null"
+        />
+        <ul class="field-errors" id="partner-name-ar-error" aria-live="polite">
+          @if (partnerForm.nameAr().touched() && !partnerForm.nameAr().valid()) {
+            @for (err of partnerForm.nameAr().errors(); track $index) {
+              <li>{{ err.message }}</li>
+            }
+          }
+        </ul>
+      </div>
+      <div class="field">
+        <label for="partner-name-en">{{ i18n.pick('الاسم (English)', 'Name (English)') }}</label>
+        <input id="partner-name-en" type="text" dir="ltr" [formField]="partnerForm.nameEn" />
+      </div>
+
+      <div class="field">
+        <label for="partner-brief-ar">{{ i18n.pick('نبذة (عربي)', 'Brief (Arabic)') }}</label>
+        <textarea id="partner-brief-ar" rows="2" [formField]="partnerForm.briefAr"></textarea>
+      </div>
+      <div class="field">
+        <label for="partner-brief-en">{{ i18n.pick('نبذة (English)', 'Brief (English)') }}</label>
+        <textarea id="partner-brief-en" rows="2" dir="ltr" [formField]="partnerForm.briefEn"></textarea>
+      </div>
+
+      <div class="field">
+        <label for="partner-url">{{ i18n.pick('الموقع الإلكتروني', 'Website') }}</label>
+        <input
+          id="partner-url"
+          type="text"
+          dir="ltr"
+          placeholder="https://example.org"
+          [formField]="partnerForm.websiteUrl"
+          [attr.aria-invalid]="partnerForm.websiteUrl().touched() && !partnerForm.websiteUrl().valid()"
+          [attr.aria-describedby]="partnerForm.websiteUrl().touched() && !partnerForm.websiteUrl().valid() ? 'partner-url-error' : null"
+        />
+        <ul class="field-errors" id="partner-url-error" aria-live="polite">
+          @if (partnerForm.websiteUrl().touched() && !partnerForm.websiteUrl().valid()) {
+            @for (err of partnerForm.websiteUrl().errors(); track $index) {
+              <li>{{ err.message }}</li>
+            }
+          }
+        </ul>
+      </div>
+      <div class="field">
+        <label for="partner-year">{{ i18n.pick('السنة', 'Year') }}</label>
+        <input
+          id="partner-year"
+          type="text"
+          dir="ltr"
+          placeholder="2024"
+          [formField]="partnerForm.year"
+          [attr.aria-invalid]="partnerForm.year().touched() && !partnerForm.year().valid()"
+          [attr.aria-describedby]="partnerForm.year().touched() && !partnerForm.year().valid() ? 'partner-year-error' : null"
+        />
+        <ul class="field-errors" id="partner-year-error" aria-live="polite">
+          @if (partnerForm.year().touched() && !partnerForm.year().valid()) {
+            @for (err of partnerForm.year().errors(); track $index) {
+              <li>{{ err.message }}</li>
+            }
+          }
+        </ul>
+      </div>
+
+      <div class="field">
+        <span class="thumb-label">{{ i18n.pick('الشعار', 'Logo') }}</span>
+        <div class="thumb-row">
+          @if (logo(); as l) {
+            @if (l.url) {
+              <img class="thumb-preview" [src]="l.url" [alt]="i18n.pick(l.altAr ?? '', l.altEn)" />
+            }
+            <ta-button type="button" variant="ghost" size="sm" (click)="pickLogo()">{{ i18n.pick('تغيير', 'Change') }}</ta-button>
+            <ta-button type="button" variant="ghost" size="sm" (click)="clearLogo()">{{ i18n.pick('إزالة', 'Remove') }}</ta-button>
+          } @else {
+            <ta-button type="button" variant="lite" size="sm" (click)="pickLogo()">{{ i18n.pick('اختيار شعار', 'Choose a logo') }}</ta-button>
+          }
+        </div>
+      </div>
+
+      <label class="published-toggle">
+        <input
+          type="checkbox"
+          [checked]="model().published"
+          (change)="model.set({ ...model(), published: $any($event.target).checked })"
+        />
+        {{ i18n.pick('منشور', 'Published') }}
+      </label>
+
+      <!-- The partner's own profile page body. `brief` above stays the one-line card summary. -->
+      <div class="full">
+        <ta-markdown-editor
+          [(value)]="bodyAr"
+          [label]="i18n.pick('النص (عربي)', 'Body (Arabic)')"
+          [hint]="i18n.pick('يظهر في صفحة الشريك التعريفية.', 'Shown on the partner\'s own profile page.')"
+        />
+      </div>
+      <div class="full">
+        <ta-markdown-editor [(value)]="bodyEn" [label]="i18n.pick('النص (English)', 'Body (English)')" />
+      </div>
+
+      <div class="full edbox-foot">
+        <ta-button type="button" variant="ghost" size="sm" (click)="cancelEdit()">{{ i18n.pick('إلغاء', 'Cancel') }}</ta-button>
+        <ta-button type="submit" variant="primary" size="sm" [disabled]="saving()">{{ i18n.pick('حفظ', 'Save') }}</ta-button>
+      </div>
+    </form>
+  </section>
+}
+
 @for (type of types; track type) {
   <section class="panel">
     <div class="panel-head">
@@ -8,120 +132,6 @@
         + {{ i18n.pick('إضافة', 'Add') }}
       </ta-button>
     </div>
-
-    @if (editingType() === type) {
-      <form class="form inline-editor" [formRoot]="partnerForm" (submit)="onSubmit()">
-        @if (partnerForm().errors().length > 0) {
-          <p class="form-banner" role="alert">{{ partnerForm().errors()[0].message }}</p>
-        }
-
-        <div class="field-row">
-          <div class="field">
-            <label for="partner-name-ar">{{ i18n.pick('الاسم (عربي)', 'Name (Arabic)') }} <span class="req" aria-hidden="true">*</span></label>
-            <input
-              id="partner-name-ar"
-              type="text"
-              [formField]="partnerForm.nameAr"
-              aria-required="true"
-              [attr.aria-invalid]="partnerForm.nameAr().touched() && !partnerForm.nameAr().valid()"
-              [attr.aria-describedby]="partnerForm.nameAr().touched() && !partnerForm.nameAr().valid() ? 'partner-name-ar-error' : null"
-            />
-            <ul class="field-errors" id="partner-name-ar-error" aria-live="polite">
-              @if (partnerForm.nameAr().touched() && !partnerForm.nameAr().valid()) {
-                @for (err of partnerForm.nameAr().errors(); track $index) {
-                  <li>{{ err.message }}</li>
-                }
-              }
-            </ul>
-          </div>
-          <div class="field">
-            <label for="partner-name-en">{{ i18n.pick('الاسم (English)', 'Name (English)') }}</label>
-            <input id="partner-name-en" type="text" dir="ltr" [formField]="partnerForm.nameEn" />
-          </div>
-        </div>
-
-        <div class="field-row">
-          <div class="field">
-            <label for="partner-brief-ar">{{ i18n.pick('نبذة (عربي)', 'Brief (Arabic)') }}</label>
-            <textarea id="partner-brief-ar" rows="2" [formField]="partnerForm.briefAr"></textarea>
-          </div>
-          <div class="field">
-            <label for="partner-brief-en">{{ i18n.pick('نبذة (English)', 'Brief (English)') }}</label>
-            <textarea id="partner-brief-en" rows="2" dir="ltr" [formField]="partnerForm.briefEn"></textarea>
-          </div>
-        </div>
-
-        <div class="field-row">
-          <div class="field">
-            <label for="partner-url">{{ i18n.pick('الموقع الإلكتروني', 'Website') }}</label>
-            <input
-              id="partner-url"
-              type="text"
-              dir="ltr"
-              placeholder="https://example.org"
-              [formField]="partnerForm.websiteUrl"
-              [attr.aria-invalid]="partnerForm.websiteUrl().touched() && !partnerForm.websiteUrl().valid()"
-              [attr.aria-describedby]="partnerForm.websiteUrl().touched() && !partnerForm.websiteUrl().valid() ? 'partner-url-error' : null"
-            />
-            <ul class="field-errors" id="partner-url-error" aria-live="polite">
-              @if (partnerForm.websiteUrl().touched() && !partnerForm.websiteUrl().valid()) {
-                @for (err of partnerForm.websiteUrl().errors(); track $index) {
-                  <li>{{ err.message }}</li>
-                }
-              }
-            </ul>
-          </div>
-          <div class="field">
-            <label for="partner-year">{{ i18n.pick('السنة', 'Year') }}</label>
-            <input
-              id="partner-year"
-              type="text"
-              dir="ltr"
-              placeholder="2024"
-              [formField]="partnerForm.year"
-              [attr.aria-invalid]="partnerForm.year().touched() && !partnerForm.year().valid()"
-              [attr.aria-describedby]="partnerForm.year().touched() && !partnerForm.year().valid() ? 'partner-year-error' : null"
-            />
-            <ul class="field-errors" id="partner-year-error" aria-live="polite">
-              @if (partnerForm.year().touched() && !partnerForm.year().valid()) {
-                @for (err of partnerForm.year().errors(); track $index) {
-                  <li>{{ err.message }}</li>
-                }
-              }
-            </ul>
-          </div>
-        </div>
-
-        <div class="field">
-          <span class="thumb-label">{{ i18n.pick('الشعار', 'Logo') }}</span>
-          <div class="thumb-row">
-            @if (logo(); as l) {
-              @if (l.url) {
-                <img class="thumb-preview" [src]="l.url" [alt]="i18n.pick(l.altAr ?? '', l.altEn)" />
-              }
-              <ta-button type="button" variant="ghost" size="sm" (click)="pickLogo()">{{ i18n.pick('تغيير', 'Change') }}</ta-button>
-              <ta-button type="button" variant="ghost" size="sm" (click)="clearLogo()">{{ i18n.pick('إزالة', 'Remove') }}</ta-button>
-            } @else {
-              <ta-button type="button" variant="lite" size="sm" (click)="pickLogo()">{{ i18n.pick('اختيار شعار', 'Choose a logo') }}</ta-button>
-            }
-          </div>
-        </div>
-
-        <label class="published-toggle">
-          <input
-            type="checkbox"
-            [checked]="model().published"
-            (change)="model.set({ ...model(), published: $any($event.target).checked })"
-          />
-          {{ i18n.pick('منشور', 'Published') }}
-        </label>
-
-        <div class="dialog-actions">
-          <ta-button type="button" variant="ghost" size="sm" (click)="cancelEdit()">{{ i18n.pick('إلغاء', 'Cancel') }}</ta-button>
-          <ta-button type="submit" variant="primary" size="sm" [disabled]="saving()">{{ i18n.pick('حفظ', 'Save') }}</ta-button>
-        </div>
-      </form>
-    }
 
     @if ((resourceFor(type).value()?.items.length ?? 0) === 0) {
       <p class="state">{{ i18n.pick('لا يوجد شركاء بعد.', 'No partners yet.') }}</p>

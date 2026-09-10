@@ -1,12 +1,40 @@
 <ta-admin-page-header [heading]="title" [description]="lede" [addLabel]="i18n.pick('+ برنامج', '+ Program')" (add)="startCreate()" />
 
 @if (isCreating()) {
-  <form class="form inline-editor" [formRoot]="programForm" (submit)="onSubmit()">
-    @if (programForm().errors().length > 0) {
-      <p class="form-banner" role="alert">{{ programForm().errors()[0].message }}</p>
-    }
+  <!-- The prototype's `.edbox` editor (ta3lom-prototype.html:245/1706): one full-width card with
+       a brand border, a heading naming the action, and a single two-column `.edgrid` inside —
+       same treatment as the posts editor. -->
+  <section class="edbox">
+    <h2 class="edbox-title">{{ editing() ? editTitle : newTitle }}</h2>
+    <form class="form edgrid" [formRoot]="programForm" (submit)="onSubmit()">
+      @if (programForm().errors().length > 0) {
+        <p class="form-banner full" role="alert">{{ programForm().errors()[0].message }}</p>
+      }
 
-    <div class="field-row">
+      <div class="field">
+        <label for="prog-title-ar">{{ i18n.pick('العنوان (عربي)', 'Title (Arabic)') }} <span class="req" aria-hidden="true">*</span></label>
+        <input
+          id="prog-title-ar"
+          type="text"
+          [formField]="programForm.titleAr"
+          aria-required="true"
+          [attr.aria-invalid]="programForm.titleAr().touched() && !programForm.titleAr().valid()"
+          [attr.aria-describedby]="programForm.titleAr().touched() && !programForm.titleAr().valid() ? 'prog-title-ar-error' : null"
+        />
+        <ul class="field-errors" id="prog-title-ar-error" aria-live="polite">
+          @if (programForm.titleAr().touched() && !programForm.titleAr().valid()) {
+            @for (err of programForm.titleAr().errors(); track $index) {
+              <li>{{ err.message }}</li>
+            }
+          }
+        </ul>
+      </div>
+
+      <div class="field">
+        <label for="prog-title-en">{{ i18n.pick('العنوان (English)', 'Title (English)') }}</label>
+        <input id="prog-title-en" type="text" dir="ltr" [formField]="programForm.titleEn" />
+      </div>
+
       <div class="field">
         <label for="prog-slug">{{ i18n.pick('الرابط', 'Slug') }} <span class="req" aria-hidden="true">*</span></label>
         <input
@@ -52,64 +80,55 @@
           }
         </ul>
       </div>
-    </div>
 
-    <div class="field-row">
       <div class="field">
-        <label for="prog-title-ar">{{ i18n.pick('العنوان (عربي)', 'Title (Arabic)') }} <span class="req" aria-hidden="true">*</span></label>
-        <input
-          id="prog-title-ar"
-          type="text"
-          [formField]="programForm.titleAr"
-          aria-required="true"
-          [attr.aria-invalid]="programForm.titleAr().touched() && !programForm.titleAr().valid()"
-          [attr.aria-describedby]="programForm.titleAr().touched() && !programForm.titleAr().valid() ? 'prog-title-ar-error' : null"
-        />
-        <ul class="field-errors" id="prog-title-ar-error" aria-live="polite">
-          @if (programForm.titleAr().touched() && !programForm.titleAr().valid()) {
-            @for (err of programForm.titleAr().errors(); track $index) {
-              <li>{{ err.message }}</li>
+        <span class="thumb-label">{{ i18n.pick('الصورة المصغّرة', 'Thumbnail') }}</span>
+        <div class="thumb-row">
+          @if (thumbnail(); as thumb) {
+            @if (thumb.url) {
+              <img class="thumb-preview" [src]="thumb.url" [alt]="i18n.pick(thumb.altAr ?? '', thumb.altEn)" />
             }
+            <ta-button type="button" variant="ghost" size="sm" (click)="pickThumbnail()">{{ i18n.pick('تغيير', 'Change') }}</ta-button>
+            <ta-button type="button" variant="ghost" size="sm" (click)="clearThumbnail()">{{ i18n.pick('إزالة', 'Remove') }}</ta-button>
+          } @else {
+            <ta-button type="button" variant="lite" size="sm" (click)="pickThumbnail()">{{ i18n.pick('اختيار صورة', 'Choose an image') }}</ta-button>
           }
-        </ul>
+        </div>
       </div>
-      <div class="field">
-        <label for="prog-title-en">{{ i18n.pick('العنوان (English)', 'Title (English)') }}</label>
-        <input id="prog-title-en" type="text" dir="ltr" [formField]="programForm.titleEn" />
-      </div>
-    </div>
 
-    <div class="field-row">
+      <div class="field">
+        <label class="published-toggle">
+          <input
+            type="checkbox"
+            [checked]="model().published"
+            (change)="model.set({ ...model(), published: $any($event.target).checked })"
+          />
+          {{ i18n.pick('منشور', 'Published') }}
+        </label>
+      </div>
+
       <div class="field">
         <label for="prog-summary-ar">{{ i18n.pick('الملخص (عربي)', 'Summary (Arabic)') }}</label>
         <textarea id="prog-summary-ar" rows="2" [formField]="programForm.summaryAr"></textarea>
       </div>
+
       <div class="field">
         <label for="prog-summary-en">{{ i18n.pick('الملخص (English)', 'Summary (English)') }}</label>
         <textarea id="prog-summary-en" rows="2" dir="ltr" [formField]="programForm.summaryEn"></textarea>
       </div>
-    </div>
 
-    <div class="field">
-      <span class="thumb-label">{{ i18n.pick('الصورة المصغّرة', 'Thumbnail') }}</span>
-      <div class="thumb-row">
-        @if (thumbnail(); as thumb) {
-          @if (thumb.url) {
-            <img class="thumb-preview" [src]="thumb.url" [alt]="i18n.pick(thumb.altAr ?? '', thumb.altEn)" />
-          }
-          <ta-button type="button" variant="ghost" size="sm" (click)="pickThumbnail()">{{ i18n.pick('تغيير', 'Change') }}</ta-button>
-          <ta-button type="button" variant="ghost" size="sm" (click)="clearThumbnail()">{{ i18n.pick('إزالة', 'Remove') }}</ta-button>
-        } @else {
-          <ta-button type="button" variant="lite" size="sm" (click)="pickThumbnail()">{{ i18n.pick('اختيار صورة', 'Choose an image') }}</ta-button>
-        }
+      <!-- Wide items span both columns, matching the prototype's `.full` (edgrid line 242). -->
+      <div class="full">
+        <ta-markdown-editor [(value)]="bodyAr" [label]="i18n.pick('النص (عربي)', 'Body (Arabic)')" />
       </div>
-    </div>
+      <div class="full">
+        <ta-markdown-editor [(value)]="bodyEn" [label]="i18n.pick('النص (English)', 'Body (English)')" />
+      </div>
 
-    <ta-markdown-editor [(value)]="bodyAr" [label]="i18n.pick('النص (عربي)', 'Body (Arabic)')" />
-    <ta-markdown-editor [(value)]="bodyEn" [label]="i18n.pick('النص (English)', 'Body (English)')" />
-
-    <div class="figures">
-      <div class="figures-head">
+      <!-- Not in the prototype's editor, but backed by the API's `figures` field and rendered on
+           the public program page — kept, spanning both columns like the other wide blocks. -->
+      <div class="full figures">
+        <div class="figures-head">
         <span class="thumb-label">{{ i18n.pick('أرقام مميزة', 'Highlight figures') }}</span>
         @if (model().figures.length < 6) {
           <ta-button type="button" variant="ghost" size="sm" (click)="addFigure()">+ {{ i18n.pick('إضافة رقم', 'Add figure') }}</ta-button>
@@ -157,34 +176,27 @@
           </button>
         </div>
       }
-    </div>
+      </div>
 
-    @if (editing(); as current) {
-      <ta-attachments-panel
-        ownerKind="programs"
-        [ownerId]="current.id"
-        [attachments]="current.attachments"
-        [ensureOwnerId]="ensureOwnerId"
-        (changed)="onAttachmentsChanged()"
-      />
-    } @else {
-      <ta-attachments-panel ownerKind="programs" [ownerId]="null" [attachments]="[]" [ensureOwnerId]="ensureOwnerId" (changed)="onAttachmentsChanged()" />
-    }
+      <!-- One element with expressions, not an @if/@else on `editing()` — see the note on the
+           same panel in posts.html: branching there destroyed the panel mid-await, because its
+           own Add button is what sets `editing`. -->
+      <div class="full">
+        <ta-attachments-panel
+          ownerKind="programs"
+          [ownerId]="editing()?.id ?? null"
+          [attachments]="editing()?.attachments ?? []"
+          [ensureOwnerId]="ensureOwnerId"
+          (changed)="onAttachmentsChanged()"
+        />
+      </div>
 
-    <label class="published-toggle">
-      <input
-        type="checkbox"
-        [checked]="model().published"
-        (change)="model.set({ ...model(), published: $any($event.target).checked })"
-      />
-      {{ i18n.pick('منشور', 'Published') }}
-    </label>
-
-    <div class="dialog-actions">
-      <ta-button type="button" variant="ghost" size="sm" (click)="cancelEdit()">{{ i18n.pick('إلغاء', 'Cancel') }}</ta-button>
-      <ta-button type="submit" variant="primary" size="sm" [disabled]="saving()">{{ i18n.pick('حفظ', 'Save') }}</ta-button>
-    </div>
-  </form>
+      <div class="full edbox-foot">
+        <ta-button type="submit" variant="primary" size="sm" [disabled]="saving()">{{ i18n.pick('حفظ', 'Save') }}</ta-button>
+        <ta-button type="button" variant="ghost" size="sm" (click)="cancelEdit()">{{ i18n.pick('إلغاء', 'Cancel') }}</ta-button>
+      </div>
+    </form>
+  </section>
 }
 
 <ta-data-table [data]="data.list.value() ?? { items: [], total: 0, page: 1, size: 50 }" [caption]="title" [emptyMessage]="i18n.pick('لا توجد برامج بعد.', 'No programs yet.')">

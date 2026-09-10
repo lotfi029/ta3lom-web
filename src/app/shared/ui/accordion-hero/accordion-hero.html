@@ -1,5 +1,5 @@
 <div class="acc" (mouseleave)="resume()" (focusout)="resume()">
-  @for (item of items(); track item.href; let i = $index) {
+  @for (item of items(); track item.id; let i = $index) {
     <a
       class="ac"
       [class.on]="activeIndex() === i"

@@ -1,0 +1,54 @@
+@if (resource.isLoading()) {
+  <div class="wrap page"><p class="state">…</p></div>
+} @else if (resource.error()) {
+  <!-- The API 404s an unpublished partner as well as a missing one, deliberately — a draft must
+       not be distinguishable by id — so one message covers both. -->
+  <div class="wrap page"><p class="state">{{ notFound }}</p></div>
+} @else if (resource.value(); as partner) {
+  <ta-page-head [heading]="name()" [lede]="brief()" [crumbs]="crumbs()" />
+
+  <section>
+    <div class="wrap">
+      <div class="split">
+        <div taReveal>
+          @if (bodyHtml()) {
+            <div class="prose" [innerHTML]="bodyHtml()"></div>
+          } @else {
+            <p class="state">{{ i18n.pick('لا يوجد وصف منشور لهذا الشريك بعد.', 'No description published for this partner yet.') }}</p>
+          }
+        </div>
+
+        <aside class="aside" taReveal>
+          <span class="partner-mark">
+            @if (partner.logo?.url; as logoUrl) {
+              <ta-image
+                [src]="logoUrl"
+                [alt]="i18n.pick(partner.logo!.altAr ?? '', partner.logo!.altEn) || name()"
+                [width]="120"
+                [height]="120"
+              />
+            } @else {
+              <!-- Decorative: the name follows immediately below. -->
+              <span class="partner-monogram" aria-hidden="true">{{ monogram() }}</span>
+            }
+          </span>
+
+          <h2>{{ typeLabels[partner.type] }}</h2>
+
+          @if (partner.year) {
+            <p class="partner-year">
+              {{ yearLabel }}: <span class="mono" dir="ltr">{{ partner.year }}</span>
+            </p>
+          }
+
+          @if (partner.websiteUrl; as website) {
+            <!-- An external link, unlike everything else on this page — rel guards the opener. -->
+            <a class="partner-site" [href]="website" target="_blank" rel="noopener noreferrer">
+              {{ websiteLabel }}
+            </a>
+          }
+        </aside>
+      </div>
+    </div>
+  </section>
+}

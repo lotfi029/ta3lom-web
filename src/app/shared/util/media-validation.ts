@@ -4,12 +4,12 @@
  * verification only happens server-side, a client can always be bypassed) — this exists so an
  * editor finds out immediately, before a 5 MB upload, rather than after.
  */
-export const IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp', 'avif'];
+export const IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp', 'avif', 'svg'];
 export const PDF_EXTENSION = 'pdf';
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 export const MAX_PDF_BYTES = 10 * 1024 * 1024;
 
-export type FileValidationErrorCode = 'SVG_REJECTED' | 'UNSUPPORTED_TYPE' | 'TOO_LARGE';
+export type FileValidationErrorCode = 'UNSUPPORTED_TYPE' | 'TOO_LARGE';
 
 export interface FileValidationError {
   code: FileValidationErrorCode;
@@ -29,14 +29,11 @@ function formatMb(bytes: number): string {
 export function validateMediaFile(file: File): FileValidationError | null {
   const ext = extensionOf(file.name);
 
-  if (ext === 'svg') {
-    return {
-      code: 'SVG_REJECTED',
-      messageAr: 'ملفات SVG مرفوضة: قد تحتوي على سكربت قابل للتنفيذ.',
-      messageEn: 'SVG files are rejected: they can contain executable script.',
-    };
-  }
-
+  // SVG used to be refused outright here, because it is an XML document a browser will execute
+  // script from. It is accepted now, but ONLY because the API disarms it: media.service.ts stores
+  // the output of common/media/sanitise-svg.ts rather than the uploaded bytes, and serves it
+  // under a `default-src 'none'; sandbox` CSP. Nothing about that safety lives on this side — as
+  // this file's header says, the client is a courtesy, never the boundary.
   const isImage = IMAGE_EXTENSIONS.includes(ext);
   const isPdf = ext === PDF_EXTENSION;
   if (!isImage && !isPdf) {

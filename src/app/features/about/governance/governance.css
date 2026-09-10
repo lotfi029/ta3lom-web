@@ -1,31 +1,15 @@
-.licence {
-  background: var(--gray);
-  border-radius: var(--rc);
-  padding: var(--space-6);
-  margin-block-end: var(--space-8);
-}
-
-.licence h2 {
-  font-size: 1.1rem;
-  margin-block-end: var(--space-4);
-}
-
+/* Stacked single column, not the two-column grid this used to be: at 340px wide the aside has
+   room for one label/value pair per row, and the prototype's own licence block is a plain
+   dt-over-dd list. */
 .licence dl {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: var(--space-4);
   margin: 0;
-}
-
-@media (width >= 700px) {
-  .licence dl {
-    grid-template-columns: repeat(2, 1fr);
-  }
+  font-size: 0.9rem;
 }
 
 .licence dt {
-  font-size: 0.8rem;
   color: var(--muted-on-gray);
+  font-size: 0.8rem;
+  margin-block-start: 10px;
 }
 
 .licence dd {

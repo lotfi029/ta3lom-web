@@ -17,7 +17,11 @@
         >
           {{ group.label }}<span class="car"></span>
         </button>
-        <div class="menu" [id]="group.id" [hidden]="openId() !== group.id">
+        <!-- `.open` class, NOT [hidden]: the menu also opens on hover and focus-within, and no
+             CSS rule can override the hidden attribute. See the note in nav.css. `aria-expanded`
+             above stays bound to the click state — hover is a pointer affordance, and a screen
+             reader operates the button. -->
+        <div class="menu" [id]="group.id" [class.open]="openId() === group.id">
           @for (link of group.links; track link.path) {
             <a [routerLink]="link.path" routerLinkActive="on" (click)="close()">{{ link.label }}</a>
           }

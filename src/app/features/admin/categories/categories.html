@@ -1,5 +1,105 @@
 <ta-admin-page-header [heading]="title" [description]="lede" />
 
+
+@if (editingScope(); as scope) {
+  <section class="edbox">
+    <h2 class="edbox-title">{{ cardTitle(scope) }}</h2>
+    <form class="form edgrid" [formRoot]="categoryForm" (submit)="onSubmit()">
+      @if (categoryForm().errors().length > 0) {
+        <p class="form-banner full" role="alert">{{ categoryForm().errors()[0].message }}</p>
+      }
+
+      <div class="field">
+        <label for="cat-slug">{{ i18n.pick('الرابط', 'Slug') }} <span class="req" aria-hidden="true">*</span></label>
+        <input
+          id="cat-slug"
+          type="text"
+          dir="ltr"
+          [formField]="categoryForm.slug"
+          aria-required="true"
+          [attr.aria-invalid]="categoryForm.slug().touched() && !categoryForm.slug().valid()"
+          [attr.aria-describedby]="slugDescribedBy()"
+        />
+        @if (editingCategory()) {
+          <p class="field-hint" id="cat-slug-hint">
+            {{ i18n.pick('لا يمكن تغيير الرابط بعد الإنشاء — سيؤدي ذلك إلى كسر الروابط المنشورة.', 'The slug cannot be changed after creation — it would break published links.') }}
+          </p>
+        }
+        <ul class="field-errors" id="cat-slug-error" aria-live="polite">
+          @if (categoryForm.slug().touched() && !categoryForm.slug().valid()) {
+            @for (err of categoryForm.slug().errors(); track $index) {
+              <li>{{ err.message }}</li>
+            }
+          }
+        </ul>
+      </div>
+
+      <div class="field">
+        <label for="cat-name-ar">{{ i18n.pick('الاسم (عربي)', 'Name (Arabic)') }} <span class="req" aria-hidden="true">*</span></label>
+        <input
+          id="cat-name-ar"
+          type="text"
+          [formField]="categoryForm.nameAr"
+          aria-required="true"
+          [attr.aria-invalid]="categoryForm.nameAr().touched() && !categoryForm.nameAr().valid()"
+          [attr.aria-describedby]="categoryForm.nameAr().touched() && !categoryForm.nameAr().valid() ? 'cat-name-ar-error' : null"
+        />
+        <ul class="field-errors" id="cat-name-ar-error" aria-live="polite">
+          @if (categoryForm.nameAr().touched() && !categoryForm.nameAr().valid()) {
+            @for (err of categoryForm.nameAr().errors(); track $index) {
+              <li>{{ err.message }}</li>
+            }
+          }
+        </ul>
+      </div>
+      <div class="field">
+        <label for="cat-name-en">{{ i18n.pick('الاسم (English)', 'Name (English)') }}</label>
+        <input id="cat-name-en" type="text" dir="ltr" [formField]="categoryForm.nameEn" />
+      </div>
+
+      <div class="field">
+        <label for="cat-desc-ar">{{ i18n.pick('الوصف (عربي)', 'Description (Arabic)') }}</label>
+        <textarea id="cat-desc-ar" rows="2" [formField]="categoryForm.descAr"></textarea>
+      </div>
+      <div class="field">
+        <label for="cat-desc-en">{{ i18n.pick('الوصف (English)', 'Description (English)') }}</label>
+        <textarea id="cat-desc-en" rows="2" dir="ltr" [formField]="categoryForm.descEn"></textarea>
+      </div>
+
+      <div class="field">
+        <span class="color-label">{{ i18n.pick('اللون', 'Colour') }}</span>
+        <div class="color-swatches" role="group" [attr.aria-label]="i18n.pick('اللون', 'Colour')">
+          @for (c of colors; track c.hex) {
+            <button
+              type="button"
+              class="swatch"
+              [style.background]="c.hex"
+              [class.selected]="model().color === c.hex"
+              [attr.aria-pressed]="model().color === c.hex"
+              [attr.aria-label]="i18n.pick(c.nameAr, c.nameEn)"
+              (click)="model.set({ ...model(), color: c.hex })"
+            ></button>
+          }
+        </div>
+      </div>
+
+      <label class="published-toggle">
+        <input
+          type="checkbox"
+          [checked]="model().published"
+          (change)="model.set({ ...model(), published: $any($event.target).checked })"
+        />
+        {{ i18n.pick('منشور', 'Published') }}
+      </label>
+
+      <div class="full edbox-foot">
+        <ta-button type="button" variant="ghost" size="sm" (click)="cancelEdit()">{{ i18n.pick('إلغاء', 'Cancel') }}</ta-button>
+        <ta-button type="submit" variant="primary" size="sm" [disabled]="saving()">{{ i18n.pick('حفظ', 'Save') }}</ta-button>
+      </div>
+    </form>
+  </section>
+}
+
 @for (scope of scopes; track scope) {
   <section class="panel">
     <div class="panel-head">
@@ -8,106 +108,6 @@
         + {{ i18n.pick('إضافة', 'Add') }}
       </ta-button>
     </div>
-
-    @if (editingScope() === scope) {
-      <form class="form inline-editor" [formRoot]="categoryForm" (submit)="onSubmit()">
-        @if (categoryForm().errors().length > 0) {
-          <p class="form-banner" role="alert">{{ categoryForm().errors()[0].message }}</p>
-        }
-
-        <div class="field">
-          <label for="cat-slug">{{ i18n.pick('الرابط', 'Slug') }} <span class="req" aria-hidden="true">*</span></label>
-          <input
-            id="cat-slug"
-            type="text"
-            dir="ltr"
-            [formField]="categoryForm.slug"
-            aria-required="true"
-            [attr.aria-invalid]="categoryForm.slug().touched() && !categoryForm.slug().valid()"
-            [attr.aria-describedby]="slugDescribedBy()"
-          />
-          @if (editingCategory()) {
-            <p class="field-hint" id="cat-slug-hint">
-              {{ i18n.pick('لا يمكن تغيير الرابط بعد الإنشاء — سيؤدي ذلك إلى كسر الروابط المنشورة.', 'The slug cannot be changed after creation — it would break published links.') }}
-            </p>
-          }
-          <ul class="field-errors" id="cat-slug-error" aria-live="polite">
-            @if (categoryForm.slug().touched() && !categoryForm.slug().valid()) {
-              @for (err of categoryForm.slug().errors(); track $index) {
-                <li>{{ err.message }}</li>
-              }
-            }
-          </ul>
-        </div>
-
-        <div class="field-row">
-          <div class="field">
-            <label for="cat-name-ar">{{ i18n.pick('الاسم (عربي)', 'Name (Arabic)') }} <span class="req" aria-hidden="true">*</span></label>
-            <input
-              id="cat-name-ar"
-              type="text"
-              [formField]="categoryForm.nameAr"
-              aria-required="true"
-              [attr.aria-invalid]="categoryForm.nameAr().touched() && !categoryForm.nameAr().valid()"
-              [attr.aria-describedby]="categoryForm.nameAr().touched() && !categoryForm.nameAr().valid() ? 'cat-name-ar-error' : null"
-            />
-            <ul class="field-errors" id="cat-name-ar-error" aria-live="polite">
-              @if (categoryForm.nameAr().touched() && !categoryForm.nameAr().valid()) {
-                @for (err of categoryForm.nameAr().errors(); track $index) {
-                  <li>{{ err.message }}</li>
-                }
-              }
-            </ul>
-          </div>
-          <div class="field">
-            <label for="cat-name-en">{{ i18n.pick('الاسم (English)', 'Name (English)') }}</label>
-            <input id="cat-name-en" type="text" dir="ltr" [formField]="categoryForm.nameEn" />
-          </div>
-        </div>
-
-        <div class="field-row">
-          <div class="field">
-            <label for="cat-desc-ar">{{ i18n.pick('الوصف (عربي)', 'Description (Arabic)') }}</label>
-            <textarea id="cat-desc-ar" rows="2" [formField]="categoryForm.descAr"></textarea>
-          </div>
-          <div class="field">
-            <label for="cat-desc-en">{{ i18n.pick('الوصف (English)', 'Description (English)') }}</label>
-            <textarea id="cat-desc-en" rows="2" dir="ltr" [formField]="categoryForm.descEn"></textarea>
-          </div>
-        </div>
-
-        <div class="field">
-          <span class="color-label">{{ i18n.pick('اللون', 'Colour') }}</span>
-          <div class="color-swatches" role="group" [attr.aria-label]="i18n.pick('اللون', 'Colour')">
-            @for (c of colors; track c.hex) {
-              <button
-                type="button"
-                class="swatch"
-                [style.background]="c.hex"
-                [class.selected]="model().color === c.hex"
-                [attr.aria-pressed]="model().color === c.hex"
-                [attr.aria-label]="i18n.pick(c.nameAr, c.nameEn)"
-                (click)="model.set({ ...model(), color: c.hex })"
-              ></button>
-            }
-          </div>
-        </div>
-
-        <label class="published-toggle">
-          <input
-            type="checkbox"
-            [checked]="model().published"
-            (change)="model.set({ ...model(), published: $any($event.target).checked })"
-          />
-          {{ i18n.pick('منشور', 'Published') }}
-        </label>
-
-        <div class="dialog-actions">
-          <ta-button type="button" variant="ghost" size="sm" (click)="cancelEdit()">{{ i18n.pick('إلغاء', 'Cancel') }}</ta-button>
-          <ta-button type="submit" variant="primary" size="sm" [disabled]="saving()">{{ i18n.pick('حفظ', 'Save') }}</ta-button>
-        </div>
-      </form>
-    }
 
     @if ((resourceFor(scope).value()?.items.length ?? 0) === 0) {
       <p class="state">{{ i18n.pick('لا توجد تصنيفات بعد.', 'No categories yet.') }}</p>

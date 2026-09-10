@@ -61,7 +61,9 @@ export class AdminLeadershipData {
   // Fetched unfiltered — the screen groups members by typeId client-side against the
   // leadership-types tree, so a server-side `?type=<slug>` filter (list-leadership.dto.ts)
   // would only add a round trip for no benefit here.
-  readonly list = httpResource<PagedData<LeadershipMember>>(() => `${this.api}/admin/leadership?size=200`);
+  // size capped at 100 — the real API's shared PageDto rejects anything higher
+  // (ListLeadershipDto extends PageDto's @Max(100)), confirmed against the real API.
+  readonly list = httpResource<PagedData<LeadershipMember>>(() => `${this.api}/admin/leadership?size=100`);
 
   async create(dto: CreateLeadershipMemberDto): Promise<LeadershipMember> {
     const member = await firstValueFrom(this.http.post<LeadershipMember>(`${this.api}/admin/leadership`, dto));

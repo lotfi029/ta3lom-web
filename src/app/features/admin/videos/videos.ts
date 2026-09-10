@@ -43,6 +43,9 @@ export class Videos {
   protected readonly i18n = inject(I18nService);
 
   protected readonly title = this.i18n.pick('الفيديو', 'Videos');
+  /** The editor card names the action, as the prototype's `.edbox h3` does. */
+  protected readonly newTitle = this.i18n.pick('فيديو جديد', 'New video');
+  protected readonly editTitle = this.i18n.pick('تعديل الفيديو', 'Edit video');
   protected readonly lede = this.i18n.pick('مكتبة الفيديو — الصق رابط يوتيوب وسيُستخرج المعرّف تلقائيًا.', 'The video library — paste a YouTube link and the id is extracted automatically.');
 
   protected readonly editing = signal<Video | null>(null);
@@ -89,7 +92,11 @@ export class Videos {
     this.thumbnail.set(video.thumbnail);
     this.youtubeError.set(null);
     this.model.set({
-      categoryId: video.categoryId,
+      // `?? ''` is not cosmetic: Signal Forms derives its FieldTree from the model's shape, so
+      // an `undefined` here silently drops the whole `categoryId` field and every
+      // `videoForm.categoryId(...)` in the template throws "is not a function" — one absent API
+      // field takes down the entire form with an error that names none of that.
+      categoryId: video.categoryId ?? '',
       titleAr: video.titleAr,
       titleEn: video.titleEn ?? '',
       descAr: video.descAr ?? '',

@@ -60,6 +60,15 @@ export class Overview {
     'Too many rebuild requests. Try again later.',
   );
   protected readonly rebuildGenericError = this.i18n.pick('تعذّر إرسال طلب إعادة البناء.', 'Could not request a rebuild.');
+  /** 503 `DEPENDENCY_UNAVAILABLE` — rebuild.service.ts returns this when GITHUB_DISPATCH_TOKEN /
+   *  GITHUB_DISPATCH_REPO are unset, which is the normal state of any local or staging
+   *  environment that isn't wired to the web repo's build workflow. It is a configuration fact,
+   *  not a failure the editor can retry their way out of, so it says so rather than falling
+   *  through to the generic "could not request a rebuild". */
+  protected readonly rebuildUnconfiguredMessage = this.i18n.pick(
+    'إعادة البناء غير مُهيّأة في هذه البيئة — لا يؤثر ذلك على النشر، فالتغييرات تظهر فورًا عبر واجهة البرمجة.',
+    'Rebuild is not configured in this environment — publishing is unaffected; changes are live through the API immediately.',
+  );
 
   protected readonly recentActivityTitle = this.i18n.pick('آخر التعديلات', 'Recent activity');
   protected readonly noActivityLabel = this.i18n.pick('لا توجد تعديلات بعد.', 'No changes yet.');
@@ -69,6 +78,11 @@ export class Overview {
   );
 
   protected readonly rebuildError = signal<string | null>(null);
+
+  /** Defaults to true while the status request is still in flight, and for an API old enough not
+   *  to send the flag — the button is only ever disabled on a positive `configured: false`, so a
+   *  slow or older backend never silently removes a working control. */
+  protected readonly rebuildConfigured = computed(() => this.data.rebuildStatus.value()?.configured !== false);
   protected readonly rebuilding = signal(false);
   // a11y-auditor finding: an unconditional aria-live region on the status line announces on
   // every plain navigation to Overview, interrupting a screen-reader user who did not ask for
@@ -86,12 +100,21 @@ export class Overview {
       await this.data.rebuildNow();
       this.justRequested.set(true);
     } catch (error) {
-      this.rebuildError.set(
-        error instanceof HttpErrorResponse && error.status === 429 ? this.rebuildThrottleMessage : this.rebuildGenericError,
-      );
+      this.rebuildError.set(this.rebuildErrorFor(error));
     } finally {
       this.rebuilding.set(false);
     }
+  }
+
+  /** Switches on the API's `code`, never its `message` — the message is English by design and is
+   *  never shown to an editor (06-errors-and-validation.md). */
+  private rebuildErrorFor(error: unknown): string {
+    if (!(error instanceof HttpErrorResponse)) return this.rebuildGenericError;
+    if (error.status === 429) return this.rebuildThrottleMessage;
+    if ((error.error as { code?: string } | null)?.code === 'DEPENDENCY_UNAVAILABLE') {
+      return this.rebuildUnconfiguredMessage;
+    }
+    return this.rebuildGenericError;
   }
 
   protected noAltMessage(count: number): string {

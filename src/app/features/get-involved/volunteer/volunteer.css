@@ -5,3 +5,15 @@ h1 {
 .sec-lede {
   margin-block-end: var(--space-8);
 }
+
+/* The prototype's aside list of volunteering areas (its involve() render). */
+.area-list {
+  padding-inline-start: 1.1em;
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--ink-2);
+}
+
+.area-list li + li {
+  margin-block-start: 6px;
+}

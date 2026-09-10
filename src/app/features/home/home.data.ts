@@ -90,7 +90,9 @@ export class HomeData {
 
   readonly stats = httpResource<PagedData<StatItem>>(() => `${this.api}/stats`);
   readonly programs = httpResource<PagedData<ProgramCard>>(() => `${this.api}/programs?size=6`);
-  readonly videos = httpResource<PagedData<VideoItem>>(() => `${this.api}/videos?size=4`);
+  // 5, not 4: the hero strip takes the first five (home.ts's accordionItems) and the video
+  // section below it renders four — one fetch serves both, so the strip is never a card short.
+  readonly videos = httpResource<PagedData<VideoItem>>(() => `${this.api}/videos?size=5`);
   readonly news = httpResource<PagedData<PostItem>>(() => `${this.api}/posts?kind=news&size=1`);
   readonly articles = httpResource<PagedData<PostItem>>(() => `${this.api}/posts?kind=articles&size=2`);
   readonly partners = httpResource<PartnersGrouped>(() => `${this.api}/partners`);

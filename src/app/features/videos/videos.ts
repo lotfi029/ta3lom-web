@@ -8,11 +8,12 @@ import { VideosData, VideoItem } from './videos.data';
 import { Image } from '../../shared/ui/image/image';
 import { FilterChips, FilterChipOption } from '../../shared/ui/filter-chips/filter-chips';
 import { VideoModal } from '../../shared/ui/video-modal/video-modal';
+import { Reveal } from '../../shared/util/reveal.directive';
 
 /** FR-12 / US-07: filter by managed category, play in a modal on youtube-nocookie.com. */
 @Component({
   selector: 'ta-videos',
-  imports: [Image, FilterChips, VideoModal],
+  imports: [Image, FilterChips, VideoModal, Reveal],
   templateUrl: './videos.html',
   styleUrl: './videos.css',
 })

@@ -14,7 +14,7 @@ export class AboutSubnav {
   protected readonly links = [
     { path: '/about/identity', label: this.i18n.pick('الهوية والرسالة', 'Identity & mission') },
     { path: '/about/leadership', label: this.i18n.pick('القيادة والهيكل', 'Leadership & structure') },
-    { path: '/about/governance', label: this.i18n.pick('الحوكمة والسياسات', 'Governance & policies') },
+    { path: '/about/governance', label: this.i18n.pick('الهيكل الإداري', 'Administrative structure') },
     { path: '/about/reports', label: this.i18n.pick('التقارير المالية', 'Financial reports') },
     { path: '/about/assembly', label: this.i18n.pick('الجمعية العمومية', 'General assembly') },
     { path: '/about/beneficiaries', label: this.i18n.pick('المستفيدون', 'Beneficiaries') },

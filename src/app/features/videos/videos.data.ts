@@ -22,6 +22,8 @@ export interface CategoryRef {
 
 export interface VideoItem {
   id: string;
+  categoryId: string;
+  category: CategoryRef | null;
   titleAr: string;
   titleEn: string | null;
   descAr: string | null;
@@ -38,10 +40,18 @@ export class VideosData {
 
   readonly category = signal<string>('all');
 
-  readonly categories = httpResource<PagedData<CategoryRef>>(() => `${this.api}/categories?scope=video&size=100`);
+  // No `size` param — list-category.dto.ts does not extend the shared PageDto, so `size` 400s
+  // rather than being accepted or ignored (confirmed against the real API).
+  readonly categories = httpResource<PagedData<CategoryRef>>(() => `${this.api}/categories?scope=video`);
 
   readonly list = httpResource<PagedData<VideoItem>>(() => {
     const category = this.category();
     return `${this.api}/videos?size=100${category === 'all' ? '' : `&category=${category}`}`;
   });
+
+  /** One video by id — videos are the only content type without a slug (MODULES.md), so the id
+   *  is the detail route's key. An unpublished video 404s here, exactly as if it did not exist. */
+  videoDetail(id: () => string) {
+    return httpResource<VideoItem>(() => (id() ? `${this.api}/videos/${id()}` : undefined));
+  }
 }

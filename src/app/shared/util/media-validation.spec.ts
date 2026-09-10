@@ -18,11 +18,15 @@ describe('validateMediaFile', () => {
     expect(validateMediaFile(fakeFile('report.pdf', 1024))).toBeNull();
   });
 
-  it('rejects .svg by extension, with a message explaining why', () => {
-    const error = validateMediaFile(fakeFile('logo.svg', 100));
-    expect(error?.code).toBe('SVG_REJECTED');
-    expect(error?.messageAr).toContain('سكربت');
-    expect(error?.messageEn.toLowerCase()).toContain('script');
+  /** SVG was refused outright until the API gained a sanitiser for it — it is accepted here
+   *  now, and the safety lives server-side (media.service.ts stores the sanitised bytes and
+   *  serves them sandboxed). This test guards the CLIENT contract only. */
+  it('accepts .svg as an image', () => {
+    expect(validateMediaFile(fakeFile('logo.svg', 100))).toBeNull();
+  });
+
+  it('holds .svg to the image size cap, not the larger pdf one', () => {
+    expect(validateMediaFile(fakeFile('huge.svg', MAX_IMAGE_BYTES + 1))?.code).toBe('TOO_LARGE');
   });
 
   it('rejects an unsupported extension', () => {
@@ -50,6 +54,6 @@ describe('validateMediaFile', () => {
 
   it('is case-insensitive on the extension', () => {
     expect(validateMediaFile(fakeFile('PHOTO.JPG', 1024))).toBeNull();
-    expect(validateMediaFile(fakeFile('LOGO.SVG', 100))?.code).toBe('SVG_REJECTED');
+    expect(validateMediaFile(fakeFile('LOGO.SVG', 100))).toBeNull();
   });
 });

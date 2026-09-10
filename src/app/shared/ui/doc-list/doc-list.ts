@@ -1,4 +1,5 @@
 import { Component, input } from '@angular/core';
+import { Reveal } from '../../util/reveal.directive';
 
 export interface DocListItem {
   id: string;
@@ -15,6 +16,7 @@ export interface DocListItem {
  */
 @Component({
   selector: 'ta-doc-list',
+  imports: [Reveal],
   templateUrl: './doc-list.html',
   styleUrl: './doc-list.css',
 })

@@ -1,33 +1,40 @@
-.identity-groups {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-9);
+.statements {
+  margin-block: 26px;
 }
 
-.identity-group h2 {
-  font-size: 1.4rem;
-  margin-block-end: var(--space-5);
-
-  /* At 1.4rem/400-weight this doesn't clear the "large text" exemption, so it needs the full
-     4.5:1 — --brand on white is only 3.4:1. --brand-700 is 4.86:1. */
-  color: var(--brand-700);
-}
-
-.identity-item {
-  padding-block: var(--space-4);
-  border-block-start: 1px solid var(--line);
-}
-
-.identity-item:first-of-type {
-  border-block-start: none;
-}
-
-.identity-item h3 {
+/* The vision statement carries the association's central claim, so the prototype sets it a step
+   larger and heavier than ordinary card copy, and in full --ink rather than muted. */
+.statement-body {
   font-size: 1.05rem;
-  margin-block-end: var(--space-2);
+  font-weight: 500;
+  color: var(--ink);
+  max-width: none;
 }
 
-.identity-item p {
-  color: var(--muted);
+.group-title {
+  font-size: 1.6rem;
+  margin-block: 34px 12px;
+}
+
+.objectives {
   max-width: none;
+}
+
+.values {
+  margin-block-start: 10px;
+}
+
+.values h3 {
+  font-size: 1.12rem;
+}
+
+.values p {
+  font-size: 0.94rem;
+  color: var(--muted-on-gray);
+  max-width: none;
+}
+
+.cta-arrow {
+  inline-size: 16px;
+  block-size: 16px;
 }

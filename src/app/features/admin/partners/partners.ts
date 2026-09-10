@@ -9,7 +9,9 @@ import { AdminPageHeader } from '../../../shared/ui/admin-page-header/admin-page
 import { Button } from '../../../shared/ui/button/button';
 import { Dialog } from '../../../shared/ui/dialog/dialog';
 import { MediaPickerService } from '../../../shared/ui/media-picker/media-picker.service';
+import { MarkdownEditor } from '../../../shared/ui/markdown-editor/markdown-editor';
 import { ReorderList } from '../../../shared/ui/reorder-list/reorder-list';
+import { scrollToEditor } from '../../../shared/util/scroll-to-editor';
 
 interface PartnerFormModel {
   nameAr: string;
@@ -32,7 +34,7 @@ const HTTPS_URL_PATTERN = /^https:\/\/.+/;
  *  per 05-admin-shell.md's screen note) — validated as a 4-digit string, not a number/date. */
 @Component({
   selector: 'ta-admin-partners',
-  imports: [AdminPageHeader, Button, Dialog, FormField, FormRoot, ReorderList],
+  imports: [AdminPageHeader, Button, Dialog, FormField, FormRoot, MarkdownEditor, ReorderList],
   templateUrl: './partners.html',
   styleUrl: './partners.css',
 })
@@ -50,6 +52,20 @@ export class Partners {
     donor: this.i18n.pick('داعم', 'Donor'),
     award: this.i18n.pick('جائزة', 'Award'),
   };
+
+  /** The editor card is hoisted above all three type panels, so its heading names the type —
+   *  the Add button that opened it may be two panels further down the page. */
+  protected cardTitle(type: PartnerType): string {
+    const label = this.typeLabels[type];
+    return this.editingPartner()
+      ? this.i18n.pick(`تعديل شريك ${label}`, `Edit ${label} partner`)
+      : this.i18n.pick(`شريك ${label} جديد`, `New ${label} partner`);
+  }
+
+  /** Outside Signal Forms, like programs.ts: MarkdownEditor two-way binds to a WritableSignal,
+   *  and a property read off a model snapshot is not a valid binding target. */
+  protected readonly bodyAr = signal('');
+  protected readonly bodyEn = signal('');
 
   protected readonly editingType = signal<PartnerType | null>(null);
   protected readonly editingPartner = signal<Partner | null>(null);
@@ -93,6 +109,9 @@ export class Partners {
     this.editingPartner.set(null);
     this.logo.set(null);
     this.model.set(this.emptyModel());
+    this.bodyAr.set('');
+    this.bodyEn.set('');
+    scrollToEditor();
   }
 
   protected startEdit(type: PartnerType, partner: Partner): void {
@@ -109,6 +128,9 @@ export class Partners {
       logoId: partner.logoId,
       published: partner.published,
     });
+    this.bodyAr.set(partner.bodyAr ?? '');
+    this.bodyEn.set(partner.bodyEn ?? '');
+    scrollToEditor();
   }
 
   protected cancelEdit(): void {
@@ -135,6 +157,8 @@ export class Partners {
       nameEn: value.nameEn || undefined,
       briefAr: value.briefAr || undefined,
       briefEn: value.briefEn || undefined,
+      bodyAr: this.bodyAr() || undefined,
+      bodyEn: this.bodyEn() || undefined,
       websiteUrl: value.websiteUrl || undefined,
       year: value.year || undefined,
       logoId: value.logoId,

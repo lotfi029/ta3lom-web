@@ -1,24 +1,41 @@
-<div class="wrap page">
-  <h1>{{ title }}</h1>
-  <p class="sec-lede">{{ lede }}</p>
-  <ta-about-subnav />
+<ta-page-head [heading]="title" [lede]="lede()" [crumbs]="crumbs" />
+<ta-about-subnav />
 
-  @if (pageBody()) {
-    <div class="prose" [innerHTML]="pageBody()"></div>
-  }
+<section>
+  <div class="wrap">
+    <div class="split">
+      <div taReveal>
+        @if (pageData.isLoading()) {
+          <p class="state">…</p>
+        } @else if (pageData.error()) {
+          <p class="state">{{ i18n.pick('تعذر تحميل المحتوى.', 'Could not load content.') }}</p>
+        } @else if (pageBody()) {
+          <div class="prose" [innerHTML]="pageBody()"></div>
+        } @else {
+          <p class="state">{{ i18n.pick('لا يوجد محتوى منشور بعد.', 'No published content yet.') }}</p>
+        }
 
-  <p class="who">{{ whoWeServe }}</p>
-
-  <h2 i18n="Eligibility section heading@@benEligibilityHeading">الفئات المستهدفة</h2>
-  <div class="grid g3">
-    @for (criterion of criteria; track criterion.title) {
-      <div class="criterion">
-        <h3>{{ criterion.title }}</h3>
-        <p>{{ criterion.body }}</p>
+        <div class="cta">
+          <!-- SVG chevron rather than a literal "→": a text arrow cannot be mirrored by
+               base.css's .rtl-mirror, so it would keep pointing at the physical right in Arabic.
+               Same pattern as post-detail.html's back link. -->
+          <ta-button routerLink="/programs" variant="primary">
+            {{ programsCta }}
+            <svg class="cta-arrow rtl-mirror" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M9 6l6 6-6 6" />
+            </svg>
+          </ta-button>
+        </div>
       </div>
-    }
-  </div>
 
-  <h2 i18n="How to apply section heading@@benHowToApplyHeading">طريقة التقديم</h2>
-  <p>{{ howToApply }}</p>
-</div>
+      <!-- Only once the figure is real: a count of 0 while /stats loads, or because it failed,
+           would state something untrue about the association's reach. -->
+      @if (beneficiariesTotal() > 0) {
+        <aside class="aside" taReveal>
+          <span class="eyebrow-sm">{{ totalLabel }}</span>
+          <ta-stat [value]="beneficiariesTotal()" [label]="''" align="start" />
+        </aside>
+      }
+    </div>
+  </div>
+</section>

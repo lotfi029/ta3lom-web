@@ -30,6 +30,14 @@ html {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+
+  /* Belt and braces with shared/util/reveal.directive.ts, which already declines to add these
+     classes at all under reduce — if one ever did land, it must not leave content invisible. */
+  .rv,
+  .rv-stagger > * {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 body {
@@ -266,6 +274,56 @@ section.dark .btn.v-ghost:hover:not(:disabled) {
   }
 }
 
+/**
+ * Two-column content + sticky sidebar, from the prototype's `.split`/`.aside` (lines 100-104).
+ * Global alongside .grid above for the same reason: it is page-section layout the about routes
+ * repeat, not the internals of any one component.
+ */
+.split {
+  display: grid;
+
+  /* minmax(0, 1fr), not a bare 1fr — see the note on .grid above. The content column holds
+     .prose and document rows, whose min-content width would otherwise refuse to shrink. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 40px;
+}
+
+@media (width >= 960px) {
+  .split {
+    grid-template-columns: minmax(0, 1fr) 340px;
+    align-items: start;
+  }
+}
+
+.aside {
+  background: var(--gray);
+  border-radius: var(--rc);
+  padding: var(--space-6);
+}
+
+/* Sticky only once the sidebar is actually beside the content. Below 960px the .split is a
+   single column, where sticking the sidebar to the viewport would pin it over the content it
+   is meant to sit next to. The offset clears the sticky site header. */
+@media (width >= 960px) {
+  .aside {
+    position: sticky;
+    inset-block-start: 88px;
+  }
+}
+
+.aside h2 {
+  font-size: 1.02rem;
+  font-weight: 500;
+  margin-block-end: var(--space-2);
+}
+
+.aside p {
+  font-size: 0.92rem;
+  color: var(--muted-on-gray);
+  margin-block-end: var(--space-3);
+  max-width: none;
+}
+
 .tile {
   aspect-ratio: 16 / 9;
   border-radius: var(--r);
@@ -325,11 +383,124 @@ html[dir='ltr'] .admin-nav-group {
    (node_modules/@toast-ui/editor/dist/toastui-editor.css), under the 44x44px minimum
    (non-negotiable #7) — a11y-auditor finding, Session 2 Part 2. Raises every toolbar button,
    stock and the two custom h2/h3 ones alike, without touching the library's own stylesheet. */
-/* stylelint-disable-next-line selector-class-pattern -- third-party class name, not ours to rename */
-.toastui-editor-defaultUI-toolbar button {
-  min-inline-size: 44px;
-  min-block-size: 44px;
+
+/* Scoped through .toastui-editor-defaultUI purely to outrank the library's own
+   `.toastui-editor-defaultUI-toolbar button` rule, which sets padding/width/height and — being
+   injected at runtime with the lazy editor — always lands after this stylesheet. The original
+   version of this rule used only min-inline-size/min-block-size, which the library never sets,
+   so it never had to win a tie. */
+/* stylelint-disable-next-line selector-class-pattern -- third-party class names, not ours to rename */
+.toastui-editor-defaultUI .toastui-editor-defaultUI-toolbar button {
+  /* Grown with PADDING, not by enlarging the box. These buttons draw their icon from a sprite
+     sheet (background-size: 466px 146px) whose cells are 32x32: stretching the button to 44x44
+     simply exposed 12px more of the sheet, so the row of icons underneath bled into every
+     button — the doubled, ghosted toolbar. Keeping the content box at the cell size and clipping
+     the background to it gives a correct icon inside a 44x44 target, satisfying
+     non-negotiable #7 without fighting the library's spritesheet. */
+  box-sizing: content-box;
+  inline-size: 32px;
+  block-size: 32px;
+  padding: 6px;
+  background-origin: content-box;
+  background-clip: content-box;
+
+  /* The library's own buttons are display:block; the two custom ones this app builds with
+     createElement default to inline-block, which puts them on the group's text baseline and
+     dropped H2/H3/H4 14px below every stock icon. Same declaration for both, so they line up. */
+  display: block;
+
+  /* Toast UI's 7px block margins are sized for its 32px button inside a 45px bar; with a 44px
+     button they only pad the toolbar out to 67px. Horizontal margins are deliberately left
+     alone — the library's overflow maths measures them (getOuterWidth) to decide what fits. */
+  margin-block: 0;
 }
+
+/* Same escape-hatch reasoning as the rule above — Toast UI's DOM is built imperatively, so no
+   component stylesheet can reach it. These bring the editor in line with the rest of the form
+   controls instead of leaving the library's stock chrome sitting inside our own. */
+/* stylelint-disable selector-class-pattern -- third-party class names, not ours to rename */
+
+/* Rebuilding the prototype's editor layout (its .md-wrap/.md-bar/.md-split, line 386-399) out of
+   DOM that two owners share. The prototype has ONE card: a full-width toolbar, then the writing
+   area and the live preview side by side beneath it. Here the toolbar and the writing area are
+   Toast UI's, built imperatively inside #editorHost, while the preview and footer are Angular's
+   — so the toolbar sits nested a level below the preview's parent and cannot span it.
+   Reparenting the library's nodes is not an option; doing that is what threw NotFoundError out
+   of teardown before. `display: contents` instead erases the two intermediate boxes so that
+   Toast UI's toolbar and main area become direct grid items of .md-wrap alongside ours, and each
+   can then be placed by row and column. markdown-editor.css owns the grid itself. */
+
+/* Both selectors carry the .md-wrap ancestor for the usual reason in this file: the library's
+   own `.toastui-editor-defaultUI { display: flex }` is a single class injected at runtime with
+   the lazy editor, so it lands after this stylesheet and takes any tie. */
+.md-wrap .toastui-editor-defaultUI,
+.md-wrap [data-md-host] {
+  display: contents;
+}
+
+.md-wrap .toastui-editor-toolbar {
+  grid-column: 1 / -1;
+  grid-row: 1;
+
+  /* The library fixes this wrapper at the height of its own 32px buttons, so our 44px ones
+     (non-negotiable #7) spilled out of it. */
+  block-size: auto;
+}
+
+.md-wrap .toastui-editor-main {
+  grid-column: 1;
+  grid-row: 2;
+
+  /* Toast UI applies its `height` option to the editor root, which `display: contents` has just
+     removed — so the writing area's height is set here instead. Matches the prototype's
+     `.md-split textarea { min-height: 280px }` scaled to the admin's taller editor. */
+  block-size: 420px;
+  position: relative;
+}
+
+/* Scoped through .toastui-editor-defaultUI for the same reason as the button rule above: the
+   library's own `.toastui-editor-defaultUI-toolbar { height: 45px }` is a single class and is
+   injected at runtime with the lazy editor, so it lands after this file and wins any tie. */
+.toastui-editor-defaultUI .toastui-editor-defaultUI-toolbar {
+  /* NOT flex-wrap: wrap. An earlier version wrapped, on the assumption that a group which does
+     not fit would otherwise be pushed out of view — it would not: Toast UI measures the toolbar
+     itself and moves whatever overflows into its "more" dropdown. Wrapping on top of that put a
+     second row inside a bar the library fixes at 45px, so the wrapped buttons were clipped to
+     slivers and the custom H2/H3/H4 group sat 7px below the stock icons. */
+  flex-wrap: nowrap;
+
+  /* The library sizes this bar for its own 32px buttons. Ours are 44px for non-negotiable #7,
+     so the height has to follow them rather than crop them. */
+  block-size: auto;
+  min-block-size: 45px;
+  align-items: center;
+  padding-block: 3px;
+  background: var(--gray);
+  border-block-end: 1px solid var(--line);
+}
+
+/* Toast UI puts CUSTOM toolbar items (our H2/H3/H4 and the media-picker image button) inside a
+   wrapper div it fixes at 32px to match its own button size, while stock items sit directly in
+   the flex group. With a 44px button that wrapper is 14px too short, so the button overflowed it
+   and the custom group rendered 7px below every stock icon. Sizing the wrapper to its content
+   puts both kinds of item on the same line. */
+.toastui-editor-defaultUI .toastui-editor-toolbar-item-wrapper {
+  block-size: auto;
+  margin-block: 0;
+}
+
+.toastui-editor-defaultUI .toastui-editor-defaultUI-toolbar button:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: -2px;
+}
+
+/* The editor writes Arabic far more often than English, and the library's stock stack has no
+   Arabic face — text fell back to a system font that does not match the rest of the admin. */
+.toastui-editor-defaultUI .ProseMirror,
+.toastui-editor-defaultUI .toastui-editor-md-container {
+  font-family: var(--fa);
+}
+/* stylelint-enable selector-class-pattern */
 
 .date {
   font-size: 0.76rem;
@@ -340,10 +511,23 @@ html[dir='ltr'] .admin-nav-group {
   color: var(--muted-on-gray);
 }
 
+/**
+ * Loading / error / empty message. --muted-on-gray rather than --muted, because this message is
+ * as likely to land on a --gray panel as on white: --muted is 4.41:1 there, just under the AA
+ * minimum, which is what --muted-on-gray (5.75:1) already exists to fix elsewhere in this file.
+ * It is darker again on white, so nothing regresses. Caught by `npm run a11y` on home's
+ * .partners-section.
+ */
 .state {
-  color: var(--muted);
+  color: var(--muted-on-gray);
   padding-block: var(--space-6);
   text-align: center;
+}
+
+/* Same treatment, and the same value, as section.dark .sec-lede above — on --black the muted
+   greys are close to invisible. The videos listing renders its whole state inside section.dark. */
+section.dark .state {
+  color: rgb(255 255 255 / 65%);
 }
 
 .center-cta {
@@ -409,8 +593,16 @@ html[dir='rtl'] .marquee .track {
   .marquee .track {
     animation: none;
   }
+
+  /* The hover lift is motion too (#8) — the tint alone still shows the card is interactive. */
+  .logo:hover {
+    transform: none;
+  }
 }
 
+/* Prototype `.logo` (ta3lom-prototype.html:268-273). min-width is NOT here: the prototype scopes
+   it to `.marquee .logo` only, because the partners page lays the same card out in a grid where a
+   220px floor would force a horizontal scroll on a phone. */
 .logo {
   background: var(--gray);
   border-radius: var(--rc);
@@ -422,16 +614,65 @@ html[dir='rtl'] .marquee .track {
   align-items: center;
   text-align: center;
   min-height: 120px;
-  min-width: 220px;
   justify-content: center;
+  text-decoration: none;
+  color: inherit;
+  transition: all var(--dur-2) var(--ease);
 }
 
+.logo:hover {
+  background: var(--tint);
+  transform: translateY(-3px);
+}
+
+.marquee .logo {
+  min-width: 220px;
+}
+
+/* The white rounded tile the mark sits on — the piece that was missing, and most of why the
+   marquee did not read like the prototype. A logo needs its own light ground: dropped straight
+   onto --gray, a dark mark loses contrast and a white-on-transparent mark disappears entirely. */
 .logo-img {
-  height: 60px;
-  width: 120px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  inline-size: 64px;
+  block-size: 64px;
+  border-radius: 12px;
+  background: #fff;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  flex: none;
+}
+
+.logo-img img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: contain;
+  padding: 6px;
+}
+
+/* Shown when a partner has no logo. The prototype generates abstract art here; a monogram is the
+   same intent — never an empty tile — and reuses avatarInitial(), already written and tested for
+   the photo-less leadership member. */
+.logo-monogram {
+  inline-size: 100%;
+  block-size: 100%;
+  display: grid;
+  place-items: center;
+  background: var(--grad);
+  color: #fff;
+  font-weight: 600;
+  font-size: 1.5rem;
+}
+
+.logo b {
+  font-weight: 500;
+  font-size: 0.95rem;
+}
+
+.logo p {
+  font-size: 0.82rem;
+  color: var(--muted-on-gray);
+  max-width: none;
 }
 
 .pillars {
@@ -612,6 +853,113 @@ html[dir='rtl'] .marquee .track {
 }
 
 /**
+ * ADMIN EDITOR KIT — global for the same reason as the .form/.field block above it: every admin
+ * screen renders the same editor shape, and before this each one carried its own copy. `.link-btn`
+ * was defined identically in twelve stylesheets, `.dialog-actions` in ten, `.panel-head` in five.
+ * Twelve copies of a rule is twelve places to miss when the design changes — which is how the
+ * dashboard ended up rendering two different editor layouts in the first place.
+ *
+ * Only rules that were BYTE-IDENTICAL across their copies moved here. `.row-actions`, `.muted` and
+ * `.panel` each had two or three genuine variants, so they stay per-screen rather than being
+ * silently unified into whichever one happened to be picked.
+ *
+ * The card itself is the prototype's `.edbox` (ta3lom-prototype.html:245): full width, brand
+ * border, lifted — the editor should read as a distinct working surface, not another panel.
+ */
+.edbox {
+  background: var(--bg);
+  border-radius: var(--rc);
+  padding: 22px;
+  margin-block-end: var(--space-5);
+  border: 2px solid var(--brand);
+  box-shadow: 0 20px 50px rgb(19 101 120 / 12%);
+}
+
+.edbox-title {
+  font-size: 1.05rem;
+  margin: 0 0 var(--space-4);
+}
+
+/* ONE grid for the whole form — two columns from 760px — rather than a stack of separate
+   two-up rows, so labels and inputs line up down the card (prototype line 240-242). */
+.edgrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+  max-width: none;
+}
+
+@media (width >= 760px) {
+  .edgrid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* Wide items — markdown editors, attachment panels, notices, the footer — span both columns. */
+.edgrid .full {
+  grid-column: 1 / -1;
+}
+
+.edbox-foot {
+  display: flex;
+  gap: var(--space-3);
+  padding-block-start: var(--space-3);
+  border-block-start: 1px solid var(--gray-2);
+}
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-block-end: var(--space-4);
+}
+
+.panel-head h2 {
+  font-size: 1.05rem;
+  margin: 0;
+}
+
+/* A text-styled button that still meets the 44px target of non-negotiable #7 — the row actions
+   in every admin table. */
+.link-btn {
+  background: none;
+  border: none;
+  color: var(--brand-700);
+  cursor: pointer;
+  font-size: 0.85rem;
+  padding: var(--space-2);
+  min-inline-size: 44px;
+  min-block-size: 44px;
+}
+
+.link-btn.danger {
+  color: var(--danger);
+}
+
+.link-btn:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-3);
+}
+
+.modal-box {
+  padding: var(--space-6);
+  max-inline-size: 420px;
+}
+
+.modal-box p {
+  color: var(--ink-2);
+  font-size: 0.9rem;
+  margin-block-end: var(--space-5);
+}
+
+/**
  * Markdown body content (non-negotiable #14). The API sanitises on write and never emits an
  * h1 (FR-18) — the page owns its single h1, this class only styles h2 and below. Logical
  * properties throughout so list markers and the blockquote rule sit on the correct side in
@@ -678,4 +1026,62 @@ html[dir='rtl'] .marquee .track {
 
 .prose a {
   color: var(--brand);
+}
+
+/* Scroll reveal — timings, distances and stagger delays copied from the approved prototype
+   (ta3lom-prototype.html:320-324), not re-derived. Both classes are applied at runtime by
+   shared/util/reveal.directive.ts; see that file for why they are never written into a
+   template on a prerendered site. */
+.rv {
+  opacity: 0;
+  transform: translateY(28px);
+  transition:
+    opacity 0.8s var(--ease),
+    transform 0.8s var(--ease);
+}
+
+.rv.in {
+  opacity: 1;
+  transform: none;
+}
+
+.rv-stagger > * {
+  opacity: 0;
+  transform: translateY(24px);
+  transition:
+    opacity 0.7s var(--ease),
+    transform 0.7s var(--ease);
+}
+
+.rv-stagger.in > * {
+  opacity: 1;
+  transform: none;
+}
+
+.rv-stagger.in > *:nth-child(1) {
+  transition-delay: 0.05s;
+}
+
+.rv-stagger.in > *:nth-child(2) {
+  transition-delay: 0.13s;
+}
+
+.rv-stagger.in > *:nth-child(3) {
+  transition-delay: 0.21s;
+}
+
+.rv-stagger.in > *:nth-child(4) {
+  transition-delay: 0.29s;
+}
+
+.rv-stagger.in > *:nth-child(5) {
+  transition-delay: 0.37s;
+}
+
+.rv-stagger.in > *:nth-child(6) {
+  transition-delay: 0.45s;
+}
+
+.rv-stagger.in > *:nth-child(n + 7) {
+  transition-delay: 0.5s;
 }

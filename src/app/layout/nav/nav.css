@@ -45,10 +45,25 @@
   transition: transform var(--dur-1);
 }
 
+/* Lower-specificity selector first, or stylelint's no-descending-specificity rejects the pair. */
+.dd:hover .car,
 .dd button[aria-expanded='true'] .car {
   transform: rotate(225deg);
 }
 
+/**
+ * Visibility is CSS, NOT the `hidden` attribute, and that is the whole reason this works: no
+ * `:hover` rule can override `hidden`, so while the menu was gated by `[hidden]` it could only
+ * ever be opened by a click. The prototype's own mechanism (line 55-56) is opacity + visibility,
+ * which three separate things can then unset:
+ *   - :hover        — pointer users, what was asked for
+ *   - :focus-within — keyboard users tabbing into the trigger or the links
+ *   - .open         — the click toggle, which MUST stay: touch devices have no hover, so a
+ *                     hover-only menu is unreachable on a phone.
+ *
+ * `visibility` rather than `display` so the links stay out of the tab order while closed and the
+ * transition has something to animate.
+ */
 .menu {
   position: absolute;
   top: calc(100% + 8px);
@@ -60,6 +75,25 @@
   min-width: 250px;
   box-shadow: var(--shadow-md);
   z-index: 10;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(8px);
+  transition: all var(--dur-2) var(--ease);
+}
+
+.dd:hover .menu,
+.dd:focus-within .menu,
+.menu.open {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu {
+    transition: none;
+    transform: none;
+  }
 }
 
 .menu a {
