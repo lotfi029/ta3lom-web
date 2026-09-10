@@ -1,0 +1,76 @@
+# ta3lom.sa — static hosting root (dist/ta3lom/browser, uploaded as-is by Hostinger's
+# Deploy Web App / Import Git Repository flow). Copied to the dist root by
+# scripts/postbuild.mjs (see that file's header comment) — do not hand-edit the deployed
+# copy, edit this file and rebuild.
+#
+# There is no shared site root in this dual-locale static layout (ADR-002): the build
+# produces /ar/ and /en/ as the only real subfolders, each a complete, independently
+# prerendered copy of the site. Every rule below either sends the bare domain into one of
+# those two folders, or 301s a retired WordPress/WooCommerce path into its nearest
+# equivalent on the new site — never straight to a 404.
+
+RewriteEngine On
+
+# --- 1. Retired WordPress/WooCommerce paths -> nearest new-site equivalent -------------
+#
+# FR-04: "Every URL from the WordPress site redirects to its new equivalent, or to the
+# nearest parent." The full old-URL inventory does not exist (FR-04's own acceptance
+# criterion — "a list of all old URLs is compiled before launch" — was never done; see
+# the KNOWN GAPS section at the bottom of this file for how to produce it). These are the
+# only old paths actually recorded anywhere in this project's docs, so they're the only
+# ones a rule can be written for with any confidence:
+#
+#   /shop*         WooCommerce is retired (01-business-requirements.md:25) -> /donate
+#   /endowments*   Endowments are removed in R1 (US-04/US-43 assert the new sitemap must
+#                  NOT contain /endowments) -> /donate, the closest surviving concept
+#   /media-center/*  the old news/articles hub (site structure changed; individual old
+#                  slugs are unknown) -> /media/news, the nearest parent
+#
+# RewriteRule's pattern matches against the already-decoded path Apache received, so a
+# prefix match here (no attempt to enumerate specific slugs) correctly catches a
+# percent-encoded Arabic slug like the old /media-center/%D8%BA%D8%B1%D9%8A%D8%A8-...
+# (F-06 — this exact URL 404'd on the old site) without needing to know what character
+# sequence follows the prefix.
+RewriteRule ^shop/?.*$ /ar/donate [R=301,L]
+RewriteRule ^endowments/?.*$ /ar/donate [R=301,L]
+RewriteRule ^media-center/?.*$ /ar/media/news [R=301,L]
+
+# WordPress internals that should never resurface once WordPress is decommissioned
+# (05-security-architecture.md:17 — "the entire plugin supply chain of the old site
+# disappears"). 410 Gone, not a redirect: these were never real content pages, so search
+# engines should drop them, not keep re-checking a destination.
+RewriteRule ^wp-(admin|content|includes|json)/?.*$ - [G,L]
+RewriteRule ^xmlrpc\.php$ - [G,L]
+
+# --- 2. Bare domain -> the visitor's preferred locale -----------------------------------
+#
+# x-default in sitemap.xml already points at /ar/ (scripts/routes.mjs), so Arabic is the
+# canonical default; English is offered only when the browser's Accept-Language genuinely
+# prefers it over Arabic. This runs after the legacy-path rules above so an old WordPress
+# URL is redirected to its new equivalent's own locale-prefixed path directly, not bounced
+# through the homepage first.
+RewriteCond %{HTTP:Accept-Language} ^en [NC]
+RewriteRule ^$ /en/ [R=302,L]
+RewriteRule ^$ /ar/ [R=302,L]
+
+# --- 3. Everything else: let the two locale subfolders serve themselves ----------------
+# No further rewriting — /ar/... and /en/... are real prerendered files on disk.
+
+# ---------------------------------------------------------------------------------------
+# KNOWN GAPS — not fixable from this repo, listed here rather than silently passed over.
+#
+# The real old-URL inventory (every WordPress permalink that existed on the live site)
+# was never compiled. To produce it before launch:
+#
+#   1. While the old WordPress site is still live, crawl it for a full URL list, e.g.:
+#        npx sitemap-generator https://ta3lom.sa -o old-site-urls.xml
+#      or, if the old site's own sitemap.xml is still reachable:
+#        curl -s https://ta3lom.sa/sitemap.xml | grep -oP '(?<=<loc>).*?(?=</loc>)'
+#   2. For a WordPress+WooCommerce site specifically, the WordPress admin's own
+#      Tools -> Export, or a plugin such as "Export All URLs", gives a canonical list
+#      the crawl might miss (draft/unlinked posts, WooCommerce product pages).
+#   3. Map each old URL to its nearest FR-03 route by hand (this is editorial judgement,
+#      not something to automate) and add the resulting RewriteRule lines above, grouped
+#      by old top-level path the same way the three rules above are.
+#   4. After deploy, verify with a real crawl that every entry in that list 301s rather
+#      than 404s — this cannot be verified from a local build, only against the live host.

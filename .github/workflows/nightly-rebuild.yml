@@ -1,0 +1,73 @@
+name: Nightly rebuild
+
+# Prerendered HTML is a snapshot (06-deployment-architecture.md, "Publish flow"): publishing
+# in the admin makes content live in the API immediately, but the static HTML crawlers and
+# first-paint visitors see stays stale until the site is rebuilt. An editor can trigger a
+# rebuild on demand from the admin (POST /admin/rebuild -> this repo's repository_dispatch),
+# but this schedule is the safety net for anything published without one — at minimum, every
+# publish is live in the prerendered output within 24 hours.
+#
+# This workflow does not build anything itself. Hostinger's own "Deploy Web App" watches this
+# repo's default branch and rebuilds on push (06-deployment-architecture.md, "Build and
+# deploy" — "there is no deployment step in CI"). So the job below only needs to produce a
+# commit for Hostinger to react to; it does not run `npm run build` itself.
+
+on:
+  schedule:
+    # 03:00 UTC = 06:00 Riyadh (Asia/Riyadh is UTC+3 year-round, no DST)
+    - cron: '0 3 * * *'
+  # Dispatched by ta3lom-api's rebuild service (POST /admin/rebuild) — see
+  # 06-deployment-architecture.md's "Publish flow" and ADR-005's neighbour, the rebuild
+  # trigger. The API sends exactly this event type; do not rename it independently on
+  # either side.
+  repository_dispatch:
+    types: [content-published]
+  # Manual escape hatch — see the "Site shows stale content" row in the operations runbook
+  # (06-deployment-architecture.md), which otherwise says to push an empty commit by hand.
+  workflow_dispatch:
+
+concurrency:
+  group: rebuild
+  cancel-in-progress: true
+
+# The empty commit below needs push access to the default branch — the default
+# GITHUB_TOKEN is read-only unless a job explicitly asks for more.
+permissions:
+  contents: write
+
+jobs:
+  touch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # An empty, dated commit is enough to make Hostinger's push-triggered build pick up
+      # whatever the API now has published — the build itself re-fetches live content via
+      # scripts/routes.mjs and every httpResource() call, it does not read anything commit-
+      # specific. Guard against a truly no-op day (nothing published, and no repository_dispatch
+      # fired) by not creating a commit when one isn't needed, so the commit history doesn't
+      # get a daily "Nightly rebuild" ✕ 365 entry when nothing changed.
+      - name: Check for a reason to rebuild
+        id: check
+        run: |
+          # A repository_dispatch or manual run always rebuilds; the scheduled cron only
+          # rebuilds if this branch has had a real commit in the last 24 hours (the nightly
+          # safety net exists for content published without a manual rebuild click, not to
+          # force a Hostinger build against unchanged output every single night).
+          if [ "${{ github.event_name }}" != "schedule" ]; then
+            echo "reason=${{ github.event_name }}" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ -n "$(git log --since='24 hours ago' --oneline)" ]; then
+            echo "reason=recent-commit" >> "$GITHUB_OUTPUT"
+          else
+            echo "reason=" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Trigger a rebuild
+        if: steps.check.outputs.reason != ''
+        run: |
+          git config user.name "ta3lom-nightly-rebuild"
+          git config user.email "actions@github.com"
+          git commit --allow-empty -m "Nightly rebuild (${{ steps.check.outputs.reason }}) — $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          git push
