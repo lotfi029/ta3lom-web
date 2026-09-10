@@ -48,6 +48,8 @@ h1 {
 }
 
 .apply-cta p {
-  color: var(--muted);
+  /* .apply-cta's background is --tint — --muted is 4.34:1 there, under the AA minimum.
+     --muted-on-gray is 5.75:1. */
+  color: var(--muted-on-gray);
   margin-block-end: var(--space-5);
 }

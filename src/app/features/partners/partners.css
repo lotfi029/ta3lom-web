@@ -37,6 +37,10 @@
   min-height: 44px;
   font-size: 0.88rem;
   font-weight: 500;
+
+  /* Sits on .partner-card's --gray background; the inherited base --brand link color is
+     3.16:1 there — under the 4.5:1 AA minimum. --brand-700 is 4.52:1. */
+  color: var(--brand-700);
 }
 
 .partner-cta {
@@ -53,7 +57,9 @@
 }
 
 .partner-cta p {
-  color: var(--muted);
+  /* .partner-cta's background is --tint — --muted is 4.34:1 there, under the AA minimum.
+     --muted-on-gray is 5.75:1. */
+  color: var(--muted-on-gray);
   margin-inline: auto;
   margin-block-end: var(--space-5);
 }

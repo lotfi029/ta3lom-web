@@ -12,6 +12,8 @@
 }
 
 .label {
-  color: var(--muted);
+  /* Only used inside home's .stat-card, whose background is --gray — --muted is 4.41:1 there,
+     under the 4.5:1 AA minimum. --muted-on-gray is 5.75:1. */
+  color: var(--muted-on-gray);
   font-size: 0.95rem;
 }

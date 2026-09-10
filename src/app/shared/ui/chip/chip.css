@@ -6,7 +6,9 @@
   padding-inline: 11px;
   border-radius: var(--rp);
   background: var(--tint);
-  color: var(--brand);
+
+  /* --brand text here is 3.11:1 on --tint — under the 4.5:1 AA minimum. --brand-900 is 6.07:1. */
+  color: var(--brand-900);
 }
 
 /* --gold-700 text here is 3.89:1 on --gold-tint — under the 4.5:1 AA minimum, and no darker

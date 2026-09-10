@@ -16,7 +16,12 @@
 .card.link {
   cursor: pointer;
   text-decoration: none;
-  color: inherit;
+
+  /* Not `inherit`: the card's own background is always light (--gray, or white for
+     .card.white), but a card can sit inside `section.dark`, which sets an ambient white
+     color — `inherit` then rendered white text on the light card, ~1.1:1. --ink is always
+     correct for this surface regardless of the section it's embedded in. */
+  color: var(--ink);
 }
 
 .card.link:hover {

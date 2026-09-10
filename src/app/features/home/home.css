@@ -122,7 +122,9 @@
 
 .stat-sub {
   display: block;
-  color: var(--muted);
+
+  /* .stat-card's background is --gray — --muted is 4.41:1 there, under the AA minimum. */
+  color: var(--muted-on-gray);
   font-size: 0.85rem;
   margin-block-start: var(--space-2);
 }
@@ -130,4 +132,14 @@
 .partners-section {
   background: var(--gray);
   padding-block-end: 60px;
+}
+
+/**
+ * @defer (on viewport) placeholders (Part 5, performance). Each placeholder reuses the
+ * real section's static heading markup — only the API-driven grid/marquee content below it
+ * is unknown ahead of load — and reserves roughly that much space via --ph-h so swapping the
+ * real content in on viewport does not move anything else on the page (CLS budget: 0.008).
+ */
+.ph-body {
+  min-height: var(--ph-h, 200px);
 }

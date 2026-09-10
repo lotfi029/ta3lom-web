@@ -7,7 +7,10 @@
 .identity-group h2 {
   font-size: 1.4rem;
   margin-block-end: var(--space-5);
-  color: var(--brand);
+
+  /* At 1.4rem/400-weight this doesn't clear the "large text" exemption, so it needs the full
+     4.5:1 — --brand on white is only 3.4:1. --brand-700 is 4.86:1. */
+  color: var(--brand-700);
 }
 
 .identity-item {

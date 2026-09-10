@@ -1,5 +1,5 @@
 import { Component, computed, effect, inject } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { map } from 'rxjs';
 import { I18nService } from '../../../core/i18n';
@@ -25,7 +25,6 @@ import { Attachments, AttachmentView } from '../../../shared/ui/attachments/atta
 export class ProgramDetail {
   protected readonly i18n = inject(I18nService);
   private readonly route = inject(ActivatedRoute);
-  private readonly router = inject(Router);
   private readonly seo = inject(SeoService);
   private readonly programsData = inject(ProgramsData);
 

@@ -163,7 +163,10 @@ section.dark {
   display: inline-block;
   font-size: 0.8rem;
   font-weight: 500;
-  color: var(--brand);
+
+  /* --brand text on --tint is 3.11:1, under the 4.5:1 AA text minimum. --brand-900 is 6.07:1 —
+     same fix as .chip and the about-subnav active link, which share this brand-on-tint pill. */
+  color: var(--brand-900);
   margin-block-end: var(--space-3);
   padding-block: 4px;
   padding-inline: var(--space-3);
@@ -330,7 +333,11 @@ html[dir='ltr'] .admin-nav-group {
 
 .date {
   font-size: 0.76rem;
-  color: var(--muted);
+
+  /* Renders both directly on the page (post detail) and inside a .card, whose default
+     background is --gray — --muted is only 4.41:1 there, under the 4.5:1 AA minimum.
+     --muted-on-gray (5.75:1 on --gray, better still on plain white) covers both. */
+  color: var(--muted-on-gray);
 }
 
 .state {
@@ -465,7 +472,9 @@ html[dir='rtl'] .marquee .track {
 
 .pillar span {
   display: block;
-  color: var(--muted);
+
+  /* .pillar's own background is --gray — --muted is 4.41:1 there, under AA. */
+  color: var(--muted-on-gray);
   font-size: 0.9rem;
 }
 

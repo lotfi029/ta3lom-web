@@ -28,13 +28,16 @@
   transform: none;
 }
 
+/* White text on --brand is 3.4:1 — under the 4.5:1 AA minimum at this weight/size (600/0.95rem
+   doesn't clear the "large text" bold exemption). --brand-700 is 4.86:1. Hover darkens one step
+   further to --brand-900 (6.64:1) so the state change stays visible now the base tone moved. */
 .v-primary {
-  background: var(--brand);
+  background: var(--brand-700);
   color: #fff;
 }
 
 .v-primary:hover:not(:disabled) {
-  background: var(--brand-700);
+  background: var(--brand-900);
   box-shadow: var(--shadow-brand);
 }
 

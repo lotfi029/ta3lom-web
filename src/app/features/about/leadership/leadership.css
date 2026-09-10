@@ -28,7 +28,8 @@
 }
 
 .member-card span {
-  color: var(--muted);
+  /* .member-card's background is --gray — --muted is 4.41:1 there, under the AA minimum. */
+  color: var(--muted-on-gray);
   font-size: 0.9rem;
 }
 
