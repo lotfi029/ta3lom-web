@@ -1,0 +1,84 @@
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-block-end: var(--space-3);
+}
+
+.label {
+  font-size: 0.9rem;
+  color: var(--ink-2);
+}
+
+.state {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.att-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  inline-size: 100%;
+}
+
+.preview {
+  inline-size: 56px;
+  block-size: 56px;
+  object-fit: cover;
+  border-radius: var(--r);
+  flex-shrink: 0;
+}
+
+.kind-badge {
+  inline-size: 56px;
+  block-size: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--r);
+  background: var(--gray);
+  color: var(--muted);
+  font-size: 0.75rem;
+  flex-shrink: 0;
+}
+
+.captions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  flex: 1;
+  min-inline-size: 200px;
+}
+
+.caption-input {
+  flex: 1;
+  min-inline-size: 140px;
+  min-block-size: 44px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  font-size: 0.85rem;
+}
+
+.link-btn {
+  background: none;
+  border: none;
+  color: var(--brand-700);
+  cursor: pointer;
+  font-size: 0.85rem;
+  padding: var(--space-2);
+  min-inline-size: 44px;
+  min-block-size: 44px;
+}
+
+.link-btn.danger {
+  color: var(--danger);
+}
+
+.link-btn:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}

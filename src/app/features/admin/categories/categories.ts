@@ -1,0 +1,195 @@
+import { Component, inject, signal } from '@angular/core';
+import { FormField, FormRoot, form, maxLength, pattern, readonly, required, submit } from '@angular/forms/signals';
+import {
+  AdminCategoriesData,
+  Category,
+  CategoryScope,
+  CreateCategoryDto,
+  isConflict,
+} from '../../../core/admin-categories.data';
+import { I18nService } from '../../../core/i18n';
+import { SeoService } from '../../../core/seo.service';
+import { mapSubmissionError } from '../../../core/signal-forms.util';
+import { AdminPageHeader } from '../../../shared/ui/admin-page-header/admin-page-header';
+import { Button } from '../../../shared/ui/button/button';
+import { Dialog } from '../../../shared/ui/dialog/dialog';
+import { ReorderList } from '../../../shared/ui/reorder-list/reorder-list';
+import { CATEGORY_COLORS } from '../../../shared/util/category-colors';
+
+interface CategoryFormModel {
+  slug: string;
+  nameAr: string;
+  nameEn: string;
+  descAr: string;
+  descEn: string;
+  color: string;
+  published: boolean;
+}
+
+const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+/**
+ * FR-17. Three scopes, one screen — docs/architecture/05-admin-shell.md. slug/scope immutable
+ * after creation (03-dto-contracts.md); "changing either would break every published URL that
+ * carries the slug as a filter". Reorder is scoped per group per the API
+ * (categories.service.ts's reorder() 400s if the ids span more than one scope).
+ */
+@Component({
+  selector: 'ta-admin-categories',
+  imports: [AdminPageHeader, Button, Dialog, ReorderList, FormRoot, FormField],
+  templateUrl: './categories.html',
+  styleUrl: './categories.css',
+})
+export class Categories {
+  private readonly seo = inject(SeoService);
+  protected readonly data = inject(AdminCategoriesData);
+  protected readonly i18n = inject(I18nService);
+
+  protected readonly title = this.i18n.pick('التصنيفات', 'Categories');
+  protected readonly lede = this.i18n.pick(
+    'التصنيفات بيانات وليست كوداً — أضف تصنيفاً جديداً وسيظهر في الموقع بعد إعادة البناء.',
+    'Categories are data, not code — add one and it appears on the site after a rebuild.',
+  );
+  protected readonly colors = CATEGORY_COLORS;
+  protected readonly scopes: CategoryScope[] = ['program', 'post', 'video'];
+
+  protected readonly scopeLabels: Record<CategoryScope, string> = {
+    program: this.i18n.pick('البرامج', 'Programs'),
+    post: this.i18n.pick('المنشورات', 'Posts'),
+    video: this.i18n.pick('الفيديو', 'Videos'),
+  };
+
+  protected readonly editingScope = signal<CategoryScope | null>(null);
+  protected readonly editingCategory = signal<Category | null>(null);
+  protected readonly saving = signal(false);
+  protected readonly deleteBlockedBy = signal<{ category: Category; count: number } | null>(null);
+
+  protected readonly model = signal<CategoryFormModel>(this.emptyModel());
+  protected readonly categoryForm = form(this.model, (f) => {
+    required(f.slug, { message: this.i18n.pick('الرابط مطلوب.', 'Slug is required.') });
+    pattern(f.slug, SLUG_PATTERN, {
+      message: this.i18n.pick('حروف إنجليزية صغيرة وأرقام وشرطات فقط.', 'Lowercase letters, digits and hyphens only.'),
+    });
+    required(f.nameAr, { message: this.i18n.pick('الاسم بالعربية مطلوب.', 'The Arabic name is required.') });
+    maxLength(f.nameAr, 120, { message: this.i18n.pick('120 حرفًا كحد أقصى.', 'Maximum 120 characters.') });
+    readonly(f.slug, { when: () => this.editingCategory() !== null });
+  });
+
+  constructor() {
+    this.seo.setAdminTitle(`${this.title} — ${this.i18n.pick('لوحة تحكم تعلم', 'ta3lom admin')}`);
+  }
+
+  protected slugDescribedBy(): string | null {
+    const ids: string[] = [];
+    if (this.editingCategory()) ids.push('cat-slug-hint');
+    if (this.categoryForm.slug().touched() && !this.categoryForm.slug().valid()) ids.push('cat-slug-error');
+    return ids.length > 0 ? ids.join(' ') : null;
+  }
+
+  private emptyModel(): CategoryFormModel {
+    return { slug: '', nameAr: '', nameEn: '', descAr: '', descEn: '', color: CATEGORY_COLORS[0].hex, published: true };
+  }
+
+  protected resourceFor(scope: CategoryScope) {
+    return scope === 'program' ? this.data.programCategories : scope === 'post' ? this.data.postCategories : this.data.videoCategories;
+  }
+
+  protected startCreate(scope: CategoryScope): void {
+    this.editingScope.set(scope);
+    this.editingCategory.set(null);
+    this.model.set(this.emptyModel());
+  }
+
+  protected startEdit(scope: CategoryScope, category: Category): void {
+    this.editingScope.set(scope);
+    this.editingCategory.set(category);
+    this.model.set({
+      slug: category.slug,
+      nameAr: category.nameAr,
+      nameEn: category.nameEn ?? '',
+      descAr: category.descAr ?? '',
+      descEn: category.descEn ?? '',
+      color: category.color ?? CATEGORY_COLORS[0].hex,
+      published: category.published,
+    });
+  }
+
+  protected cancelEdit(): void {
+    this.editingScope.set(null);
+    this.editingCategory.set(null);
+  }
+
+  protected async onSubmit(): Promise<void> {
+    const scope = this.editingScope();
+    if (!scope) return;
+    this.saving.set(true);
+    const ok = await submit(this.categoryForm, {
+      action: async () => {
+        const value = this.model();
+        try {
+          const editing = this.editingCategory();
+          if (editing) {
+            await this.data.update(editing.id, {
+              nameAr: value.nameAr,
+              nameEn: value.nameEn || undefined,
+              descAr: value.descAr || undefined,
+              descEn: value.descEn || undefined,
+              color: value.color,
+              published: value.published,
+            });
+          } else {
+            const dto: CreateCategoryDto = {
+              scope,
+              slug: value.slug,
+              nameAr: value.nameAr,
+              nameEn: value.nameEn || undefined,
+              descAr: value.descAr || undefined,
+              descEn: value.descEn || undefined,
+              color: value.color,
+              published: value.published,
+            };
+            await this.data.create(dto);
+          }
+          return undefined;
+        } catch (error) {
+          return mapSubmissionError(
+            this.categoryForm,
+            error,
+            this.i18n.pick('محاولات كثيرة. حاول لاحقًا.', 'Too many attempts. Try again later.'),
+            this.i18n.pick('تعذّر الحفظ.', 'Could not save.'),
+          );
+        }
+      },
+    });
+    this.saving.set(false);
+    if (ok) this.cancelEdit();
+  }
+
+  protected async onReorder(scope: CategoryScope, ids: string[]): Promise<void> {
+    await this.data.reorder(ids);
+    void scope;
+  }
+
+  /** The API refuses this unconditionally while anything references the category (FR-17: "the
+   *  editor must reassign first") — there is no override flag, so the only two outcomes are
+   *  "delete succeeds" or "show what is blocking it". `usageCount` already lets the button
+   *  disable itself before a request is even sent; the 409 branch is the race-safety net for
+   *  a concurrent change between page load and the click. */
+  protected async requestDelete(category: Category): Promise<void> {
+    if (category.usageCount > 0) {
+      this.deleteBlockedBy.set({ category, count: category.usageCount });
+      return;
+    }
+    try {
+      await this.data.remove(category.id);
+    } catch (error) {
+      if (isConflict(error)) {
+        this.deleteBlockedBy.set({ category, count: error.error.references.length });
+      }
+    }
+  }
+
+  protected closeDeleteBlocked(): void {
+    this.deleteBlockedBy.set(null);
+  }
+}

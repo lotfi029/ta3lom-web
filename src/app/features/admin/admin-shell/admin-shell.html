@@ -11,7 +11,9 @@
       @for (group of navGroups; track group.key) {
         <p class="admin-nav-group">{{ groupLabel(group) }}</p>
         @for (item of group.items; track item.key) {
-          <a [routerLink]="item.path" routerLinkActive="on">{{ itemLabel(item) }}</a>
+          @if (!item.adminOnly || isAdmin()) {
+            <a [routerLink]="item.path" routerLinkActive="on">{{ itemLabel(item) }}</a>
+          }
         }
       }
     </nav>

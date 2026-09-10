@@ -34,6 +34,7 @@ export class AdminShell {
   protected readonly roleLabel = computed(() =>
     this.currentEditor()?.role === 'admin' ? this.i18n.pick('مشرف', 'Admin') : this.i18n.pick('محرر', 'Editor'),
   );
+  protected readonly isAdmin = computed(() => this.currentEditor()?.role === 'admin');
 
   protected groupLabel(group: (typeof ADMIN_NAV_GROUPS)[number]): string {
     return this.i18n.pick(group.labelAr, group.labelEn);

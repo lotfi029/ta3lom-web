@@ -2,6 +2,7 @@ import { Component, ElementRef, effect, inject, input, output, signal, viewChild
 import { NgTemplateOutlet } from '@angular/common';
 import { AdminMediaData, AssetKind, AssetRef, AssetReference, InUseErrorBody } from '../../../core/admin-media.data';
 import { I18nService } from '../../../core/i18n';
+import { assetKindLabel, assetLabel } from '../../util/asset-label';
 import { validateMediaFile } from '../../util/media-validation';
 import { youtubeIdFrom } from '../../util/youtube-id';
 import { Button } from '../button/button';
@@ -64,9 +65,9 @@ export class MediaLibrary {
   }
 
   protected readonly kindLabels: Record<AssetKind, string> = {
-    image: this.i18n.pick('صورة', 'Image'),
-    pdf: 'PDF',
-    youtube: 'YouTube',
+    image: assetKindLabel('image', this.i18n),
+    pdf: assetKindLabel('pdf', this.i18n),
+    youtube: assetKindLabel('youtube', this.i18n),
   };
 
   protected readonly dropHint = this.i18n.pick(
@@ -251,13 +252,8 @@ export class MediaLibrary {
     icon: ['أيقونة', 'icon'],
   };
 
-  /** aria-label on a tile suppresses all descendant text as its accessible name — for an asset
-   *  with no alt text, appending the distinguishing id (already shown sighted-only in .meta)
-   *  keeps a grid of several PDFs/YouTube videos from all announcing identically as just "PDF". */
   protected assetLabel(asset: AssetRef): string {
-    if (asset.altAr) return this.i18n.pick(asset.altAr, asset.altEn);
-    const distinguisher = asset.externalId ?? asset.id.slice(0, 8);
-    return `${this.kindLabels[asset.kind]} — ${distinguisher}`;
+    return assetLabel(asset, this.i18n);
   }
 
   protected relationLabel(relation: string): string {

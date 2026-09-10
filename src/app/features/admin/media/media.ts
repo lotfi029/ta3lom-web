@@ -1,6 +1,7 @@
 import { Component, inject } from '@angular/core';
 import { I18nService } from '../../../core/i18n';
 import { SeoService } from '../../../core/seo.service';
+import { AdminPageHeader } from '../../../shared/ui/admin-page-header/admin-page-header';
 import { MediaLibrary } from '../../../shared/ui/media-library/media-library';
 
 /**
@@ -10,9 +11,8 @@ import { MediaLibrary } from '../../../shared/ui/media-library/media-library';
  */
 @Component({
   selector: 'ta-admin-media',
-  imports: [MediaLibrary],
+  imports: [MediaLibrary, AdminPageHeader],
   templateUrl: './media.html',
-  styleUrl: './media.css',
 })
 export class Media {
   private readonly seo = inject(SeoService);

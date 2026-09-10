@@ -1,0 +1,61 @@
+<ta-admin-page-header [heading]="title" [description]="lede" />
+
+<div class="panel">
+  @if ((data.list.value()?.items.length ?? 0) === 0) {
+    <p class="state">{{ i18n.pick('جارٍ التحميل…', 'Loading…') }}</p>
+  } @else {
+    <ul class="stat-list">
+      @for (stat of data.list.value()!.items; track stat.key) {
+        <li class="stat-row">
+          <div class="stat-name">
+            <b>{{ i18n.pick(stat.labelAr, stat.labelEn) }}</b>
+          </div>
+
+          @if (editingKey() === stat.key) {
+            <div class="stat-edit">
+              <label>
+                <span>{{ i18n.pick('البرامج', 'Programs') }}</span>
+                <input
+                  type="number"
+                  min="0"
+                  dir="ltr"
+                  [value]="draftPrograms()"
+                  (input)="draftPrograms.set($any($event.target).valueAsNumber || 0)"
+                />
+              </label>
+              <label>
+                <span>{{ i18n.pick('المستفيدون', 'Beneficiaries') }}</span>
+                <input
+                  type="number"
+                  min="0"
+                  dir="ltr"
+                  [value]="draftBeneficiaries()"
+                  (input)="draftBeneficiaries.set($any($event.target).valueAsNumber || 0)"
+                />
+              </label>
+              <div class="stat-actions">
+                <ta-button type="button" variant="ghost" size="sm" (click)="cancelEdit()">{{ i18n.pick('إلغاء', 'Cancel') }}</ta-button>
+                <ta-button type="button" variant="primary" size="sm" [disabled]="saving()" (click)="save(stat)">{{ i18n.pick('حفظ', 'Save') }}</ta-button>
+              </div>
+            </div>
+          } @else {
+            <div class="stat-values">
+              <span class="mono" dir="ltr">{{ stat.programs }}</span>
+              <span class="muted">{{ i18n.pick('برنامج', 'programs') }}</span>
+              <span class="mono" dir="ltr">{{ stat.beneficiaries }}</span>
+              <span class="muted">{{ i18n.pick('مستفيد', 'beneficiaries') }}</span>
+              <button
+                type="button"
+                class="link-btn"
+                [attr.aria-label]="i18n.pick('تعديل ' + i18n.pick(stat.labelAr, stat.labelEn), 'Edit ' + i18n.pick(stat.labelAr, stat.labelEn))"
+                (click)="startEdit(stat)"
+              >
+                {{ i18n.pick('تعديل', 'Edit') }}
+              </button>
+            </div>
+          }
+        </li>
+      }
+    </ul>
+  }
+</div>

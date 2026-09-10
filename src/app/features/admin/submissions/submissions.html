@@ -1,0 +1,98 @@
+<ta-admin-page-header [heading]="title" [description]="lede" />
+
+<div class="filters">
+  <label>
+    <span>{{ i18n.pick('النوع', 'Kind') }}</span>
+    <select (change)="setKindFilter($any($event.target).value)">
+      <option value="">{{ i18n.pick('الكل', 'All') }}</option>
+      <option value="contact">{{ kindLabel('contact') }}</option>
+      <option value="volunteer">{{ kindLabel('volunteer') }}</option>
+      <option value="membership">{{ kindLabel('membership') }}</option>
+    </select>
+  </label>
+  <label>
+    <span>{{ i18n.pick('الحالة', 'Status') }}</span>
+    <select (change)="setHandledFilter($any($event.target).value)">
+      <option value="">{{ i18n.pick('الكل', 'All') }}</option>
+      <option value="false">{{ i18n.pick('غير معالج', 'Unhandled') }}</option>
+      <option value="true">{{ i18n.pick('معالج', 'Handled') }}</option>
+    </select>
+  </label>
+</div>
+
+<ta-data-table [data]="data.list.value() ?? { items: [], total: 0, page: 1, size: 50 }" [caption]="title" [emptyMessage]="i18n.pick('لا توجد نماذج واردة.', 'No submissions.')">
+  <ng-template #header>
+    <tr>
+      <th>{{ i18n.pick('النوع', 'Kind') }}</th>
+      <th>{{ i18n.pick('التاريخ', 'Date') }}</th>
+      <th>{{ i18n.pick('الحالة', 'Status') }}</th>
+      <th class="visually-hidden">{{ i18n.pick('إجراءات', 'Actions') }}</th>
+    </tr>
+  </ng-template>
+  <ng-template #row let-submission>
+    <td>{{ kindLabel(submission.kind) }}</td>
+    <td class="mono">{{ i18n.formatDate(submission.createdAt) }}</td>
+    <td>{{ submission.handled ? i18n.pick('معالج', 'Handled') : i18n.pick('غير معالج', 'Unhandled') }}</td>
+    <td class="row-actions">
+      <button
+        type="button"
+        class="link-btn"
+        [attr.aria-label]="i18n.pick('عرض ' + kindLabel(submission.kind) + ' — ' + i18n.formatDate(submission.createdAt), 'View ' + kindLabel(submission.kind) + ' — ' + i18n.formatDate(submission.createdAt))"
+        (click)="view(submission)"
+      >
+        {{ i18n.pick('عرض', 'View') }}
+      </button>
+      <button
+        type="button"
+        class="link-btn"
+        [attr.aria-label]="
+          (submission.handled ? i18n.pick('إلغاء معالجة ', 'Mark unhandled: ') : i18n.pick('وضع علامة معالج على ', 'Mark handled: ')) +
+          kindLabel(submission.kind) + ' — ' + i18n.formatDate(submission.createdAt)
+        "
+        (click)="toggleHandled(submission)"
+      >
+        {{ submission.handled ? i18n.pick('إلغاء المعالجة', 'Mark unhandled') : i18n.pick('وضع علامة معالج', 'Mark handled') }}
+      </button>
+      @if (isAdmin()) {
+        <button
+          type="button"
+          class="link-btn danger"
+          [attr.aria-label]="i18n.pick('حذف ' + kindLabel(submission.kind) + ' — ' + i18n.formatDate(submission.createdAt), 'Delete ' + kindLabel(submission.kind) + ' — ' + i18n.formatDate(submission.createdAt))"
+          (click)="requestDelete(submission)"
+        >
+          {{ i18n.pick('حذف', 'Delete') }}
+        </button>
+      }
+    </td>
+  </ng-template>
+</ta-data-table>
+
+<ta-dialog [open]="viewing() !== null" labelledBy="view-submission-title" (closed)="closeView()">
+  @if (viewing(); as submission) {
+    <div class="modal-box">
+      <h2 id="view-submission-title">{{ kindLabel(submission.kind) }}</h2>
+      <dl class="payload-list">
+        @for (entry of payloadEntries(submission); track entry[0]) {
+          <dt dir="ltr">{{ entry[0] }}</dt>
+          <dd dir="auto">{{ entry[1] }}</dd>
+        }
+      </dl>
+      <div class="dialog-actions">
+        <ta-button type="button" variant="primary" size="sm" (click)="closeView()">{{ i18n.pick('إغلاق', 'Close') }}</ta-button>
+      </div>
+    </div>
+  }
+</ta-dialog>
+
+<ta-dialog [open]="deleteTarget() !== null" labelledBy="del-submission-title" (closed)="cancelDelete()">
+  @if (deleteTarget(); as target) {
+    <div class="modal-box">
+      <h2 id="del-submission-title">{{ i18n.pick('حذف النموذج؟', 'Delete this submission?') }}</h2>
+      <p>{{ i18n.pick('لا يمكن التراجع عن هذا الإجراء.', 'This cannot be undone.') }}</p>
+      <div class="dialog-actions">
+        <ta-button type="button" variant="ghost" size="sm" (click)="cancelDelete()">{{ i18n.pick('إلغاء', 'Cancel') }}</ta-button>
+        <ta-button type="button" variant="primary" size="sm" [disabled]="deleting()" (click)="confirmDelete()">{{ i18n.pick('حذف', 'Delete') }}</ta-button>
+      </div>
+    </div>
+  }
+</ta-dialog>

@@ -89,9 +89,15 @@ export const routes: Routes = [
         path: 'get-involved/careers',
         loadComponent: () => import('./features/get-involved/careers/careers').then((m) => m.Careers),
       },
+      // /donate stays a placeholder — donations are Phase 6 and explicitly blocked (no payment
+      // provider integration exists yet); do not wire it to /pages, there is no such page.
       { path: 'donate', ...page({ titleAr: 'تبرع الآن', titleEn: 'Donate', descriptionAr: 'ادعم برامج الجمعية بتبرعك.', descriptionEn: "Support the association's programs with your donation." }) },
       { path: 'contact', loadComponent: () => import('./features/contact/contact').then((m) => m.Contact) },
-      { path: 'privacy', ...page({ titleAr: 'سياسة الخصوصية', titleEn: 'Privacy policy', descriptionAr: 'سياسة خصوصية الموقع.', descriptionEn: "The site's privacy policy." }) },
+      {
+        path: 'privacy',
+        loadComponent: () => import('./features/pages/static-page/static-page').then((m) => m.StaticPage),
+        data: { staticPage: { slug: 'privacy' } },
+      },
       { path: 'not-found', ...page({ titleAr: 'الصفحة غير موجودة', titleEn: 'Page not found', descriptionAr: 'الصفحة المطلوبة غير موجودة.', descriptionEn: 'The requested page could not be found.' }) },
       { path: '**', redirectTo: 'not-found' },
     ],

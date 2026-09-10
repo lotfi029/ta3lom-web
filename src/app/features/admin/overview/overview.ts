@@ -3,6 +3,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { AuthService } from '../../../core/auth.service';
 import { I18nService } from '../../../core/i18n';
 import { SeoService } from '../../../core/seo.service';
+import { AdminPageHeader } from '../../../shared/ui/admin-page-header/admin-page-header';
 import { Button } from '../../../shared/ui/button/button';
 import { AdminOverviewData } from './overview.data';
 
@@ -14,7 +15,7 @@ import { AdminOverviewData } from './overview.data';
  */
 @Component({
   selector: 'ta-overview',
-  imports: [Button],
+  imports: [Button, AdminPageHeader],
   templateUrl: './overview.html',
   styleUrl: './overview.css',
 })

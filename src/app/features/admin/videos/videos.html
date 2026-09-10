@@ -1,0 +1,196 @@
+<ta-admin-page-header [heading]="title" [description]="lede" [addLabel]="i18n.pick('+ فيديو', '+ Video')" (add)="startCreate()" />
+
+@if (isCreating()) {
+  <form class="form inline-editor" [formRoot]="videoForm" (submit)="onSubmit()">
+    @if (videoForm().errors().length > 0) {
+      <p class="form-banner" role="alert">{{ videoForm().errors()[0].message }}</p>
+    }
+
+    <div class="field-row">
+      <div class="field">
+        <label for="video-category">{{ i18n.pick('التصنيف', 'Category') }} <span class="req" aria-hidden="true">*</span></label>
+        <select
+          id="video-category"
+          [formField]="videoForm.categoryId"
+          aria-required="true"
+          [attr.aria-invalid]="videoForm.categoryId().touched() && !videoForm.categoryId().valid()"
+          [attr.aria-describedby]="videoForm.categoryId().touched() && !videoForm.categoryId().valid() ? 'video-category-error' : null"
+        >
+          <option value="" disabled>{{ i18n.pick('اختر تصنيفًا', 'Choose a category') }}</option>
+          @for (cat of categoriesData.videoCategories.value()?.items ?? []; track cat.id) {
+            <option [value]="cat.id">{{ i18n.pick(cat.nameAr, cat.nameEn) }}</option>
+          }
+        </select>
+        <ul class="field-errors" id="video-category-error" aria-live="polite">
+          @if (videoForm.categoryId().touched() && !videoForm.categoryId().valid()) {
+            @for (err of videoForm.categoryId().errors(); track $index) {
+              <li>{{ err.message }}</li>
+            }
+          }
+        </ul>
+      </div>
+      <div class="field">
+        <label for="video-duration">{{ i18n.pick('المدة', 'Duration') }} <span class="req" aria-hidden="true">*</span></label>
+        <input
+          id="video-duration"
+          type="text"
+          dir="ltr"
+          placeholder="7:48"
+          [formField]="videoForm.duration"
+          aria-required="true"
+          [attr.aria-invalid]="videoForm.duration().touched() && !videoForm.duration().valid()"
+          [attr.aria-describedby]="videoForm.duration().touched() && !videoForm.duration().valid() ? 'video-duration-error' : null"
+        />
+        <ul class="field-errors" id="video-duration-error" aria-live="polite">
+          @if (videoForm.duration().touched() && !videoForm.duration().valid()) {
+            @for (err of videoForm.duration().errors(); track $index) {
+              <li>{{ err.message }}</li>
+            }
+          }
+        </ul>
+      </div>
+    </div>
+
+    <div class="field-row">
+      <div class="field">
+        <label for="video-title-ar">{{ i18n.pick('العنوان (عربي)', 'Title (Arabic)') }} <span class="req" aria-hidden="true">*</span></label>
+        <input
+          id="video-title-ar"
+          type="text"
+          [formField]="videoForm.titleAr"
+          aria-required="true"
+          [attr.aria-invalid]="videoForm.titleAr().touched() && !videoForm.titleAr().valid()"
+          [attr.aria-describedby]="videoForm.titleAr().touched() && !videoForm.titleAr().valid() ? 'video-title-ar-error' : null"
+        />
+        <ul class="field-errors" id="video-title-ar-error" aria-live="polite">
+          @if (videoForm.titleAr().touched() && !videoForm.titleAr().valid()) {
+            @for (err of videoForm.titleAr().errors(); track $index) {
+              <li>{{ err.message }}</li>
+            }
+          }
+        </ul>
+      </div>
+      <div class="field">
+        <label for="video-title-en">{{ i18n.pick('العنوان (English)', 'Title (English)') }}</label>
+        <input id="video-title-en" type="text" dir="ltr" [formField]="videoForm.titleEn" />
+      </div>
+    </div>
+
+    <div class="field-row">
+      <div class="field">
+        <label for="video-desc-ar">{{ i18n.pick('الوصف (عربي)', 'Description (Arabic)') }}</label>
+        <textarea id="video-desc-ar" rows="2" [formField]="videoForm.descAr"></textarea>
+      </div>
+      <div class="field">
+        <label for="video-desc-en">{{ i18n.pick('الوصف (English)', 'Description (English)') }}</label>
+        <textarea id="video-desc-en" rows="2" dir="ltr" [formField]="videoForm.descEn"></textarea>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="video-youtube">{{ i18n.pick('رابط يوتيوب', 'YouTube link') }} <span class="req" aria-hidden="true">*</span></label>
+      <input
+        id="video-youtube"
+        type="text"
+        dir="ltr"
+        placeholder="https://youtu.be/…"
+        [value]="model().youtubeUrlInput"
+        [attr.aria-invalid]="!!youtubeError()"
+        [attr.aria-describedby]="youtubeError() ? 'youtube-error' : null"
+        (input)="onYoutubeInput($any($event.target).value)"
+      />
+      @if (youtubeError()) {
+        <p class="field-hint error" id="youtube-error">{{ youtubeError() }}</p>
+      } @else if (videoForm.youtubeId().touched() && !videoForm.youtubeId().valid()) {
+        <p class="field-hint error" id="youtube-error">{{ videoForm.youtubeId().errors()[0].message }}</p>
+      } @else if (model().youtubeId) {
+        <p class="field-hint">{{ i18n.pick('المعرّف: ', 'Id: ') }}<span class="mono" dir="ltr">{{ model().youtubeId }}</span></p>
+      }
+    </div>
+
+    <div class="field">
+      <span class="thumb-label">{{ i18n.pick('الصورة المصغّرة', 'Thumbnail') }}</span>
+      <div class="thumb-row">
+        @if (thumbnail(); as thumb) {
+          @if (thumb.url) {
+            <img class="thumb-preview" [src]="thumb.url" [alt]="i18n.pick(thumb.altAr ?? '', thumb.altEn)" />
+          }
+          <ta-button type="button" variant="ghost" size="sm" (click)="pickThumbnail()">{{ i18n.pick('تغيير', 'Change') }}</ta-button>
+          <ta-button type="button" variant="ghost" size="sm" (click)="clearThumbnail()">{{ i18n.pick('إزالة', 'Remove') }}</ta-button>
+        } @else {
+          <ta-button type="button" variant="lite" size="sm" (click)="pickThumbnail()">{{ i18n.pick('اختيار صورة', 'Choose an image') }}</ta-button>
+        }
+      </div>
+    </div>
+
+    <label class="published-toggle">
+      <input
+        type="checkbox"
+        [checked]="model().published"
+        (change)="model.set({ ...model(), published: $any($event.target).checked })"
+      />
+      {{ i18n.pick('منشور', 'Published') }}
+    </label>
+
+    <div class="dialog-actions">
+      <ta-button type="button" variant="ghost" size="sm" (click)="cancelEdit()">{{ i18n.pick('إلغاء', 'Cancel') }}</ta-button>
+      <ta-button type="submit" variant="primary" size="sm" [disabled]="saving()">{{ i18n.pick('حفظ', 'Save') }}</ta-button>
+    </div>
+  </form>
+}
+
+<ta-data-table [data]="data.list.value() ?? { items: [], total: 0, page: 1, size: 50 }" [caption]="title" [emptyMessage]="i18n.pick('لا توجد مقاطع بعد.', 'No videos yet.')">
+  <ng-template #header>
+    <tr>
+      <th class="visually-hidden">{{ i18n.pick('الصورة', 'Image') }}</th>
+      <th>{{ i18n.pick('العنوان', 'Title') }}</th>
+      <th>{{ i18n.pick('التصنيف', 'Category') }}</th>
+      <th>{{ i18n.pick('المدة', 'Duration') }}</th>
+      <th>{{ i18n.pick('الحالة', 'Status') }}</th>
+      <th class="visually-hidden">{{ i18n.pick('إجراءات', 'Actions') }}</th>
+    </tr>
+  </ng-template>
+  <ng-template #row let-video>
+    <td class="cell-thumb">
+      @if (video.thumbnail?.url) {
+        <img [src]="video.thumbnail.url" [alt]="i18n.pick(video.thumbnail.altAr ?? '', video.thumbnail.altEn)" class="row-thumb" />
+      }
+    </td>
+    <td>
+      <b>{{ video.titleAr }}</b>
+      <span class="muted">{{ video.titleEn || i18n.pick('لا يوجد عنوان إنجليزي', 'No English title') }}</span>
+    </td>
+    <td>{{ i18n.pick(video.category?.nameAr ?? '', video.category?.nameEn) }}</td>
+    <td class="mono" dir="ltr">{{ video.duration }}</td>
+    <td><ta-status-pill [state]="statusFor(video)" /></td>
+    <td class="row-actions">
+      <button type="button" class="link-btn" [attr.aria-label]="i18n.pick('تعديل ' + video.titleAr, 'Edit ' + (video.titleEn || video.titleAr))" (click)="startEdit(video)">
+        {{ i18n.pick('تعديل', 'Edit') }}
+      </button>
+      <button
+        type="button"
+        class="link-btn danger"
+        [attr.aria-label]="i18n.pick('حذف ' + video.titleAr, 'Delete ' + (video.titleEn || video.titleAr))"
+        (click)="requestDelete(video)"
+      >
+        {{ i18n.pick('حذف', 'Delete') }}
+      </button>
+    </td>
+  </ng-template>
+</ta-data-table>
+
+<ta-dialog [open]="deleteTarget() !== null" labelledBy="del-video-title" (closed)="cancelDelete()">
+  @if (deleteTarget(); as target) {
+    <div class="modal-box">
+      <h2 id="del-video-title">{{ i18n.pick('حذف الفيديو؟', 'Delete this video?') }}</h2>
+      <p>
+        {{ i18n.pick('سيُحذف "' + target.titleAr + '" نهائيًا. لا يمكن التراجع عن هذا الإجراء.',
+                      'This will permanently delete "' + (target.titleEn || target.titleAr) + '". This cannot be undone.') }}
+      </p>
+      <div class="dialog-actions">
+        <ta-button type="button" variant="ghost" size="sm" (click)="cancelDelete()">{{ i18n.pick('إلغاء', 'Cancel') }}</ta-button>
+        <ta-button type="button" variant="primary" size="sm" [disabled]="deleting()" (click)="confirmDelete()">{{ i18n.pick('حذف', 'Delete') }}</ta-button>
+      </div>
+    </div>
+  }
+</ta-dialog>

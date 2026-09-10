@@ -14,6 +14,9 @@ export interface AdminNavItem {
   labelAr: string;
   labelEn: string;
   path: string;
+  /** Hidden from the sidebar for a non-admin editor — the route's own roleGuard is the real
+   *  boundary; this just avoids dangling a link that would silently redirect back to overview. */
+  adminOnly?: boolean;
 }
 
 export interface AdminNavGroup {
@@ -28,6 +31,23 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
     key: 'content',
     labelAr: 'المحتوى',
     labelEn: 'Content',
-    items: [{ key: 'media', labelAr: 'مكتبة الوسائط', labelEn: 'Media library', path: '/admin/media' }],
+    items: [
+      { key: 'media', labelAr: 'مكتبة الوسائط', labelEn: 'Media library', path: '/admin/media' },
+      { key: 'categories', labelAr: 'التصنيفات', labelEn: 'Categories', path: '/admin/categories' },
+      { key: 'programs', labelAr: 'البرامج', labelEn: 'Programs', path: '/admin/programs' },
+      { key: 'posts', labelAr: 'المنشورات', labelEn: 'Posts', path: '/admin/posts' },
+      { key: 'videos', labelAr: 'الفيديو', labelEn: 'Videos', path: '/admin/videos' },
+      { key: 'documents', labelAr: 'المستندات', labelEn: 'Documents', path: '/admin/documents' },
+    ],
+  },
+  {
+    key: 'site',
+    labelAr: 'الموقع',
+    labelEn: 'Site',
+    items: [
+      { key: 'stats', labelAr: 'الإحصاءات', labelEn: 'Stats', path: '/admin/stats' },
+      { key: 'submissions', labelAr: 'النماذج الواردة', labelEn: 'Submissions', path: '/admin/submissions' },
+      { key: 'audit', labelAr: 'سجل التدقيق', labelEn: 'Audit log', path: '/admin/audit', adminOnly: true },
+    ],
   },
 ];

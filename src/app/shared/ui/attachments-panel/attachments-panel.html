@@ -1,0 +1,49 @@
+<div class="panel-head">
+  <span class="label">{{ i18n.pick('المرفقات', 'Attachments') }}</span>
+  <ta-button type="button" variant="lite" size="sm" [disabled]="busy()" (click)="add()">
+    + {{ i18n.pick('إضافة مرفق', 'Add attachment') }}
+  </ta-button>
+</div>
+
+@if (attachments().length === 0) {
+  <p class="state">{{ i18n.pick('لا توجد مرفقات بعد.', 'No attachments yet.') }}</p>
+} @else {
+  <ta-reorder-list [items]="attachments()" [caption]="i18n.pick('المرفقات', 'Attachments')" (reordered)="reorder($event)">
+    <ng-template #item let-attachment>
+      <div class="att-row">
+        @if (attachment.asset.kind === 'image' && attachment.asset.url) {
+          <img class="preview" [src]="attachment.asset.url" [alt]="i18n.pick(attachment.asset.altAr ?? '', attachment.asset.altEn)" />
+        } @else {
+          <span class="kind-badge">{{ assetKindLabel(attachment.asset.kind) }}</span>
+        }
+
+        <div class="captions">
+          <input
+            type="text"
+            class="caption-input"
+            [placeholder]="i18n.pick('وصف (عربي)', 'Caption (Arabic)')"
+            [attr.aria-label]="i18n.pick('وصف (عربي) — ' + attachmentLabel(attachment), 'Caption (Arabic) — ' + attachmentLabel(attachment))"
+            [value]="attachment.captionAr ?? ''"
+            #arInput
+            (blur)="saveCaption(attachment, arInput.value, enInput.value)"
+          />
+          <input
+            type="text"
+            class="caption-input"
+            dir="ltr"
+            [placeholder]="i18n.pick('وصف (English)', 'Caption (English)')"
+            [attr.aria-label]="i18n.pick('وصف (English) — ' + attachmentLabel(attachment), 'Caption (English) — ' + attachmentLabel(attachment))"
+            [value]="attachment.captionEn ?? ''"
+            #enInput
+            (blur)="saveCaption(attachment, arInput.value, enInput.value)"
+          />
+        </div>
+
+        <button type="button" class="link-btn danger" (click)="remove(attachment)">
+          {{ i18n.pick('إزالة', 'Remove') }}
+          <span class="visually-hidden">{{ attachmentLabel(attachment) }}</span>
+        </button>
+      </div>
+    </ng-template>
+  </ta-reorder-list>
+}

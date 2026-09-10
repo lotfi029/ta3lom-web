@@ -1,0 +1,231 @@
+<ta-admin-page-header [heading]="title" [description]="lede" [addLabel]="i18n.pick('+ منشور', '+ Post')" (add)="startCreate()" />
+
+@if (isCreating()) {
+  <form class="form inline-editor" [formRoot]="postForm" (submit)="onSubmit()">
+    @if (postForm().errors().length > 0) {
+      <p class="form-banner" role="alert">{{ postForm().errors()[0].message }}</p>
+    }
+
+    <div class="field-row">
+      <div class="field">
+        <label for="post-slug">{{ i18n.pick('الرابط', 'Slug') }} <span class="req" aria-hidden="true">*</span></label>
+        <input
+          id="post-slug"
+          type="text"
+          dir="ltr"
+          [formField]="postForm.slug"
+          aria-required="true"
+          [attr.aria-invalid]="postForm.slug().touched() && !postForm.slug().valid()"
+          [attr.aria-describedby]="slugDescribedBy()"
+        />
+        @if (editing()) {
+          <p class="field-hint" id="post-slug-hint">{{ i18n.pick('لا يمكن تغيير الرابط بعد الإنشاء.', 'The slug cannot be changed after creation.') }}</p>
+        }
+        <ul class="field-errors" id="post-slug-error" aria-live="polite">
+          @if (postForm.slug().touched() && !postForm.slug().valid()) {
+            @for (err of postForm.slug().errors(); track $index) {
+              <li>{{ err.message }}</li>
+            }
+          }
+        </ul>
+      </div>
+
+      <div class="field">
+        <label for="post-kind">{{ i18n.pick('النوع', 'Kind') }} <span class="req" aria-hidden="true">*</span></label>
+        <select id="post-kind" [formField]="postForm.kind">
+          <option value="news">{{ kindLabels.news }}</option>
+          <option value="articles">{{ kindLabels.articles }}</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="field-row">
+      <div class="field">
+        <label for="post-category">{{ i18n.pick('التصنيف', 'Category') }} <span class="req" aria-hidden="true">*</span></label>
+        <select
+          id="post-category"
+          [formField]="postForm.categoryId"
+          aria-required="true"
+          [attr.aria-invalid]="postForm.categoryId().touched() && !postForm.categoryId().valid()"
+          [attr.aria-describedby]="postForm.categoryId().touched() && !postForm.categoryId().valid() ? 'post-category-error' : null"
+        >
+          <option value="" disabled>{{ i18n.pick('اختر تصنيفًا', 'Choose a category') }}</option>
+          @for (cat of categoriesData.postCategories.value()?.items ?? []; track cat.id) {
+            <option [value]="cat.id">{{ i18n.pick(cat.nameAr, cat.nameEn) }}</option>
+          }
+        </select>
+        <ul class="field-errors" id="post-category-error" aria-live="polite">
+          @if (postForm.categoryId().touched() && !postForm.categoryId().valid()) {
+            @for (err of postForm.categoryId().errors(); track $index) {
+              <li>{{ err.message }}</li>
+            }
+          }
+        </ul>
+      </div>
+      <div class="field">
+        <label for="post-date">{{ i18n.pick('تاريخ النشر', 'Publish date') }} <span class="req" aria-hidden="true">*</span></label>
+        <input
+          id="post-date"
+          type="date"
+          dir="ltr"
+          [formField]="postForm.publishedOn"
+          aria-required="true"
+          [attr.aria-invalid]="postForm.publishedOn().touched() && !postForm.publishedOn().valid()"
+          [attr.aria-describedby]="postForm.publishedOn().touched() && !postForm.publishedOn().valid() ? 'post-date-error' : null"
+        />
+        <ul class="field-errors" id="post-date-error" aria-live="polite">
+          @if (postForm.publishedOn().touched() && !postForm.publishedOn().valid()) {
+            @for (err of postForm.publishedOn().errors(); track $index) {
+              <li>{{ err.message }}</li>
+            }
+          }
+        </ul>
+      </div>
+    </div>
+
+    <div class="field-row">
+      <div class="field">
+        <label for="post-title-ar">{{ i18n.pick('العنوان (عربي)', 'Title (Arabic)') }} <span class="req" aria-hidden="true">*</span></label>
+        <input
+          id="post-title-ar"
+          type="text"
+          [formField]="postForm.titleAr"
+          aria-required="true"
+          [attr.aria-invalid]="postForm.titleAr().touched() && !postForm.titleAr().valid()"
+          [attr.aria-describedby]="postForm.titleAr().touched() && !postForm.titleAr().valid() ? 'post-title-ar-error' : null"
+        />
+        <ul class="field-errors" id="post-title-ar-error" aria-live="polite">
+          @if (postForm.titleAr().touched() && !postForm.titleAr().valid()) {
+            @for (err of postForm.titleAr().errors(); track $index) {
+              <li>{{ err.message }}</li>
+            }
+          }
+        </ul>
+      </div>
+      <div class="field">
+        <label for="post-title-en">{{ i18n.pick('العنوان (English)', 'Title (English)') }}</label>
+        <input id="post-title-en" type="text" dir="ltr" [formField]="postForm.titleEn" />
+      </div>
+    </div>
+
+    <div class="field-row">
+      <div class="field">
+        <label for="post-excerpt-ar">{{ i18n.pick('المقتطف (عربي)', 'Excerpt (Arabic)') }}</label>
+        <textarea id="post-excerpt-ar" rows="2" [formField]="postForm.excerptAr"></textarea>
+      </div>
+      <div class="field">
+        <label for="post-excerpt-en">{{ i18n.pick('المقتطف (English)', 'Excerpt (English)') }}</label>
+        <textarea id="post-excerpt-en" rows="2" dir="ltr" [formField]="postForm.excerptEn"></textarea>
+      </div>
+    </div>
+
+    <div class="field">
+      <span class="thumb-label">{{ i18n.pick('الصورة المصغّرة', 'Thumbnail') }} <span class="req" aria-hidden="true">*</span></span>
+      <div class="thumb-row">
+        @if (thumbnail(); as thumb) {
+          @if (thumb.url) {
+            <img class="thumb-preview" [src]="thumb.url" [alt]="i18n.pick(thumb.altAr ?? '', thumb.altEn)" />
+          }
+          <ta-button type="button" variant="ghost" size="sm" (click)="pickThumbnail()">{{ i18n.pick('تغيير', 'Change') }}</ta-button>
+          <ta-button type="button" variant="ghost" size="sm" (click)="clearThumbnail()">{{ i18n.pick('إزالة', 'Remove') }}</ta-button>
+        } @else {
+          <ta-button type="button" variant="lite" size="sm" (click)="pickThumbnail()">{{ i18n.pick('اختيار صورة', 'Choose an image') }}</ta-button>
+        }
+      </div>
+    </div>
+
+    <ta-markdown-editor [(value)]="bodyAr" [label]="i18n.pick('النص (عربي)', 'Body (Arabic)')" />
+    <ta-markdown-editor [(value)]="bodyEn" [label]="i18n.pick('النص (English)', 'Body (English)')" />
+
+    @if (editing(); as current) {
+      <ta-attachments-panel
+        ownerKind="posts"
+        [ownerId]="current.id"
+        [attachments]="current.attachments"
+        [ensureOwnerId]="ensureOwnerId"
+        (changed)="onAttachmentsChanged()"
+      />
+    } @else {
+      <ta-attachments-panel ownerKind="posts" [ownerId]="null" [attachments]="[]" [ensureOwnerId]="ensureOwnerId" (changed)="onAttachmentsChanged()" />
+    }
+
+    <div class="published-row">
+      <label class="published-toggle" [class.disabled]="!model().thumbnailId">
+        <input
+          type="checkbox"
+          [checked]="model().published"
+          [disabled]="!model().thumbnailId"
+          [attr.aria-describedby]="!model().thumbnailId ? 'publish-blocked-hint' : null"
+          (change)="model.set({ ...model(), published: $any($event.target).checked })"
+        />
+        {{ i18n.pick('منشور', 'Published') }}
+      </label>
+      @if (publishBlockedReason(); as reason) {
+        <p class="field-hint" id="publish-blocked-hint">{{ reason }}</p>
+      }
+    </div>
+
+    <div class="dialog-actions">
+      <ta-button type="button" variant="ghost" size="sm" (click)="cancelEdit()">{{ i18n.pick('إلغاء', 'Cancel') }}</ta-button>
+      <ta-button type="submit" variant="primary" size="sm" [disabled]="saving()">{{ i18n.pick('حفظ', 'Save') }}</ta-button>
+    </div>
+  </form>
+}
+
+<ta-data-table [data]="data.list.value() ?? { items: [], total: 0, page: 1, size: 50 }" [caption]="title" [emptyMessage]="i18n.pick('لا توجد منشورات بعد.', 'No posts yet.')">
+  <ng-template #header>
+    <tr>
+      <th class="visually-hidden">{{ i18n.pick('الصورة', 'Image') }}</th>
+      <th>{{ i18n.pick('العنوان', 'Title') }}</th>
+      <th>{{ i18n.pick('النوع', 'Kind') }}</th>
+      <th>{{ i18n.pick('التصنيف', 'Category') }}</th>
+      <th>{{ i18n.pick('الحالة', 'Status') }}</th>
+      <th class="visually-hidden">{{ i18n.pick('إجراءات', 'Actions') }}</th>
+    </tr>
+  </ng-template>
+  <ng-template #row let-post>
+    <td class="cell-thumb">
+      @if (post.thumbnail?.url) {
+        <img [src]="post.thumbnail.url" [alt]="i18n.pick(post.thumbnail.altAr ?? '', post.thumbnail.altEn)" class="row-thumb" />
+      }
+    </td>
+    <td>
+      <b>{{ post.titleAr }}</b>
+      <span class="muted">{{ post.titleEn || i18n.pick('لا يوجد عنوان إنجليزي', 'No English title') }}</span>
+    </td>
+    <td>{{ kindLabel(post.kind) }}</td>
+    <td>{{ i18n.pick(post.category?.nameAr ?? '', post.category?.nameEn) }}</td>
+    <td>
+      <ta-status-pill [state]="statusFor(post)" [warningReason]="!post.thumbnailId ? i18n.pick('بلا صورة', 'No thumbnail') : undefined" />
+    </td>
+    <td class="row-actions">
+      <button type="button" class="link-btn" [attr.aria-label]="i18n.pick('تعديل ' + post.titleAr, 'Edit ' + (post.titleEn || post.titleAr))" (click)="startEdit(post)">
+        {{ i18n.pick('تعديل', 'Edit') }}
+      </button>
+      <button
+        type="button"
+        class="link-btn danger"
+        [attr.aria-label]="i18n.pick('حذف ' + post.titleAr, 'Delete ' + (post.titleEn || post.titleAr))"
+        (click)="requestDelete(post)"
+      >
+        {{ i18n.pick('حذف', 'Delete') }}
+      </button>
+    </td>
+  </ng-template>
+</ta-data-table>
+
+<ta-dialog [open]="deleteTarget() !== null" labelledBy="del-post-title" (closed)="cancelDelete()">
+  @if (deleteTarget(); as target) {
+    <div class="modal-box">
+      <h2 id="del-post-title">{{ i18n.pick('حذف المنشور؟', 'Delete this post?') }}</h2>
+      <p>
+        {{ i18n.pick('سيُحذف "' + target.titleAr + '" نهائيًا. لا يمكن التراجع عن هذا الإجراء.',
+                      'This will permanently delete "' + (target.titleEn || target.titleAr) + '". This cannot be undone.') }}
+      </p>
+      <div class="dialog-actions">
+        <ta-button type="button" variant="ghost" size="sm" (click)="cancelDelete()">{{ i18n.pick('إلغاء', 'Cancel') }}</ta-button>
+        <ta-button type="button" variant="primary" size="sm" [disabled]="deleting()" (click)="confirmDelete()">{{ i18n.pick('حذف', 'Delete') }}</ta-button>
+      </div>
+    </div>
+  }
+</ta-dialog>

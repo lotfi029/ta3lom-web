@@ -758,12 +758,16 @@ function clearRefreshCookie(res) {
  * `opts.reorderScope` groups reorder validation (e.g. by typeId / parentId).
  */
 function standardFive(name, store, opts = {}) {
-  const { toDto = (x) => x, requiredRole, allowCreate = true, allowDelete = true, reorderScope } = opts;
+  const { toDto = (x) => x, requiredRole, allowCreate = true, allowDelete = true, reorderScope, listFilter } = opts;
 
   on('GET', `/admin/${name}`, (req, res, { query }) => {
     requireAuth(req, requiredRole);
     let items = [...store];
     if (query.published !== undefined) items = items.filter((x) => String(x.published) === query.published);
+    if (listFilter) items = items.filter((x) => listFilter(x, query));
+    // Mirrors the public list endpoints (e.g. line ~488's `GET /categories`) — reorder only
+    // means anything if the list handler actually orders by the field it writes.
+    items.sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0));
     sendJson(res, 200, paged(items.map(toDto), query.page, query.size));
   });
 
@@ -789,7 +793,10 @@ function standardFive(name, store, opts = {}) {
     const actor = requireAuth(req, requiredRole);
     const ids = body?.ids;
     if (!Array.isArray(ids)) throw new ApiError(400, 'VALIDATION_FAILED', 'Validation failed', { fields: { ids: 'ids is required' } });
-    const scopeVal = reorderScope ? reorderScope(body) : null;
+    // Grouping key comes from the rows being reordered, not the request body — the real API's
+    // reorder DTO is just `{ ids }`, so the group (e.g. a category's scope, a leadership
+    // member's typeId) is derived by looking up any one of the given ids.
+    const scopeVal = reorderScope ? reorderScope(store.find((x) => ids.includes(x.id)) ?? {}) : null;
     const group = reorderScope ? store.filter((x) => reorderScope(x) === scopeVal) : store;
     if (ids.length !== group.length || !group.every((x) => ids.includes(x.id))) {
       throw new ApiError(400, 'REORDER_INCOMPLETE', 'The full ordered list of the group must be sent');
@@ -830,18 +837,29 @@ function standardFive(name, store, opts = {}) {
   }
 }
 
+// Admin list filters by `category` (a slug), not `categoryId` — same param name the public
+// list endpoints use (line ~387), confirmed against ta3lom-api's AdminListProgramsDto/
+// ListPostsDto, which both filter on a category slug.
+const byCategorySlug = (row, query) => !query.category || db.categories.find((c) => c.id === row.categoryId)?.slug === query.category;
+
 standardFive('programs', db.programs, {
   toDto: programDetailDto,
+  listFilter: byCategorySlug,
   publish: (row) => assertPublishable([row.thumbnailId, ...(row.attachments ?? []).map((a) => a.assetId)]),
 });
 standardFive('posts', db.posts, {
   toDto: postDetailDto,
+  listFilter: (row, query) => byCategorySlug(row, query) && (!query.kind || row.kind === query.kind),
   publish: (row) => {
     if (!row.thumbnailId) throw new ApiError(400, 'THUMBNAIL_REQUIRED', 'A post cannot be published without a thumbnail', { fields: { thumbnailId: 'required before publishing' } });
     assertPublishable([row.thumbnailId, ...(row.attachments ?? []).map((a) => a.assetId)]);
   },
 });
-standardFive('videos', db.videos, { toDto: (v) => ({ ...v, category: categoryRef(v.categoryId), thumbnail: assetRef(v.thumbnailId) }), publish: (row) => assertPublishable([row.thumbnailId]) });
+standardFive('videos', db.videos, {
+  toDto: (v) => ({ ...v, category: categoryRef(v.categoryId), thumbnail: assetRef(v.thumbnailId) }),
+  listFilter: byCategorySlug,
+  publish: (row) => assertPublishable([row.thumbnailId]),
+});
 standardFive('documents', db.documents, {
   toDto: (d) => ({ ...d, file: assetRef(d.assetId) }),
   publish: (row) => {
@@ -850,10 +868,17 @@ standardFive('documents', db.documents, {
 });
 standardFive('categories', db.categories, {
   toDto: withUsageCount,
+  // One entry per real referencing row, matching categories.service.ts's getUsage() exactly —
+  // not a synthetic "N item(s)" placeholder.
   referencedBy: (c) => {
-    const count = withUsageCount(c).usageCount;
-    return count ? [{ entity: 'category', id: c.id, titleAr: c.nameAr, relation: `${count} item(s)` }] : [];
+    const store = c.scope === 'program' ? db.programs : c.scope === 'post' ? db.posts : db.videos;
+    return store.filter((x) => x.categoryId === c.id).map((x) => ({ entity: c.scope, id: x.id, titleAr: x.titleAr, relation: 'category' }));
   },
+  // Three scopes share one table (05-admin-shell.md's "three scopes in one screen"); the admin
+  // screen always queries with `?scope=`, and reorder must never let a program-scope drag pull
+  // in post/video rows.
+  listFilter: (c, query) => !query.scope || c.scope === query.scope,
+  reorderScope: (x) => x.scope,
 });
 standardFive('partners', db.partners, { toDto: partnerDto, publish: (row) => assertPublishable([row.logoId]) });
 standardFive('leadership', db.leadership, {

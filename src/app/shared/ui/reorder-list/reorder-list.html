@@ -1,0 +1,34 @@
+<span class="visually-hidden" role="status" aria-live="polite">{{ announcement() }}</span>
+<ol class="reorder-list" [attr.aria-label]="caption()">
+  @for (item of items(); track item.id; let i = $index, count = $count) {
+    <li
+      draggable="true"
+      (dragstart)="onDragStart(item.id)"
+      (dragover)="onDragOver($event)"
+      (drop)="onDrop(item.id)"
+    >
+      <span class="drag-handle" aria-hidden="true">⠿</span>
+      <span class="item-content">
+        <ng-container [ngTemplateOutlet]="itemTemplate()" [ngTemplateOutletContext]="{ $implicit: item }" />
+      </span>
+      <span class="reorder-buttons">
+        <button
+          type="button"
+          [attr.aria-label]="i18n.pick('نقل للأعلى', 'Move up')"
+          [disabled]="i === 0"
+          (click)="move(i, -1)"
+        >
+          ↑
+        </button>
+        <button
+          type="button"
+          [attr.aria-label]="i18n.pick('نقل للأسفل', 'Move down')"
+          [disabled]="i === count - 1"
+          (click)="move(i, 1)"
+        >
+          ↓
+        </button>
+      </span>
+    </li>
+  }
+</ol>

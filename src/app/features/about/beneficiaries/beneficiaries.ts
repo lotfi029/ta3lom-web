@@ -1,5 +1,6 @@
-import { Component, inject } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { I18nService } from '../../../core/i18n';
+import { PagesData } from '../../../core/pages.data';
 import { SeoService } from '../../../core/seo.service';
 import { AboutSubnav } from '../about-subnav';
 
@@ -9,8 +10,10 @@ interface Criterion {
 }
 
 /**
- * No API module backs eligibility content (confirmed absent from ta3lom-api) — static copy,
- * same pattern as home's "services" section.
+ * FR-63: `/pages/about/beneficiaries` is now wired in (was called from nowhere in this repo).
+ * The eligibility/how-to-apply structure below stays hardcoded — the seeded page is a single
+ * Markdown body, not that structured shape — but its content renders above them, editable from
+ * `/admin/pages` without a code change, same additive treatment as Identity's page body.
  */
 @Component({
   selector: 'ta-beneficiaries',
@@ -20,7 +23,13 @@ interface Criterion {
 })
 export class Beneficiaries {
   protected readonly i18n = inject(I18nService);
+  protected readonly pageData = inject(PagesData).bySlug('about/beneficiaries');
   private readonly seo = inject(SeoService);
+
+  protected readonly pageBody = computed(() => {
+    const page = this.pageData.value();
+    return page ? this.i18n.pick(page.bodyArHtml, page.bodyEnHtml) : '';
+  });
 
   protected readonly title = this.i18n.pick('المستفيدون', 'Beneficiaries');
   protected readonly lede = this.i18n.pick(

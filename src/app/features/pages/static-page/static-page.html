@@ -1,0 +1,10 @@
+<div class="wrap page">
+  @if (data.isLoading()) {
+    <p class="state">…</p>
+  } @else if (data.error() || !data.value()) {
+    <h1>{{ notFoundMessage }}</h1>
+  } @else {
+    <h1>{{ title() }}</h1>
+    <div class="prose" [innerHTML]="body()"></div>
+  }
+</div>

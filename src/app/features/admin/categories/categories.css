@@ -1,0 +1,186 @@
+.panel {
+  background: var(--bg);
+  border-radius: var(--rc);
+  padding: var(--space-6);
+  margin-block-end: var(--space-5);
+}
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-block-end: var(--space-4);
+}
+
+.panel-head h2 {
+  font-size: 1.05rem;
+  margin: 0;
+}
+
+.state {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.inline-editor {
+  background: var(--gray);
+  border-radius: var(--r);
+  padding: var(--space-5);
+  margin-block-end: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.field-row {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-4);
+}
+
+@media (width >= 700px) {
+  .field-row {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.field-hint {
+  font-size: 0.8rem;
+  color: var(--muted);
+  margin: var(--space-1) 0 0;
+}
+
+.color-label {
+  display: block;
+  font-size: 0.9rem;
+  color: var(--ink-2);
+  margin-block-end: var(--space-2);
+}
+
+.color-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.swatch {
+  inline-size: 32px;
+  block-size: 32px;
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  cursor: pointer;
+  padding: 0;
+}
+
+.swatch.selected {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 2px var(--bg);
+}
+
+.swatch:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+.published-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 0.9rem;
+  min-block-size: 44px;
+}
+
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-3);
+}
+
+.cat-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  inline-size: 100%;
+}
+
+.cat-name {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-inline-size: 0;
+}
+
+.cat-name .muted {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.slug {
+  font-family: var(--fm);
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.usage {
+  font-size: 0.8rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.swatch-preview {
+  inline-size: 16px;
+  block-size: 16px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.row-actions {
+  display: flex;
+  gap: var(--space-3);
+  margin-inline-start: auto;
+}
+
+.link-btn {
+  background: none;
+  border: none;
+  color: var(--brand-700);
+  cursor: pointer;
+  font-size: 0.85rem;
+  padding: var(--space-2);
+  min-inline-size: 44px;
+  min-block-size: 44px;
+}
+
+.link-btn.danger {
+  color: var(--danger);
+}
+
+.link-btn:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+
+.link-btn:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+.modal-box {
+  padding: var(--space-6);
+  max-inline-size: 420px;
+}
+
+.modal-box h2 {
+  font-size: 1.05rem;
+  margin-block-end: var(--space-3);
+}
+
+.modal-box p {
+  color: var(--ink-2);
+  font-size: 0.9rem;
+  margin-block-end: var(--space-5);
+}

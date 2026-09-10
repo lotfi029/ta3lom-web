@@ -3,6 +3,10 @@
   <p class="sec-lede">{{ lede }}</p>
   <ta-about-subnav />
 
+  @if (pageBody()) {
+    <div class="prose" [innerHTML]="pageBody()"></div>
+  }
+
   @if (data.aboutItems.isLoading()) {
     <p class="state">…</p>
   } @else if (data.aboutItems.error()) {

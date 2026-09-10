@@ -1,25 +1,8 @@
 /* Matches the approved prototype's admin panels (ta3lom-prototype.html:341-372), expressed
    through tokens.css — a `#FBF3E9` warning tint in the prototype has no equivalent token, so
-   the closest existing one (--gold-tint) is reused rather than a new hex literal added. */
-.adm-h {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  margin-block-end: var(--space-6);
-}
-
-.adm-h h1 {
-  font-size: 1.6rem;
-}
-
-.note {
-  color: var(--muted);
-  font-size: 0.9rem;
-  margin-block-start: var(--space-1);
-}
-
+   the closest existing one (--gold-tint) is reused rather than a new hex literal added.
+   .adm-h/.note moved to shared/ui/admin-page-header (Part 3) — was duplicated at two call
+   sites through Part 2, not worth extracting until an eighth screen made it a real cost. */
 .kcards {
   display: grid;
   grid-template-columns: repeat(2, 1fr);

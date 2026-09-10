@@ -1,0 +1,153 @@
+<ta-admin-page-header [heading]="title" [description]="lede" [addLabel]="i18n.pick('+ مستند', '+ Document')" (add)="startCreate()" />
+
+@if (isCreating()) {
+  <form class="form inline-editor" [formRoot]="documentForm" (submit)="onSubmit()">
+    @if (documentForm().errors().length > 0) {
+      <p class="form-banner" role="alert">{{ documentForm().errors()[0].message }}</p>
+    }
+
+    <div class="field-row">
+      <div class="field">
+        <label for="doc-section">{{ i18n.pick('القسم', 'Section') }} <span class="req" aria-hidden="true">*</span></label>
+        <select
+          id="doc-section"
+          [formField]="documentForm.section"
+          aria-required="true"
+          [attr.aria-invalid]="documentForm.section().touched() && !documentForm.section().valid()"
+          [attr.aria-describedby]="documentForm.section().touched() && !documentForm.section().valid() ? 'doc-section-error' : null"
+        >
+          @for (s of sections; track s) {
+            <option [value]="s">{{ sectionLabel(s) }}</option>
+          }
+        </select>
+        <ul class="field-errors" id="doc-section-error" aria-live="polite">
+          @if (documentForm.section().touched() && !documentForm.section().valid()) {
+            @for (err of documentForm.section().errors(); track $index) {
+              <li>{{ err.message }}</li>
+            }
+          }
+        </ul>
+      </div>
+      <div class="field">
+        <label for="doc-title-ar">{{ i18n.pick('العنوان (عربي)', 'Title (Arabic)') }} <span class="req" aria-hidden="true">*</span></label>
+        <input
+          id="doc-title-ar"
+          type="text"
+          [formField]="documentForm.titleAr"
+          aria-required="true"
+          [attr.aria-invalid]="documentForm.titleAr().touched() && !documentForm.titleAr().valid()"
+          [attr.aria-describedby]="documentForm.titleAr().touched() && !documentForm.titleAr().valid() ? 'doc-title-ar-error' : null"
+        />
+        <ul class="field-errors" id="doc-title-ar-error" aria-live="polite">
+          @if (documentForm.titleAr().touched() && !documentForm.titleAr().valid()) {
+            @for (err of documentForm.titleAr().errors(); track $index) {
+              <li>{{ err.message }}</li>
+            }
+          }
+        </ul>
+      </div>
+    </div>
+
+    <div class="field-row">
+      <div class="field">
+        <label for="doc-title-en">{{ i18n.pick('العنوان (English)', 'Title (English)') }}</label>
+        <input id="doc-title-en" type="text" dir="ltr" [formField]="documentForm.titleEn" />
+      </div>
+      <div class="field">
+        <label for="doc-meta-ar">{{ i18n.pick('وصف قصير (عربي)', 'Short meta (Arabic)') }}</label>
+        <input id="doc-meta-ar" type="text" [formField]="documentForm.metaAr" placeholder="PDF" />
+      </div>
+    </div>
+
+    <div class="field-row">
+      <div class="field">
+        <label for="doc-meta-en">{{ i18n.pick('وصف قصير (English)', 'Short meta (English)') }}</label>
+        <input id="doc-meta-en" type="text" dir="ltr" [formField]="documentForm.metaEn" placeholder="PDF" />
+      </div>
+    </div>
+
+    <div class="field">
+      <span class="thumb-label">{{ i18n.pick('الملف', 'File') }} <span class="req" aria-hidden="true">*</span></span>
+      <div class="thumb-row">
+        @if (file(); as f) {
+          <span class="file-chip">PDF</span>
+          <ta-button type="button" variant="ghost" size="sm" (click)="pickFile()">{{ i18n.pick('تغيير', 'Change') }}</ta-button>
+          <ta-button type="button" variant="ghost" size="sm" (click)="clearFile()">{{ i18n.pick('إزالة', 'Remove') }}</ta-button>
+        } @else {
+          <ta-button type="button" variant="lite" size="sm" (click)="pickFile()">{{ i18n.pick('اختيار ملف', 'Choose a file') }}</ta-button>
+        }
+      </div>
+    </div>
+
+    <div class="published-row">
+      <label class="published-toggle" [class.disabled]="!model().assetId">
+        <input
+          type="checkbox"
+          [checked]="model().published"
+          [disabled]="!model().assetId"
+          [attr.aria-describedby]="!model().assetId ? 'doc-publish-blocked-hint' : null"
+          (change)="model.set({ ...model(), published: $any($event.target).checked })"
+        />
+        {{ i18n.pick('منشور', 'Published') }}
+      </label>
+      @if (publishBlockedReason(); as reason) {
+        <p class="field-hint" id="doc-publish-blocked-hint">{{ reason }}</p>
+      }
+    </div>
+
+    <div class="dialog-actions">
+      <ta-button type="button" variant="ghost" size="sm" (click)="cancelEdit()">{{ i18n.pick('إلغاء', 'Cancel') }}</ta-button>
+      <ta-button type="submit" variant="primary" size="sm" [disabled]="saving()">{{ i18n.pick('حفظ', 'Save') }}</ta-button>
+    </div>
+  </form>
+}
+
+<ta-data-table [data]="data.list.value() ?? { items: [], total: 0, page: 1, size: 50 }" [caption]="title" [emptyMessage]="i18n.pick('لا توجد مستندات بعد.', 'No documents yet.')">
+  <ng-template #header>
+    <tr>
+      <th>{{ i18n.pick('العنوان', 'Title') }}</th>
+      <th>{{ i18n.pick('القسم', 'Section') }}</th>
+      <th>{{ i18n.pick('الحالة', 'Status') }}</th>
+      <th class="visually-hidden">{{ i18n.pick('إجراءات', 'Actions') }}</th>
+    </tr>
+  </ng-template>
+  <ng-template #row let-doc>
+    <td>
+      <b>{{ doc.titleAr }}</b>
+      <span class="muted">{{ doc.titleEn || i18n.pick('لا يوجد عنوان إنجليزي', 'No English title') }}</span>
+    </td>
+    <td>{{ sectionLabel(doc.section) }}</td>
+    <td>
+      <ta-status-pill [state]="statusFor(doc)" [warningReason]="!doc.assetId ? i18n.pick('بلا ملف', 'No file') : undefined" />
+    </td>
+    <td class="row-actions">
+      <button type="button" class="link-btn" [attr.aria-label]="i18n.pick('تعديل ' + doc.titleAr, 'Edit ' + (doc.titleEn || doc.titleAr))" (click)="startEdit(doc)">
+        {{ i18n.pick('تعديل', 'Edit') }}
+      </button>
+      <button
+        type="button"
+        class="link-btn danger"
+        [attr.aria-label]="i18n.pick('حذف ' + doc.titleAr, 'Delete ' + (doc.titleEn || doc.titleAr))"
+        (click)="requestDelete(doc)"
+      >
+        {{ i18n.pick('حذف', 'Delete') }}
+      </button>
+    </td>
+  </ng-template>
+</ta-data-table>
+
+<ta-dialog [open]="deleteTarget() !== null" labelledBy="del-doc-title" (closed)="cancelDelete()">
+  @if (deleteTarget(); as target) {
+    <div class="modal-box">
+      <h2 id="del-doc-title">{{ i18n.pick('حذف المستند؟', 'Delete this document?') }}</h2>
+      <p>
+        {{ i18n.pick('سيُحذف "' + target.titleAr + '" نهائيًا. لا يمكن التراجع عن هذا الإجراء.',
+                      'This will permanently delete "' + (target.titleEn || target.titleAr) + '". This cannot be undone.') }}
+      </p>
+      <div class="dialog-actions">
+        <ta-button type="button" variant="ghost" size="sm" (click)="cancelDelete()">{{ i18n.pick('إلغاء', 'Cancel') }}</ta-button>
+        <ta-button type="button" variant="primary" size="sm" [disabled]="deleting()" (click)="confirmDelete()">{{ i18n.pick('حذف', 'Delete') }}</ta-button>
+      </div>
+    </div>
+  }
+</ta-dialog>

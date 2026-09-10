@@ -1,0 +1,173 @@
+<ta-admin-page-header [heading]="title" [description]="lede" />
+
+@for (scope of scopes; track scope) {
+  <section class="panel">
+    <div class="panel-head">
+      <h2>{{ scopeLabels[scope] }}</h2>
+      <ta-button type="button" variant="lite" size="sm" (click)="startCreate(scope)">
+        + {{ i18n.pick('إضافة', 'Add') }}
+      </ta-button>
+    </div>
+
+    @if (editingScope() === scope) {
+      <form class="form inline-editor" [formRoot]="categoryForm" (submit)="onSubmit()">
+        @if (categoryForm().errors().length > 0) {
+          <p class="form-banner" role="alert">{{ categoryForm().errors()[0].message }}</p>
+        }
+
+        <div class="field">
+          <label for="cat-slug">{{ i18n.pick('الرابط', 'Slug') }} <span class="req" aria-hidden="true">*</span></label>
+          <input
+            id="cat-slug"
+            type="text"
+            dir="ltr"
+            [formField]="categoryForm.slug"
+            aria-required="true"
+            [attr.aria-invalid]="categoryForm.slug().touched() && !categoryForm.slug().valid()"
+            [attr.aria-describedby]="slugDescribedBy()"
+          />
+          @if (editingCategory()) {
+            <p class="field-hint" id="cat-slug-hint">
+              {{ i18n.pick('لا يمكن تغيير الرابط بعد الإنشاء — سيؤدي ذلك إلى كسر الروابط المنشورة.', 'The slug cannot be changed after creation — it would break published links.') }}
+            </p>
+          }
+          <ul class="field-errors" id="cat-slug-error" aria-live="polite">
+            @if (categoryForm.slug().touched() && !categoryForm.slug().valid()) {
+              @for (err of categoryForm.slug().errors(); track $index) {
+                <li>{{ err.message }}</li>
+              }
+            }
+          </ul>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="cat-name-ar">{{ i18n.pick('الاسم (عربي)', 'Name (Arabic)') }} <span class="req" aria-hidden="true">*</span></label>
+            <input
+              id="cat-name-ar"
+              type="text"
+              [formField]="categoryForm.nameAr"
+              aria-required="true"
+              [attr.aria-invalid]="categoryForm.nameAr().touched() && !categoryForm.nameAr().valid()"
+              [attr.aria-describedby]="categoryForm.nameAr().touched() && !categoryForm.nameAr().valid() ? 'cat-name-ar-error' : null"
+            />
+            <ul class="field-errors" id="cat-name-ar-error" aria-live="polite">
+              @if (categoryForm.nameAr().touched() && !categoryForm.nameAr().valid()) {
+                @for (err of categoryForm.nameAr().errors(); track $index) {
+                  <li>{{ err.message }}</li>
+                }
+              }
+            </ul>
+          </div>
+          <div class="field">
+            <label for="cat-name-en">{{ i18n.pick('الاسم (English)', 'Name (English)') }}</label>
+            <input id="cat-name-en" type="text" dir="ltr" [formField]="categoryForm.nameEn" />
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="cat-desc-ar">{{ i18n.pick('الوصف (عربي)', 'Description (Arabic)') }}</label>
+            <textarea id="cat-desc-ar" rows="2" [formField]="categoryForm.descAr"></textarea>
+          </div>
+          <div class="field">
+            <label for="cat-desc-en">{{ i18n.pick('الوصف (English)', 'Description (English)') }}</label>
+            <textarea id="cat-desc-en" rows="2" dir="ltr" [formField]="categoryForm.descEn"></textarea>
+          </div>
+        </div>
+
+        <div class="field">
+          <span class="color-label">{{ i18n.pick('اللون', 'Colour') }}</span>
+          <div class="color-swatches" role="group" [attr.aria-label]="i18n.pick('اللون', 'Colour')">
+            @for (c of colors; track c.hex) {
+              <button
+                type="button"
+                class="swatch"
+                [style.background]="c.hex"
+                [class.selected]="model().color === c.hex"
+                [attr.aria-pressed]="model().color === c.hex"
+                [attr.aria-label]="i18n.pick(c.nameAr, c.nameEn)"
+                (click)="model.set({ ...model(), color: c.hex })"
+              ></button>
+            }
+          </div>
+        </div>
+
+        <label class="published-toggle">
+          <input
+            type="checkbox"
+            [checked]="model().published"
+            (change)="model.set({ ...model(), published: $any($event.target).checked })"
+          />
+          {{ i18n.pick('منشور', 'Published') }}
+        </label>
+
+        <div class="dialog-actions">
+          <ta-button type="button" variant="ghost" size="sm" (click)="cancelEdit()">{{ i18n.pick('إلغاء', 'Cancel') }}</ta-button>
+          <ta-button type="submit" variant="primary" size="sm" [disabled]="saving()">{{ i18n.pick('حفظ', 'Save') }}</ta-button>
+        </div>
+      </form>
+    }
+
+    @if ((resourceFor(scope).value()?.items.length ?? 0) === 0) {
+      <p class="state">{{ i18n.pick('لا توجد تصنيفات بعد.', 'No categories yet.') }}</p>
+    } @else {
+      <ta-reorder-list
+        [items]="resourceFor(scope).value()!.items"
+        [caption]="scopeLabels[scope]"
+        (reordered)="onReorder(scope, $event)"
+      >
+        <ng-template #item let-category>
+          <div class="cat-row">
+            <div class="cat-name">
+              <b>{{ category.nameAr }}</b>
+              <span class="muted">{{ category.nameEn || i18n.pick('لا يوجد اسم إنجليزي', 'No English name') }}</span>
+            </div>
+            <span class="mono slug">{{ category.slug }}</span>
+            <span class="usage" [id]="'usage-' + category.id">{{ category.usageCount }} {{ i18n.pick('استخدام', 'in use') }}</span>
+            <span class="swatch-preview" [style.background]="category.color"></span>
+            <div class="row-actions">
+              <button
+                type="button"
+                class="link-btn"
+                [attr.aria-label]="i18n.pick('تعديل ' + category.nameAr, 'Edit ' + (category.nameEn || category.nameAr))"
+                (click)="startEdit(scope, category)"
+              >
+                {{ i18n.pick('تعديل', 'Edit') }}
+              </button>
+              <button
+                type="button"
+                class="link-btn danger"
+                [disabled]="category.usageCount > 0"
+                [attr.aria-describedby]="category.usageCount > 0 ? 'usage-' + category.id : null"
+                [attr.aria-label]="i18n.pick('حذف ' + category.nameAr, 'Delete ' + (category.nameEn || category.nameAr))"
+                (click)="requestDelete(category)"
+              >
+                {{ i18n.pick('حذف', 'Delete') }}
+              </button>
+            </div>
+          </div>
+        </ng-template>
+      </ta-reorder-list>
+    }
+  </section>
+}
+
+<ta-dialog [open]="deleteBlockedBy() !== null" labelledBy="del-blocked-title" (closed)="closeDeleteBlocked()">
+  @if (deleteBlockedBy(); as blocked) {
+    <div class="modal-box">
+      <h2 id="del-blocked-title">
+        {{ i18n.pick('لا يمكن حذف التصنيف', 'Cannot delete this category') }}
+      </h2>
+      <p>
+        {{ i18n.pick('التصنيف "' + blocked.category.nameAr + '" مستخدم في ' + blocked.count + ' عنصر. أعد تصنيف هذه العناصر أولاً.',
+                      'The category "' + (blocked.category.nameEn || blocked.category.nameAr) + '" is used by ' + blocked.count + ' item(s). Reassign them first.') }}
+      </p>
+      <div class="dialog-actions">
+        <ta-button type="button" variant="primary" size="sm" (click)="closeDeleteBlocked()">
+          {{ i18n.pick('حسنًا', 'OK') }}
+        </ta-button>
+      </div>
+    </div>
+  }
+</ta-dialog>

@@ -1,5 +1,6 @@
 import { Component, computed, inject } from '@angular/core';
 import { I18nService } from '../../../core/i18n';
+import { PagesData } from '../../../core/pages.data';
 import { SeoService } from '../../../core/seo.service';
 import { AboutData, AboutItemKind } from '../about.data';
 import { AboutSubnav } from '../about-subnav';
@@ -19,7 +20,15 @@ interface ItemGroup {
 export class Identity {
   protected readonly i18n = inject(I18nService);
   protected readonly data = inject(AboutData);
+  protected readonly pageData = inject(PagesData).bySlug('about/identity');
   private readonly seo = inject(SeoService);
+
+  /** FR-63: `/pages/about/identity` — additive, above the vision/mission/values/objectives
+   *  grid, since that grid is a separate, already-API-backed data source (about-items). */
+  protected readonly pageBody = computed(() => {
+    const page = this.pageData.value();
+    return page ? this.i18n.pick(page.bodyArHtml, page.bodyEnHtml) : '';
+  });
 
   protected readonly title = this.i18n.pick('الهوية والرسالة', 'Identity & mission');
   protected readonly lede = this.i18n.pick(

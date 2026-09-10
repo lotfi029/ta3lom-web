@@ -1,0 +1,26 @@
+/* Matches the approved prototype's .pill (ta3lom-prototype.html:358-361) — the light green/warm
+   backgrounds there (#E3F2EA, #FBF3E9) have no direct tokens.css equivalent, so both are
+   approximated with color-mix() over existing tokens rather than adding new hex literals. */
+.pill {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 500;
+  padding: 2px var(--space-3);
+  border-radius: var(--rp);
+  white-space: nowrap;
+}
+
+.pill.published {
+  background: color-mix(in srgb, var(--green) 15%, var(--bg));
+  color: var(--green);
+}
+
+.pill.draft {
+  background: var(--gray-2);
+  color: var(--muted);
+}
+
+.pill.warning {
+  background: var(--gold-tint);
+  color: var(--warn-on-tint);
+}

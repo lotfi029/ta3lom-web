@@ -1,0 +1,242 @@
+<ta-admin-page-header [heading]="title" [description]="lede" [addLabel]="i18n.pick('+ برنامج', '+ Program')" (add)="startCreate()" />
+
+@if (isCreating()) {
+  <form class="form inline-editor" [formRoot]="programForm" (submit)="onSubmit()">
+    @if (programForm().errors().length > 0) {
+      <p class="form-banner" role="alert">{{ programForm().errors()[0].message }}</p>
+    }
+
+    <div class="field-row">
+      <div class="field">
+        <label for="prog-slug">{{ i18n.pick('الرابط', 'Slug') }} <span class="req" aria-hidden="true">*</span></label>
+        <input
+          id="prog-slug"
+          type="text"
+          dir="ltr"
+          [formField]="programForm.slug"
+          aria-required="true"
+          [attr.aria-invalid]="programForm.slug().touched() && !programForm.slug().valid()"
+          [attr.aria-describedby]="slugDescribedBy()"
+        />
+        @if (editing()) {
+          <p class="field-hint" id="prog-slug-hint">{{ i18n.pick('لا يمكن تغيير الرابط بعد الإنشاء.', 'The slug cannot be changed after creation.') }}</p>
+        }
+        <ul class="field-errors" id="prog-slug-error" aria-live="polite">
+          @if (programForm.slug().touched() && !programForm.slug().valid()) {
+            @for (err of programForm.slug().errors(); track $index) {
+              <li>{{ err.message }}</li>
+            }
+          }
+        </ul>
+      </div>
+
+      <div class="field">
+        <label for="prog-category">{{ i18n.pick('التصنيف', 'Category') }} <span class="req" aria-hidden="true">*</span></label>
+        <select
+          id="prog-category"
+          [formField]="programForm.categoryId"
+          aria-required="true"
+          [attr.aria-invalid]="programForm.categoryId().touched() && !programForm.categoryId().valid()"
+          [attr.aria-describedby]="programForm.categoryId().touched() && !programForm.categoryId().valid() ? 'prog-category-error' : null"
+        >
+          <option value="" disabled>{{ i18n.pick('اختر تصنيفًا', 'Choose a category') }}</option>
+          @for (cat of categoriesData.programCategories.value()?.items ?? []; track cat.id) {
+            <option [value]="cat.id">{{ i18n.pick(cat.nameAr, cat.nameEn) }}</option>
+          }
+        </select>
+        <ul class="field-errors" id="prog-category-error" aria-live="polite">
+          @if (programForm.categoryId().touched() && !programForm.categoryId().valid()) {
+            @for (err of programForm.categoryId().errors(); track $index) {
+              <li>{{ err.message }}</li>
+            }
+          }
+        </ul>
+      </div>
+    </div>
+
+    <div class="field-row">
+      <div class="field">
+        <label for="prog-title-ar">{{ i18n.pick('العنوان (عربي)', 'Title (Arabic)') }} <span class="req" aria-hidden="true">*</span></label>
+        <input
+          id="prog-title-ar"
+          type="text"
+          [formField]="programForm.titleAr"
+          aria-required="true"
+          [attr.aria-invalid]="programForm.titleAr().touched() && !programForm.titleAr().valid()"
+          [attr.aria-describedby]="programForm.titleAr().touched() && !programForm.titleAr().valid() ? 'prog-title-ar-error' : null"
+        />
+        <ul class="field-errors" id="prog-title-ar-error" aria-live="polite">
+          @if (programForm.titleAr().touched() && !programForm.titleAr().valid()) {
+            @for (err of programForm.titleAr().errors(); track $index) {
+              <li>{{ err.message }}</li>
+            }
+          }
+        </ul>
+      </div>
+      <div class="field">
+        <label for="prog-title-en">{{ i18n.pick('العنوان (English)', 'Title (English)') }}</label>
+        <input id="prog-title-en" type="text" dir="ltr" [formField]="programForm.titleEn" />
+      </div>
+    </div>
+
+    <div class="field-row">
+      <div class="field">
+        <label for="prog-summary-ar">{{ i18n.pick('الملخص (عربي)', 'Summary (Arabic)') }}</label>
+        <textarea id="prog-summary-ar" rows="2" [formField]="programForm.summaryAr"></textarea>
+      </div>
+      <div class="field">
+        <label for="prog-summary-en">{{ i18n.pick('الملخص (English)', 'Summary (English)') }}</label>
+        <textarea id="prog-summary-en" rows="2" dir="ltr" [formField]="programForm.summaryEn"></textarea>
+      </div>
+    </div>
+
+    <div class="field">
+      <span class="thumb-label">{{ i18n.pick('الصورة المصغّرة', 'Thumbnail') }}</span>
+      <div class="thumb-row">
+        @if (thumbnail(); as thumb) {
+          @if (thumb.url) {
+            <img class="thumb-preview" [src]="thumb.url" [alt]="i18n.pick(thumb.altAr ?? '', thumb.altEn)" />
+          }
+          <ta-button type="button" variant="ghost" size="sm" (click)="pickThumbnail()">{{ i18n.pick('تغيير', 'Change') }}</ta-button>
+          <ta-button type="button" variant="ghost" size="sm" (click)="clearThumbnail()">{{ i18n.pick('إزالة', 'Remove') }}</ta-button>
+        } @else {
+          <ta-button type="button" variant="lite" size="sm" (click)="pickThumbnail()">{{ i18n.pick('اختيار صورة', 'Choose an image') }}</ta-button>
+        }
+      </div>
+    </div>
+
+    <ta-markdown-editor [(value)]="bodyAr" [label]="i18n.pick('النص (عربي)', 'Body (Arabic)')" />
+    <ta-markdown-editor [(value)]="bodyEn" [label]="i18n.pick('النص (English)', 'Body (English)')" />
+
+    <div class="figures">
+      <div class="figures-head">
+        <span class="thumb-label">{{ i18n.pick('أرقام مميزة', 'Highlight figures') }}</span>
+        @if (model().figures.length < 6) {
+          <ta-button type="button" variant="ghost" size="sm" (click)="addFigure()">+ {{ i18n.pick('إضافة رقم', 'Add figure') }}</ta-button>
+        }
+      </div>
+      @for (fig of model().figures; track $index) {
+        <div class="figure-row">
+          <label class="visually-hidden" [for]="'fig-value-' + $index">
+            {{ i18n.pick('رقم مميز ' + ($index + 1) + ' — القيمة', 'Figure ' + ($index + 1) + ' — value') }}
+          </label>
+          <input
+            [id]="'fig-value-' + $index"
+            type="text"
+            class="figure-input value"
+            [placeholder]="i18n.pick('القيمة، مثل 1,240', 'Value, e.g. 1,240')"
+            [value]="fig.value"
+            (input)="updateFigure($index, { value: $any($event.target).value })"
+          />
+          <label class="visually-hidden" [for]="'fig-label-ar-' + $index">
+            {{ i18n.pick('رقم مميز ' + ($index + 1) + ' — التسمية (عربي)', 'Figure ' + ($index + 1) + ' — label (Arabic)') }}
+          </label>
+          <input
+            [id]="'fig-label-ar-' + $index"
+            type="text"
+            class="figure-input"
+            [placeholder]="i18n.pick('التسمية (عربي)', 'Label (Arabic)')"
+            [value]="fig.labelAr"
+            (input)="updateFigure($index, { labelAr: $any($event.target).value })"
+          />
+          <label class="visually-hidden" [for]="'fig-label-en-' + $index">
+            {{ i18n.pick('رقم مميز ' + ($index + 1) + ' — التسمية (English)', 'Figure ' + ($index + 1) + ' — label (English)') }}
+          </label>
+          <input
+            [id]="'fig-label-en-' + $index"
+            type="text"
+            class="figure-input"
+            dir="ltr"
+            [placeholder]="i18n.pick('التسمية (English)', 'Label (English)')"
+            [value]="fig.labelEn ?? ''"
+            (input)="updateFigure($index, { labelEn: $any($event.target).value })"
+          />
+          <button type="button" class="link-btn danger" (click)="removeFigure($index)">
+            {{ i18n.pick('إزالة', 'Remove') }}
+            <span class="visually-hidden">{{ i18n.pick('رقم مميز ' + ($index + 1), 'figure ' + ($index + 1)) }}</span>
+          </button>
+        </div>
+      }
+    </div>
+
+    @if (editing(); as current) {
+      <ta-attachments-panel
+        ownerKind="programs"
+        [ownerId]="current.id"
+        [attachments]="current.attachments"
+        [ensureOwnerId]="ensureOwnerId"
+        (changed)="onAttachmentsChanged()"
+      />
+    } @else {
+      <ta-attachments-panel ownerKind="programs" [ownerId]="null" [attachments]="[]" [ensureOwnerId]="ensureOwnerId" (changed)="onAttachmentsChanged()" />
+    }
+
+    <label class="published-toggle">
+      <input
+        type="checkbox"
+        [checked]="model().published"
+        (change)="model.set({ ...model(), published: $any($event.target).checked })"
+      />
+      {{ i18n.pick('منشور', 'Published') }}
+    </label>
+
+    <div class="dialog-actions">
+      <ta-button type="button" variant="ghost" size="sm" (click)="cancelEdit()">{{ i18n.pick('إلغاء', 'Cancel') }}</ta-button>
+      <ta-button type="submit" variant="primary" size="sm" [disabled]="saving()">{{ i18n.pick('حفظ', 'Save') }}</ta-button>
+    </div>
+  </form>
+}
+
+<ta-data-table [data]="data.list.value() ?? { items: [], total: 0, page: 1, size: 50 }" [caption]="title" [emptyMessage]="i18n.pick('لا توجد برامج بعد.', 'No programs yet.')">
+  <ng-template #header>
+    <tr>
+      <th class="visually-hidden">{{ i18n.pick('الصورة', 'Image') }}</th>
+      <th>{{ i18n.pick('العنوان', 'Title') }}</th>
+      <th>{{ i18n.pick('التصنيف', 'Category') }}</th>
+      <th>{{ i18n.pick('الحالة', 'Status') }}</th>
+      <th class="visually-hidden">{{ i18n.pick('إجراءات', 'Actions') }}</th>
+    </tr>
+  </ng-template>
+  <ng-template #row let-program>
+    <td class="cell-thumb">
+      @if (program.thumbnail?.url) {
+        <img [src]="program.thumbnail.url" [alt]="i18n.pick(program.thumbnail.altAr ?? '', program.thumbnail.altEn)" class="row-thumb" />
+      }
+    </td>
+    <td>
+      <b>{{ program.titleAr }}</b>
+      <span class="muted">{{ program.titleEn || i18n.pick('لا يوجد عنوان إنجليزي', 'No English title') }}</span>
+    </td>
+    <td>{{ i18n.pick(program.category?.nameAr ?? '', program.category?.nameEn) }}</td>
+    <td><ta-status-pill [state]="statusFor(program)" /></td>
+    <td class="row-actions">
+      <button type="button" class="link-btn" [attr.aria-label]="i18n.pick('تعديل ' + program.titleAr, 'Edit ' + (program.titleEn || program.titleAr))" (click)="startEdit(program)">
+        {{ i18n.pick('تعديل', 'Edit') }}
+      </button>
+      <button
+        type="button"
+        class="link-btn danger"
+        [attr.aria-label]="i18n.pick('حذف ' + program.titleAr, 'Delete ' + (program.titleEn || program.titleAr))"
+        (click)="requestDelete(program)"
+      >
+        {{ i18n.pick('حذف', 'Delete') }}
+      </button>
+    </td>
+  </ng-template>
+</ta-data-table>
+
+<ta-dialog [open]="deleteTarget() !== null" labelledBy="del-program-title" (closed)="cancelDelete()">
+  @if (deleteTarget(); as target) {
+    <div class="modal-box">
+      <h2 id="del-program-title">{{ i18n.pick('حذف البرنامج؟', 'Delete this program?') }}</h2>
+      <p>
+        {{ i18n.pick('سيُحذف "' + target.titleAr + '" نهائيًا. لا يمكن التراجع عن هذا الإجراء.',
+                      'This will permanently delete "' + (target.titleEn || target.titleAr) + '". This cannot be undone.') }}
+      </p>
+      <div class="dialog-actions">
+        <ta-button type="button" variant="ghost" size="sm" (click)="cancelDelete()">{{ i18n.pick('إلغاء', 'Cancel') }}</ta-button>
+        <ta-button type="button" variant="primary" size="sm" [disabled]="deleting()" (click)="confirmDelete()">{{ i18n.pick('حذف', 'Delete') }}</ta-button>
+      </div>
+    </div>
+  }
+</ta-dialog>

@@ -1,0 +1,29 @@
+<ta-admin-page-header [heading]="title" [description]="lede" />
+
+<div class="filters">
+  <label>
+    <span>{{ i18n.pick('الكيان', 'Entity') }}</span>
+    <input type="text" dir="ltr" [placeholder]="i18n.pick('مثل programs', 'e.g. programs')" (change)="setEntityFilter($any($event.target).value)" />
+  </label>
+  <label>
+    <span>{{ i18n.pick('المستخدم', 'Actor') }}</span>
+    <input type="text" dir="ltr" [placeholder]="i18n.pick('البريد الإلكتروني', 'email')" (change)="setActorFilter($any($event.target).value)" />
+  </label>
+</div>
+
+<ta-data-table [data]="data.list.value() ?? { items: [], total: 0, page: 1, size: 50 }" [caption]="title" [emptyMessage]="i18n.pick('لا توجد سجلات بعد.', 'No entries yet.')">
+  <ng-template #header>
+    <tr>
+      <th>{{ i18n.pick('الوقت', 'Time') }}</th>
+      <th>{{ i18n.pick('المستخدم', 'Actor') }}</th>
+      <th>{{ i18n.pick('الإجراء', 'Action') }}</th>
+      <th>{{ i18n.pick('الكيان', 'Entity') }}</th>
+    </tr>
+  </ng-template>
+  <ng-template #row let-entry>
+    <td class="mono">{{ i18n.formatDate(entry.createdAt) }}</td>
+    <td dir="ltr" class="mono">{{ entry.actor }}</td>
+    <td dir="ltr" class="mono">{{ entry.action }}</td>
+    <td dir="ltr" class="mono">{{ entry.entity }}@if (entry.entityId) { <span class="muted">#{{ entry.entityId.slice(0, 8) }}</span> }</td>
+  </ng-template>
+</ta-data-table>

@@ -3,6 +3,10 @@
   <p class="sec-lede">{{ lede }}</p>
   <ta-about-subnav />
 
+  @if (pageBody()) {
+    <div class="prose" [innerHTML]="pageBody()"></div>
+  }
+
   <p class="who">{{ whoWeServe }}</p>
 
   <h2 i18n="Eligibility section heading@@benEligibilityHeading">الفئات المستهدفة</h2>
