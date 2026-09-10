@@ -1,0 +1,162 @@
+<ta-admin-page-header [heading]="title" [description]="lede" [addLabel]="i18n.pick('+ محرر', '+ Editor')" (add)="startCreate()" />
+
+@if (isCreating()) {
+  <form class="form inline-editor" [formRoot]="editorForm" (submit)="onSubmit()">
+    @if (editorForm().errors().length > 0) {
+      <p class="form-banner" role="alert">{{ editorForm().errors()[0].message }}</p>
+    }
+
+    <div class="field-row">
+      <div class="field">
+        <label for="editor-email">{{ i18n.pick('البريد الإلكتروني', 'Email') }} <span class="req" aria-hidden="true">*</span></label>
+        <input
+          id="editor-email"
+          type="email"
+          dir="ltr"
+          [formField]="editorForm.email"
+          aria-required="true"
+          [attr.aria-invalid]="editorForm.email().touched() && !editorForm.email().valid()"
+          [attr.aria-describedby]="editorForm.email().touched() && !editorForm.email().valid() ? 'editor-email-error' : null"
+        />
+        @if (editing()) {
+          <p class="field-hint">{{ i18n.pick('لا يمكن تغيير البريد الإلكتروني بعد الإنشاء.', 'Email cannot be changed after creation.') }}</p>
+        }
+        <ul class="field-errors" id="editor-email-error" aria-live="polite">
+          @if (editorForm.email().touched() && !editorForm.email().valid()) {
+            @for (err of editorForm.email().errors(); track $index) {
+              <li>{{ err.message }}</li>
+            }
+          }
+        </ul>
+      </div>
+      <div class="field">
+        <label for="editor-name">{{ i18n.pick('الاسم', 'Name') }} <span class="req" aria-hidden="true">*</span></label>
+        <input
+          id="editor-name"
+          type="text"
+          [formField]="editorForm.name"
+          aria-required="true"
+          [attr.aria-invalid]="editorForm.name().touched() && !editorForm.name().valid()"
+          [attr.aria-describedby]="editorForm.name().touched() && !editorForm.name().valid() ? 'editor-name-error' : null"
+        />
+        <ul class="field-errors" id="editor-name-error" aria-live="polite">
+          @if (editorForm.name().touched() && !editorForm.name().valid()) {
+            @for (err of editorForm.name().errors(); track $index) {
+              <li>{{ err.message }}</li>
+            }
+          }
+        </ul>
+      </div>
+    </div>
+
+    <div class="field-row">
+      <div class="field">
+        <label for="editor-password">
+          {{ editing() ? i18n.pick('كلمة مرور جديدة (اختياري)', 'New password (optional)') : i18n.pick('كلمة المرور', 'Password') }}
+          @if (!editing()) {
+            <span class="req" aria-hidden="true">*</span>
+          }
+        </label>
+        <input
+          id="editor-password"
+          type="password"
+          dir="ltr"
+          [formField]="editorForm.password"
+          [attr.aria-invalid]="editorForm.password().touched() && !editorForm.password().valid()"
+          [attr.aria-describedby]="editorForm.password().touched() && !editorForm.password().valid() ? 'editor-password-error' : null"
+        />
+        @if (editing()) {
+          <p class="field-hint">{{ i18n.pick('اتركه فارغًا للاحتفاظ بكلمة المرور الحالية.', 'Leave blank to keep the current password.') }}</p>
+        }
+        <ul class="field-errors" id="editor-password-error" aria-live="polite">
+          @if (editorForm.password().touched() && !editorForm.password().valid()) {
+            @for (err of editorForm.password().errors(); track $index) {
+              <li>{{ err.message }}</li>
+            }
+          }
+        </ul>
+      </div>
+      <div class="field">
+        <label for="editor-role">{{ i18n.pick('الرتبة', 'Role') }}</label>
+        <select
+          id="editor-role"
+          [formField]="editorForm.role"
+          [attr.aria-describedby]="editing() && roleLockedReason(editing()!) ? 'editor-role-hint' : null"
+        >
+          <option value="editor">{{ roleLabels.editor }}</option>
+          <option value="admin">{{ roleLabels.admin }}</option>
+        </select>
+        @if (editing(); as current) {
+          @if (roleLockedReason(current); as reason) {
+            <p class="field-hint" id="editor-role-hint">{{ reason }}</p>
+          }
+        }
+      </div>
+    </div>
+
+    <div class="dialog-actions">
+      <ta-button type="button" variant="ghost" size="sm" (click)="cancelEdit()">{{ i18n.pick('إلغاء', 'Cancel') }}</ta-button>
+      <ta-button type="submit" variant="primary" size="sm" [disabled]="saving()">{{ i18n.pick('حفظ', 'Save') }}</ta-button>
+    </div>
+  </form>
+}
+
+<ta-data-table [data]="data.list.value() ?? { items: [], total: 0, page: 1, size: 50 }" [caption]="title" [emptyMessage]="i18n.pick('لا يوجد محررون بعد.', 'No editors yet.')">
+  <ng-template #header>
+    <tr>
+      <th>{{ i18n.pick('البريد الإلكتروني', 'Email') }}</th>
+      <th>{{ i18n.pick('الاسم', 'Name') }}</th>
+      <th>{{ i18n.pick('الرتبة', 'Role') }}</th>
+      <th>{{ i18n.pick('الحالة', 'Status') }}</th>
+      <th class="visually-hidden">{{ i18n.pick('إجراءات', 'Actions') }}</th>
+    </tr>
+  </ng-template>
+  <ng-template #row let-editor>
+    <td dir="ltr" class="mono">{{ editor.email }}</td>
+    <td>{{ editor.name }}</td>
+    <td>{{ roleLabel(editor.role) }}</td>
+    <td>
+      @if (isLocked(editor)) {
+        <span class="locked-badge">{{ i18n.pick('مقفل', 'Locked') }}</span>
+      } @else {
+        <span class="muted">{{ i18n.pick('نشط', 'Active') }}</span>
+      }
+    </td>
+    <td class="row-actions">
+      <button type="button" class="link-btn" [attr.aria-label]="i18n.pick('تعديل ' + editor.name, 'Edit ' + editor.name)" (click)="startEdit(editor)">
+        {{ i18n.pick('تعديل', 'Edit') }}
+      </button>
+      @if (isLocked(editor)) {
+        <button type="button" class="link-btn" [attr.aria-label]="i18n.pick('إلغاء قفل ' + editor.name, 'Unlock ' + editor.name)" (click)="unlock(editor)">
+          {{ i18n.pick('إلغاء القفل', 'Unlock') }}
+        </button>
+      }
+      <button
+        type="button"
+        class="link-btn danger"
+        [disabled]="!!deleteBlockedReason(editor)"
+        [attr.aria-describedby]="deleteBlockedReason(editor) ? 'del-reason-' + editor.id : null"
+        [attr.aria-label]="i18n.pick('حذف ' + editor.name, 'Delete ' + editor.name)"
+        (click)="requestDelete(editor)"
+      >
+        {{ i18n.pick('حذف', 'Delete') }}
+      </button>
+      @if (deleteBlockedReason(editor); as reason) {
+        <span class="row-hint" [id]="'del-reason-' + editor.id">{{ reason }}</span>
+      }
+    </td>
+  </ng-template>
+</ta-data-table>
+
+<ta-dialog [open]="deleteTarget() !== null" labelledBy="del-editor-title" (closed)="cancelDelete()">
+  @if (deleteTarget(); as target) {
+    <div class="modal-box">
+      <h2 id="del-editor-title">{{ i18n.pick('حذف المحرر؟', 'Delete this editor?') }}</h2>
+      <p>{{ i18n.pick('سيُحذف "' + target.name + '" نهائيًا. لا يمكن التراجع عن هذا الإجراء.', 'This will permanently delete "' + target.name + '". This cannot be undone.') }}</p>
+      <div class="dialog-actions">
+        <ta-button type="button" variant="ghost" size="sm" (click)="cancelDelete()">{{ i18n.pick('إلغاء', 'Cancel') }}</ta-button>
+        <ta-button type="button" variant="primary" size="sm" [disabled]="deleting()" (click)="confirmDelete()">{{ i18n.pick('حذف', 'Delete') }}</ta-button>
+      </div>
+    </div>
+  }
+</ta-dialog>

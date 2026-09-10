@@ -44,7 +44,11 @@
               @for (social of socialChannels(); track social.id) {
                 @if (social.url) {
                   <a [href]="social.url" [attr.aria-label]="channelLabel(social)" target="_blank" rel="noopener noreferrer">
-                    {{ channelLabel(social).slice(0, 2) }}
+                    @if (social.iconAsset?.url; as iconUrl) {
+                      <ta-image [src]="iconUrl" alt="" [width]="20" [height]="20" imgClass="soc-icon" />
+                    } @else {
+                      {{ channelLabel(social).slice(0, 2) }}
+                    }
                   </a>
                 }
               }

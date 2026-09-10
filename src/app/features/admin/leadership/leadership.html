@@ -1,0 +1,225 @@
+<ta-admin-page-header [heading]="title" [description]="lede" />
+
+<div class="pdpl-banner" role="note">
+  <p>{{ pdplWarning }}</p>
+</div>
+
+@if (isCreating()) {
+  <form class="form inline-editor" [formRoot]="memberForm" (submit)="onSubmit()">
+    @if (memberForm().errors().length > 0) {
+      <p class="form-banner" role="alert">{{ memberForm().errors()[0].message }}</p>
+    }
+
+    <div class="field-row">
+      <div class="field">
+        <label for="member-type">{{ i18n.pick('النوع', 'Type') }} <span class="req" aria-hidden="true">*</span></label>
+        <select
+          id="member-type"
+          [formField]="memberForm.typeId"
+          aria-required="true"
+          [attr.aria-invalid]="memberForm.typeId().touched() && !memberForm.typeId().valid()"
+          [attr.aria-describedby]="memberForm.typeId().touched() && !memberForm.typeId().valid() ? 'member-type-error' : null"
+        >
+          <option value="">{{ i18n.pick('اختر نوعًا', 'Choose a type') }}</option>
+          @for (opt of typeOptions(); track opt.type.id) {
+            <option [value]="opt.type.id">{{ '—'.repeat(opt.depth) }} {{ opt.type.nameAr }}</option>
+          }
+        </select>
+        <ul class="field-errors" id="member-type-error" aria-live="polite">
+          @if (memberForm.typeId().touched() && !memberForm.typeId().valid()) {
+            @for (err of memberForm.typeId().errors(); track $index) {
+              <li>{{ err.message }}</li>
+            }
+          }
+        </ul>
+      </div>
+      <div class="field">
+        <label for="member-name-ar">{{ i18n.pick('الاسم (عربي)', 'Name (Arabic)') }} <span class="req" aria-hidden="true">*</span></label>
+        <input
+          id="member-name-ar"
+          type="text"
+          [formField]="memberForm.nameAr"
+          aria-required="true"
+          [attr.aria-invalid]="memberForm.nameAr().touched() && !memberForm.nameAr().valid()"
+          [attr.aria-describedby]="memberForm.nameAr().touched() && !memberForm.nameAr().valid() ? 'member-name-ar-error' : null"
+        />
+        <ul class="field-errors" id="member-name-ar-error" aria-live="polite">
+          @if (memberForm.nameAr().touched() && !memberForm.nameAr().valid()) {
+            @for (err of memberForm.nameAr().errors(); track $index) {
+              <li>{{ err.message }}</li>
+            }
+          }
+        </ul>
+      </div>
+    </div>
+
+    <div class="field-row">
+      <div class="field">
+        <label for="member-name-en">{{ i18n.pick('الاسم (English)', 'Name (English)') }}</label>
+        <input id="member-name-en" type="text" dir="ltr" [formField]="memberForm.nameEn" />
+      </div>
+      <div class="field">
+        <label for="member-title-ar">{{ i18n.pick('المسمى الوظيفي (عربي)', 'Title (Arabic)') }} <span class="req" aria-hidden="true">*</span></label>
+        <input
+          id="member-title-ar"
+          type="text"
+          [formField]="memberForm.titleAr"
+          aria-required="true"
+          [attr.aria-invalid]="memberForm.titleAr().touched() && !memberForm.titleAr().valid()"
+          [attr.aria-describedby]="memberForm.titleAr().touched() && !memberForm.titleAr().valid() ? 'member-title-ar-error' : null"
+        />
+        <ul class="field-errors" id="member-title-ar-error" aria-live="polite">
+          @if (memberForm.titleAr().touched() && !memberForm.titleAr().valid()) {
+            @for (err of memberForm.titleAr().errors(); track $index) {
+              <li>{{ err.message }}</li>
+            }
+          }
+        </ul>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="member-title-en">{{ i18n.pick('المسمى الوظيفي (English)', 'Title (English)') }}</label>
+      <input id="member-title-en" type="text" dir="ltr" [formField]="memberForm.titleEn" />
+    </div>
+
+    <div class="field-row">
+      <div class="field">
+        <label for="member-phone">{{ i18n.pick('رقم الجوال', 'Mobile number') }}</label>
+        <input
+          id="member-phone"
+          type="text"
+          dir="ltr"
+          placeholder="05X XXX XXXX"
+          [formField]="memberForm.phone"
+          [attr.aria-invalid]="memberForm.phone().touched() && !memberForm.phone().valid()"
+          [attr.aria-describedby]="'member-phone-hint' + (memberForm.phone().touched() && !memberForm.phone().valid() ? ' member-phone-error' : '')"
+        />
+        <p class="field-hint" id="member-phone-hint">{{ pdplWarning }}</p>
+        <ul class="field-errors" id="member-phone-error" aria-live="polite">
+          @if (memberForm.phone().touched() && !memberForm.phone().valid()) {
+            @for (err of memberForm.phone().errors(); track $index) {
+              <li>{{ err.message }}</li>
+            }
+          }
+        </ul>
+      </div>
+      <div class="field">
+        <label for="member-email">{{ i18n.pick('البريد الإلكتروني', 'Email') }}</label>
+        <input
+          id="member-email"
+          type="email"
+          dir="ltr"
+          [formField]="memberForm.email"
+          [attr.aria-invalid]="memberForm.email().touched() && !memberForm.email().valid()"
+          [attr.aria-describedby]="'member-email-hint' + (memberForm.email().touched() && !memberForm.email().valid() ? ' member-email-error' : '')"
+        />
+        <p class="field-hint" id="member-email-hint">{{ pdplWarning }}</p>
+        <ul class="field-errors" id="member-email-error" aria-live="polite">
+          @if (memberForm.email().touched() && !memberForm.email().valid()) {
+            @for (err of memberForm.email().errors(); track $index) {
+              <li>{{ err.message }}</li>
+            }
+          }
+        </ul>
+      </div>
+    </div>
+
+    <div class="field-row">
+      <div class="field">
+        <label for="member-brief-ar">{{ i18n.pick('نبذة (عربي)', 'Brief (Arabic)') }}</label>
+        <textarea id="member-brief-ar" rows="2" [formField]="memberForm.briefAr"></textarea>
+      </div>
+      <div class="field">
+        <label for="member-brief-en">{{ i18n.pick('نبذة (English)', 'Brief (English)') }}</label>
+        <textarea id="member-brief-en" rows="2" dir="ltr" [formField]="memberForm.briefEn"></textarea>
+      </div>
+    </div>
+
+    <div class="field">
+      <span class="thumb-label">{{ i18n.pick('الصورة الشخصية', 'Profile picture') }}</span>
+      <div class="thumb-row">
+        @if (photo(); as p) {
+          @if (p.url) {
+            <img class="thumb-preview round" [src]="p.url" [alt]="i18n.pick(p.altAr ?? '', p.altEn)" />
+          }
+          <ta-button type="button" variant="ghost" size="sm" (click)="pickPhoto()">{{ i18n.pick('تغيير', 'Change') }}</ta-button>
+          <ta-button type="button" variant="ghost" size="sm" (click)="clearPhoto()">{{ i18n.pick('إزالة', 'Remove') }}</ta-button>
+        } @else {
+          <ta-button type="button" variant="lite" size="sm" (click)="pickPhoto()">{{ i18n.pick('اختيار صورة', 'Choose an image') }}</ta-button>
+        }
+      </div>
+    </div>
+
+    <label class="published-toggle">
+      <input type="checkbox" [checked]="model().published" (change)="model.set({ ...model(), published: $any($event.target).checked })" />
+      {{ i18n.pick('منشور', 'Published') }}
+    </label>
+
+    <div class="dialog-actions">
+      <ta-button type="button" variant="ghost" size="sm" (click)="cancelEdit()">{{ i18n.pick('إلغاء', 'Cancel') }}</ta-button>
+      <ta-button type="submit" variant="primary" size="sm" [disabled]="saving()">{{ i18n.pick('حفظ', 'Save') }}</ta-button>
+    </div>
+  </form>
+}
+
+@for (opt of typeOptions(); track opt.type.id) {
+  <section class="panel" [style.margin-inline-start.px]="opt.depth * 24">
+    <div class="panel-head">
+      <h2>{{ opt.type.nameAr }}</h2>
+      <ta-button type="button" variant="lite" size="sm" (click)="startCreate(opt.type)">+ {{ i18n.pick('إضافة عضو', 'Add member') }}</ta-button>
+    </div>
+
+    @if (membersFor(opt.type.id).length === 0) {
+      <p class="state">{{ i18n.pick('لا يوجد أعضاء بعد.', 'No members yet.') }}</p>
+    } @else {
+      <ta-reorder-list [items]="membersFor(opt.type.id)" [caption]="opt.type.nameAr" (reordered)="onReorder($event)">
+        <ng-template #item let-member>
+          <div class="member-row">
+            @if (member.photo?.url) {
+              <img class="row-thumb round" [src]="member.photo.url" [alt]="i18n.pick(member.photo.altAr ?? '', member.photo.altEn)" />
+            }
+            <div class="member-name">
+              <b>{{ member.nameAr }}</b>
+              <span class="muted">{{ member.titleAr }}</span>
+            </div>
+            @if (!member.published) {
+              <span class="draft-badge">{{ i18n.pick('مسودة', 'Draft') }}</span>
+            }
+            <div class="row-actions">
+              <button
+                type="button"
+                class="link-btn"
+                [attr.aria-label]="i18n.pick('تعديل ' + member.nameAr, 'Edit ' + (member.nameEn || member.nameAr))"
+                (click)="startEdit(member)"
+              >
+                {{ i18n.pick('تعديل', 'Edit') }}
+              </button>
+              <button
+                type="button"
+                class="link-btn danger"
+                [attr.aria-label]="i18n.pick('حذف ' + member.nameAr, 'Delete ' + (member.nameEn || member.nameAr))"
+                (click)="requestDelete(member)"
+              >
+                {{ i18n.pick('حذف', 'Delete') }}
+              </button>
+            </div>
+          </div>
+        </ng-template>
+      </ta-reorder-list>
+    }
+  </section>
+}
+
+<ta-dialog [open]="deleteTarget() !== null" labelledBy="del-member-title" (closed)="cancelDelete()">
+  @if (deleteTarget(); as target) {
+    <div class="modal-box">
+      <h2 id="del-member-title">{{ i18n.pick('حذف العضو؟', 'Delete this member?') }}</h2>
+      <p>{{ i18n.pick('سيُحذف "' + target.nameAr + '" نهائيًا. لا يمكن التراجع عن هذا الإجراء.', 'This will permanently delete "' + (target.nameEn || target.nameAr) + '". This cannot be undone.') }}</p>
+      <div class="dialog-actions">
+        <ta-button type="button" variant="ghost" size="sm" (click)="cancelDelete()">{{ i18n.pick('إلغاء', 'Cancel') }}</ta-button>
+        <ta-button type="button" variant="primary" size="sm" [disabled]="deleting()" (click)="confirmDelete()">{{ i18n.pick('حذف', 'Delete') }}</ta-button>
+      </div>
+    </div>
+  }
+</ta-dialog>

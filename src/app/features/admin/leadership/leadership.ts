@@ -1,0 +1,249 @@
+import { Component, computed, inject, signal } from '@angular/core';
+import { FormField, FormRoot, email as emailValidator, form, maxLength, pattern, required, submit } from '@angular/forms/signals';
+import { AssetRef } from '../../../core/admin-media.data';
+import { AdminLeadershipData, CreateLeadershipMemberDto, LeadershipMember } from '../../../core/admin-leadership.data';
+import { AdminLeadershipTypesData, LeadershipType } from '../../../core/admin-leadership-types.data';
+import { I18nService } from '../../../core/i18n';
+import { SeoService } from '../../../core/seo.service';
+import { mapSubmissionError } from '../../../core/signal-forms.util';
+import { AdminPageHeader } from '../../../shared/ui/admin-page-header/admin-page-header';
+import { Button } from '../../../shared/ui/button/button';
+import { Dialog } from '../../../shared/ui/dialog/dialog';
+import { MediaPickerService } from '../../../shared/ui/media-picker/media-picker.service';
+import { ReorderList } from '../../../shared/ui/reorder-list/reorder-list';
+
+interface MemberFormModel {
+  typeId: string;
+  nameAr: string;
+  nameEn: string;
+  titleAr: string;
+  titleEn: string;
+  phone: string;
+  email: string;
+  briefAr: string;
+  briefEn: string;
+  photoId: string | null;
+  published: boolean;
+}
+
+// leadership.service.ts's CreateLeadershipMemberDto: Saudi mobile, spaces optional on input,
+// normalized server-side to "0XX XXX XXXX".
+const PHONE_PATTERN = /^0\d{2}\s?\d{3}\s?\d{4}$/;
+
+interface TypeOption {
+  type: LeadershipType;
+  depth: number;
+}
+
+/**
+ * FR-38 / FR-65. Grouped by type (a flat, depth-indented render of the leadership-types tree —
+ * the same data leadership-types.ts turns into a nested tree, just walked once here since
+ * members only need "which type, in tree order", not the tree shape itself). The PDPL warning
+ * is a persistent amber banner, not a tooltip (FR-38's explicit acceptance criterion) — phone
+ * is personal data that will be scraped once published.
+ */
+@Component({
+  selector: 'ta-admin-leadership',
+  imports: [AdminPageHeader, Button, Dialog, FormField, FormRoot, ReorderList],
+  templateUrl: './leadership.html',
+  styleUrl: './leadership.css',
+})
+export class Leadership {
+  private readonly seo = inject(SeoService);
+  private readonly picker = inject(MediaPickerService);
+  protected readonly data = inject(AdminLeadershipData);
+  protected readonly typesData = inject(AdminLeadershipTypesData);
+  protected readonly i18n = inject(I18nService);
+
+  protected readonly title = this.i18n.pick('القيادة', 'Leadership');
+  protected readonly lede = this.i18n.pick('المدير التنفيذي وأعضاء مجلس الإدارة والفريق.', 'The executive director, board members and staff.');
+  protected readonly pdplWarning = this.i18n.pick(
+    'هذه بيانات شخصية وستكون منشورة للعامة وقابلة للجمع الآلي. تأكد من الحصول على موافقة العضو قبل النشر.',
+    'This is personal data that will be public and machine-harvestable. Confirm the member has consented before publishing.',
+  );
+
+  protected readonly editing = signal<LeadershipMember | null>(null);
+  protected readonly isCreating = signal(false);
+  protected readonly createType = signal<LeadershipType | null>(null);
+  protected readonly saving = signal(false);
+  protected readonly photo = signal<AssetRef | null>(null);
+  protected readonly deleteTarget = signal<LeadershipMember | null>(null);
+  protected readonly deleting = signal(false);
+
+  /** Flat, depth-indented type list, in tree order — reused both for the section headings and
+   *  the "type" select's options. */
+  protected readonly typeOptions = computed<TypeOption[]>(() => {
+    const items = this.typesData.list.value()?.items ?? [];
+    const byParent = new Map<string | null, LeadershipType[]>();
+    for (const item of items) {
+      const key = item.parentId;
+      if (!byParent.has(key)) byParent.set(key, []);
+      byParent.get(key)!.push(item);
+    }
+    for (const list of byParent.values()) list.sort((a, b) => a.sort - b.sort);
+    const flat: TypeOption[] = [];
+    const walk = (parentId: string | null, depth: number) => {
+      for (const type of byParent.get(parentId) ?? []) {
+        flat.push({ type, depth });
+        walk(type.id, depth + 1);
+      }
+    };
+    walk(null, 0);
+    return flat;
+  });
+
+  protected readonly membersByType = computed<Map<string, LeadershipMember[]>>(() => {
+    const items = this.data.list.value()?.items ?? [];
+    const map = new Map<string, LeadershipMember[]>();
+    for (const member of items) {
+      if (!map.has(member.typeId)) map.set(member.typeId, []);
+      map.get(member.typeId)!.push(member);
+    }
+    for (const list of map.values()) list.sort((a, b) => a.sort - b.sort);
+    return map;
+  });
+
+  protected readonly model = signal<MemberFormModel>(this.emptyModel());
+  protected readonly memberForm = form(this.model, (f) => {
+    required(f.typeId, { message: this.i18n.pick('النوع مطلوب.', 'Type is required.') });
+    required(f.nameAr, { message: this.i18n.pick('الاسم بالعربية مطلوب.', 'The Arabic name is required.') });
+    maxLength(f.nameAr, 160, { message: this.i18n.pick('160 حرفًا كحد أقصى.', 'Maximum 160 characters.') });
+    required(f.titleAr, { message: this.i18n.pick('المسمى الوظيفي بالعربية مطلوب.', 'The Arabic title is required.') });
+    maxLength(f.titleAr, 160, { message: this.i18n.pick('160 حرفًا كحد أقصى.', 'Maximum 160 characters.') });
+    pattern(f.phone, PHONE_PATTERN, {
+      message: this.i18n.pick('صيغة سعودية: 05X XXX XXXX', 'Saudi format: 05X XXX XXXX'),
+      when: ({ value }) => value().length > 0,
+    });
+    emailValidator(f.email, {
+      message: this.i18n.pick('بريد إلكتروني غير صالح.', 'Not a valid email.'),
+      when: ({ value }) => value().length > 0,
+    });
+  });
+
+  constructor() {
+    this.seo.setAdminTitle(`${this.title} — ${this.i18n.pick('لوحة تحكم تعلم', 'ta3lom admin')}`);
+  }
+
+  private emptyModel(): MemberFormModel {
+    return { typeId: '', nameAr: '', nameEn: '', titleAr: '', titleEn: '', phone: '', email: '', briefAr: '', briefEn: '', photoId: null, published: true };
+  }
+
+  protected membersFor(typeId: string): LeadershipMember[] {
+    return this.membersByType().get(typeId) ?? [];
+  }
+
+  protected startCreate(type: LeadershipType): void {
+    this.isCreating.set(true);
+    this.editing.set(null);
+    this.createType.set(type);
+    this.photo.set(null);
+    this.model.set({ ...this.emptyModel(), typeId: type.id });
+  }
+
+  protected startEdit(member: LeadershipMember): void {
+    this.isCreating.set(true);
+    this.editing.set(member);
+    this.createType.set(null);
+    this.photo.set(member.photo);
+    this.model.set({
+      typeId: member.typeId,
+      nameAr: member.nameAr,
+      nameEn: member.nameEn ?? '',
+      titleAr: member.titleAr,
+      titleEn: member.titleEn ?? '',
+      phone: member.phone ?? '',
+      email: member.email ?? '',
+      briefAr: member.briefAr ?? '',
+      briefEn: member.briefEn ?? '',
+      photoId: member.photoId,
+      published: member.published,
+    });
+  }
+
+  protected cancelEdit(): void {
+    this.isCreating.set(false);
+    this.editing.set(null);
+    this.createType.set(null);
+  }
+
+  protected async pickPhoto(): Promise<void> {
+    const asset = await this.picker.pick({ filter: 'image' });
+    if (!asset) return;
+    this.photo.set(asset);
+    this.model.set({ ...this.model(), photoId: asset.id });
+  }
+
+  protected clearPhoto(): void {
+    this.photo.set(null);
+    this.model.set({ ...this.model(), photoId: null });
+  }
+
+  private buildDto(value: MemberFormModel): CreateLeadershipMemberDto {
+    return {
+      typeId: value.typeId,
+      nameAr: value.nameAr,
+      nameEn: value.nameEn || undefined,
+      titleAr: value.titleAr,
+      titleEn: value.titleEn || undefined,
+      phone: value.phone || undefined,
+      email: value.email || undefined,
+      briefAr: value.briefAr || undefined,
+      briefEn: value.briefEn || undefined,
+      photoId: value.photoId,
+      published: value.published,
+    };
+  }
+
+  protected async onSubmit(): Promise<void> {
+    this.saving.set(true);
+    const ok = await submit(this.memberForm, {
+      action: async () => {
+        const value = this.model();
+        try {
+          const current = this.editing();
+          const dto = this.buildDto(value);
+          if (current) {
+            await this.data.update(current.id, dto);
+          } else {
+            await this.data.create(dto);
+          }
+          return undefined;
+        } catch (error) {
+          return mapSubmissionError(
+            this.memberForm,
+            error,
+            this.i18n.pick('محاولات كثيرة. حاول لاحقًا.', 'Too many attempts. Try again later.'),
+            this.i18n.pick('تعذّر الحفظ.', 'Could not save.'),
+            this.i18n,
+          );
+        }
+      },
+    });
+    this.saving.set(false);
+    if (ok) this.cancelEdit();
+  }
+
+  protected async onReorder(ids: string[]): Promise<void> {
+    await this.data.reorder(ids);
+  }
+
+  protected requestDelete(member: LeadershipMember): void {
+    this.deleteTarget.set(member);
+  }
+
+  protected cancelDelete(): void {
+    this.deleteTarget.set(null);
+  }
+
+  protected async confirmDelete(): Promise<void> {
+    const target = this.deleteTarget();
+    if (!target) return;
+    this.deleting.set(true);
+    try {
+      await this.data.remove(target.id);
+      this.deleteTarget.set(null);
+    } finally {
+      this.deleting.set(false);
+    }
+  }
+}

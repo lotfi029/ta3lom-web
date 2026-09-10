@@ -2,10 +2,11 @@ import { Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ContactChannel, ContactChannelsData } from '../../core/contact-channels.data';
 import { I18nService } from '../../core/i18n';
+import { Image } from '../../shared/ui/image/image';
 
 @Component({
   selector: 'ta-footer',
-  imports: [RouterLink],
+  imports: [RouterLink, Image],
   templateUrl: './footer.html',
   styleUrl: './footer.css',
 })

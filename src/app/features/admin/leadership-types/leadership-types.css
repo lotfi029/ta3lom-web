@@ -1,0 +1,129 @@
+.inline-editor {
+  background: var(--gray);
+  border-radius: var(--r);
+  padding: var(--space-5);
+  margin-block-end: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.field-row {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-4);
+}
+
+@media (width >= 700px) {
+  .field-row {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.field-hint {
+  font-size: 0.8rem;
+  color: var(--muted);
+  margin: var(--space-1) 0 0;
+}
+
+.field-hint.error {
+  color: var(--danger);
+}
+
+.parent-hint {
+  background: var(--tint);
+  padding: var(--space-3);
+  border-radius: var(--r);
+  color: var(--brand-900);
+}
+
+.published-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 0.9rem;
+  min-block-size: 44px;
+}
+
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-3);
+}
+
+.panel {
+  background: var(--bg);
+  border-radius: var(--rc);
+  padding: var(--space-6);
+}
+
+.state {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.type-tree {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.child-li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.reorder-buttons {
+  display: flex;
+  gap: var(--space-1);
+  flex-shrink: 0;
+  padding-block-start: 2px;
+}
+
+.reorder-buttons button {
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--bg);
+  cursor: pointer;
+}
+
+.reorder-buttons button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.reorder-buttons button:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+.child-node {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.ref-list {
+  margin: 0 0 var(--space-5);
+  padding-inline-start: var(--space-6);
+}
+
+.ref-list .muted {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.modal-box {
+  padding: var(--space-6);
+  max-inline-size: 420px;
+}
+
+.modal-box p {
+  color: var(--ink-2);
+  font-size: 0.9rem;
+}

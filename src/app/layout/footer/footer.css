@@ -107,3 +107,10 @@
   background: var(--brand);
   transform: translateY(-2px);
 }
+
+.soc a .soc-icon {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+  border-radius: 50%;
+}

@@ -41,13 +41,31 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
     ],
   },
   {
+    key: 'organisation',
+    labelAr: 'التنظيم',
+    labelEn: 'Organisation',
+    items: [
+      { key: 'about', labelAr: 'من نحن', labelEn: 'About', path: '/admin/about' },
+      { key: 'partners', labelAr: 'الشركاء', labelEn: 'Partners', path: '/admin/partners' },
+      { key: 'leadership-types', labelAr: 'أنواع القيادة', labelEn: 'Leadership types', path: '/admin/leadership-types' },
+      { key: 'leadership', labelAr: 'القيادة', labelEn: 'Leadership', path: '/admin/leadership' },
+    ],
+  },
+  {
     key: 'site',
     labelAr: 'الموقع',
     labelEn: 'Site',
     items: [
+      { key: 'contact-channels', labelAr: 'بيانات التواصل', labelEn: 'Contact details', path: '/admin/contact-channels' },
       { key: 'stats', labelAr: 'الإحصاءات', labelEn: 'Stats', path: '/admin/stats' },
       { key: 'submissions', labelAr: 'النماذج الواردة', labelEn: 'Submissions', path: '/admin/submissions' },
       { key: 'audit', labelAr: 'سجل التدقيق', labelEn: 'Audit log', path: '/admin/audit', adminOnly: true },
     ],
+  },
+  {
+    key: 'editors',
+    labelAr: 'المحررون',
+    labelEn: 'Editors',
+    items: [{ key: 'editors', labelAr: 'المحررون', labelEn: 'Editors', path: '/admin/editors', adminOnly: true }],
   },
 ];

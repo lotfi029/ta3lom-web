@@ -39,7 +39,7 @@
           [attr.aria-invalid]="programForm.categoryId().touched() && !programForm.categoryId().valid()"
           [attr.aria-describedby]="programForm.categoryId().touched() && !programForm.categoryId().valid() ? 'prog-category-error' : null"
         >
-          <option value="" disabled>{{ i18n.pick('اختر تصنيفًا', 'Choose a category') }}</option>
+          <option value="">{{ i18n.pick('اختر تصنيفًا', 'Choose a category') }}</option>
           @for (cat of categoriesData.programCategories.value()?.items ?? []; track cat.id) {
             <option [value]="cat.id">{{ i18n.pick(cat.nameAr, cat.nameEn) }}</option>
           }

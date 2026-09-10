@@ -1,0 +1,153 @@
+<ta-admin-page-header [heading]="title" [description]="lede" [addLabel]="i18n.pick('+ نوع جذري', '+ Root type')" (add)="startCreateRoot()" />
+
+@if (isCreating()) {
+  <form class="form inline-editor" [formRoot]="typeForm" (submit)="onSubmit()">
+    @if (typeForm().errors().length > 0) {
+      <p class="form-banner" role="alert">{{ typeForm().errors()[0].message }}</p>
+    }
+
+    @if (createParent(); as parent) {
+      <p class="field-hint parent-hint">{{ i18n.pick('نوع فرعي لـ: ', 'Sub-type of: ') }}<b>{{ parent.nameAr }}</b></p>
+    }
+
+    @if (typeForm.parentId().errors().length > 0) {
+      <!-- Server-side depth/cycle rejections land on the `parentId` field — the parent select
+           only renders in edit mode, so a create-child submission needs this shown here too,
+           or a depth violation would fail with no visible feedback at all. Also referenced by
+           the #type-parent select's aria-describedby below, so a screen-reader user who tabs
+           straight to that field (rather than reading the form top-to-bottom) still hears it. -->
+      <p class="field-hint error" id="type-parent-error" role="alert">{{ typeForm.parentId().errors()[0].message }}</p>
+    }
+
+    <div class="field-row">
+      <div class="field">
+        <label for="type-slug">{{ i18n.pick('الرابط', 'Slug') }} <span class="req" aria-hidden="true">*</span></label>
+        <input
+          id="type-slug"
+          type="text"
+          dir="ltr"
+          [formField]="typeForm.slug"
+          aria-required="true"
+          [attr.aria-invalid]="typeForm.slug().touched() && !typeForm.slug().valid()"
+          [attr.aria-describedby]="typeForm.slug().touched() && !typeForm.slug().valid() ? 'type-slug-error' : null"
+        />
+        @if (editing()) {
+          <p class="field-hint">{{ i18n.pick('لا يمكن تغيير الرابط بعد الإنشاء.', 'The slug cannot be changed after creation.') }}</p>
+        }
+        <ul class="field-errors" id="type-slug-error" aria-live="polite">
+          @if (typeForm.slug().touched() && !typeForm.slug().valid()) {
+            @for (err of typeForm.slug().errors(); track $index) {
+              <li>{{ err.message }}</li>
+            }
+          }
+        </ul>
+      </div>
+      <div class="field">
+        <label for="type-name-ar">{{ i18n.pick('الاسم (عربي)', 'Name (Arabic)') }} <span class="req" aria-hidden="true">*</span></label>
+        <input
+          id="type-name-ar"
+          type="text"
+          [formField]="typeForm.nameAr"
+          aria-required="true"
+          [attr.aria-invalid]="typeForm.nameAr().touched() && !typeForm.nameAr().valid()"
+          [attr.aria-describedby]="typeForm.nameAr().touched() && !typeForm.nameAr().valid() ? 'type-name-ar-error' : null"
+        />
+        <ul class="field-errors" id="type-name-ar-error" aria-live="polite">
+          @if (typeForm.nameAr().touched() && !typeForm.nameAr().valid()) {
+            @for (err of typeForm.nameAr().errors(); track $index) {
+              <li>{{ err.message }}</li>
+            }
+          }
+        </ul>
+      </div>
+    </div>
+
+    <div class="field-row">
+      <div class="field">
+        <label for="type-name-en">{{ i18n.pick('الاسم (English)', 'Name (English)') }}</label>
+        <input id="type-name-en" type="text" dir="ltr" [formField]="typeForm.nameEn" />
+      </div>
+      @if (editing()) {
+        <div class="field">
+          <label for="type-parent">{{ i18n.pick('النوع الأصل', 'Parent type') }}</label>
+          <select
+            id="type-parent"
+            [attr.aria-invalid]="typeForm.parentId().errors().length > 0"
+            [attr.aria-describedby]="typeForm.parentId().errors().length > 0 ? 'type-parent-error type-parent-hint' : 'type-parent-hint'"
+            (change)="model.set({ ...model(), parentId: $any($event.target).value || null })"
+          >
+            <option value="" [selected]="model().parentId === null">{{ i18n.pick('— بلا أصل (جذري) —', '— No parent (root) —') }}</option>
+            @for (opt of parentOptions(); track opt.type.id) {
+              <option [value]="opt.type.id" [selected]="model().parentId === opt.type.id">
+                {{ '—'.repeat(opt.depth) }} {{ opt.type.nameAr }}
+              </option>
+            }
+          </select>
+          <p class="field-hint" id="type-parent-hint">{{ i18n.pick('حتى ثلاثة مستويات؛ يرفض الخادم أي إعادة تصنيف تتجاوز ذلك.', 'Up to three levels; the server refuses any reparenting beyond that.') }}</p>
+        </div>
+      }
+    </div>
+
+    <label class="published-toggle">
+      <input type="checkbox" [checked]="model().published" (change)="model.set({ ...model(), published: $any($event.target).checked })" />
+      {{ i18n.pick('منشور', 'Published') }}
+    </label>
+    <p class="field-hint">{{ i18n.pick('إلغاء نشر نوع يخفي كل الفرع بأكمله، بما في ذلك الأعضاء المنشورين تحته.', 'Unpublishing a type hides its whole branch, including published members underneath it.') }}</p>
+
+    <div class="dialog-actions">
+      <ta-button type="button" variant="ghost" size="sm" (click)="cancelEdit()">{{ i18n.pick('إلغاء', 'Cancel') }}</ta-button>
+      <ta-button type="submit" variant="primary" size="sm" [disabled]="saving()">{{ i18n.pick('حفظ', 'Save') }}</ta-button>
+    </div>
+  </form>
+}
+
+<div class="panel">
+  @if (roots().length === 0) {
+    <p class="state">{{ i18n.pick('لا توجد أنواع بعد.', 'No types yet.') }}</p>
+  } @else {
+    <ol class="type-tree" [attr.aria-label]="title">
+      @for (node of roots(); track node.type.id; let i = $index, count = $count) {
+        <li class="child-li">
+          <span class="reorder-buttons">
+            <button type="button" [attr.aria-label]="i18n.pick('نقل للأعلى', 'Move up')" [disabled]="i === 0" (click)="onReorder(moveRoot(i, -1))">↑</button>
+            <button type="button" [attr.aria-label]="i18n.pick('نقل للأسفل', 'Move down')" [disabled]="i === count - 1" (click)="onReorder(moveRoot(i, 1))">↓</button>
+          </span>
+          <ta-leadership-type-node
+            class="child-node"
+            [node]="node"
+            (editType)="startEdit($event)"
+            (addChild)="startCreateChild($event)"
+            (deleteType)="requestDelete($event)"
+            (reorderChildren)="onReorder($event)"
+          />
+        </li>
+      }
+    </ol>
+  }
+</div>
+
+<ta-dialog [open]="deleteTarget() !== null" labelledBy="del-type-title" (closed)="cancelDelete()">
+  @if (deleteTarget(); as target) {
+    <div class="modal-box">
+      @if (deleteReferences(); as refs) {
+        <h2 id="del-type-title">{{ i18n.pick('لا يمكن حذف هذا النوع', 'Cannot delete this type') }}</h2>
+        <p>{{ i18n.pick('يستخدمه ' + refs.length + ' عنصر:', 'Used by ' + refs.length + ' item(s):') }}</p>
+        <ul class="ref-list">
+          @for (ref of refs; track ref.id) {
+            <li>{{ ref.titleAr }} <span class="muted">({{ ref.relation }})</span></li>
+          }
+        </ul>
+        <div class="dialog-actions">
+          <ta-button type="button" variant="primary" size="sm" (click)="cancelDelete()">{{ i18n.pick('حسنًا', 'OK') }}</ta-button>
+        </div>
+      } @else {
+        <h2 id="del-type-title">{{ i18n.pick('حذف النوع؟', 'Delete this type?') }}</h2>
+        <p>{{ i18n.pick('سيُحذف "' + target.nameAr + '" نهائيًا. لا يمكن التراجع عن هذا الإجراء.', 'This will permanently delete "' + (target.nameEn || target.nameAr) + '". This cannot be undone.') }}</p>
+        <div class="dialog-actions">
+          <ta-button type="button" variant="ghost" size="sm" (click)="cancelDelete()">{{ i18n.pick('إلغاء', 'Cancel') }}</ta-button>
+          <ta-button type="button" variant="primary" size="sm" [disabled]="deleting()" (click)="confirmDelete()">{{ i18n.pick('حذف', 'Delete') }}</ta-button>
+        </div>
+      }
+    </div>
+  }
+</ta-dialog>

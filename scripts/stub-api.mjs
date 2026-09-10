@@ -111,8 +111,8 @@ function asset(overrides) {
 
 const db = {
   editors: [
-    { id: nid(), email: 'admin@ta3lom.sa', name: 'مدير النظام', password: 'password123', role: 'admin', locked: false, createdAt: now() },
-    { id: nid(), email: 'editor@ta3lom.sa', name: 'محرر المحتوى', password: 'password123', role: 'editor', locked: false, createdAt: now() },
+    { id: nid(), email: 'admin@ta3lom.sa', name: 'مدير النظام', password: 'password123', role: 'admin', lockedUntil: null, lastLoginAt: null, createdAt: now(), updatedAt: now() },
+    { id: nid(), email: 'editor@ta3lom.sa', name: 'محرر المحتوى', password: 'password123', role: 'editor', lockedUntil: null, lastLoginAt: null, createdAt: now(), updatedAt: now() },
   ],
   refreshTokens: new Map(), // token -> { editorId, familyId }
   accessTokens: new Map(), // token -> { editorId, expiresAt }
@@ -564,7 +564,8 @@ on('POST', '/auth/login', (req, res, { body }) => {
   if (!editor || editor.password !== body?.password) {
     throw new ApiError(401, 'UNAUTHENTICATED', 'Invalid email or password');
   }
-  if (editor.locked) throw new ApiError(401, 'UNAUTHENTICATED', 'Account locked');
+  if (editor.lockedUntil && new Date(editor.lockedUntil).getTime() > Date.now()) throw new ApiError(401, 'UNAUTHENTICATED', 'Account locked');
+  editor.lastLoginAt = now();
   const { accessToken, refreshToken, expiresIn } = mintTokens(editor);
   setRefreshCookie(res, refreshToken);
   sendJson(res, 200, { accessToken, expiresIn, editor: editorSummary(editor) });
@@ -696,12 +697,25 @@ function withUsageCount(c) {
 function partnerDto(p) {
   return { ...p, logo: assetRef(p.logoId) };
 }
+// Public mapper omits phone/email entirely when unset (Saudi PDPL) — confirmed against
+// leadership.mapper.ts. The admin mapper below always includes both as `string | null`, since
+// an editor needs the real value to edit it.
 function leadershipDto(l) {
   const t = db.leadershipTypes.find((x) => x.id === l.typeId);
   const out = { ...l, type: t ? { id: t.id, slug: t.slug, nameAr: t.nameAr, nameEn: t.nameEn } : null, photo: assetRef(l.photoId) };
   if (!out.phone) delete out.phone;
   if (!out.email) delete out.email;
   return out;
+}
+function adminLeadershipDto(l) {
+  const t = db.leadershipTypes.find((x) => x.id === l.typeId);
+  return {
+    ...l,
+    type: t ? { id: t.id, slug: t.slug, nameAr: t.nameAr, nameEn: t.nameEn } : null,
+    photo: assetRef(l.photoId),
+    phone: l.phone ?? null,
+    email: l.email ?? null,
+  };
 }
 function contactChannelDto(c) {
   return { ...c, iconAsset: assetRef(c.iconId) };
@@ -733,7 +747,7 @@ function editorSummary(e) {
   return { id: e.id, name: e.name, email: e.email, role: e.role };
 }
 function editorDto(e) {
-  return { id: e.id, name: e.name, email: e.email, role: e.role, locked: e.locked, createdAt: e.createdAt };
+  return { id: e.id, name: e.name, email: e.email, role: e.role, lockedUntil: e.lockedUntil, lastLoginAt: e.lastLoginAt, createdAt: e.createdAt, updatedAt: e.updatedAt };
 }
 
 function mintTokens(editor, familyId = nid()) {
@@ -781,8 +795,9 @@ function standardFive(name, store, opts = {}) {
   if (allowCreate) {
     on('POST', `/admin/${name}`, (req, res, { body }) => {
       const actor = requireAuth(req, requiredRole);
+      if (opts.validate) opts.validate(body, null, store);
       if (opts.publish && body?.published) opts.publish(body);
-      const row = { id: nid(), sort: store.length, createdAt: now(), updatedAt: now(), published: false, ...body };
+      const row = { id: nid(), sort: store.length, createdAt: now(), updatedAt: now(), published: opts.defaultPublished ?? false, ...body };
       store.push(row);
       recordAudit(actor, `${name}.create`, name, row.id);
       sendJson(res, 201, toDto(row));
@@ -814,6 +829,7 @@ function standardFive(name, store, opts = {}) {
     const row = store.find((x) => x.id === params.id);
     if (!row) throw new ApiError(404, 'NOT_FOUND', `${name} not found`);
     const merged = { ...row, ...body };
+    if (opts.validate) opts.validate(merged, row, store);
     if (opts.publish && merged.published) opts.publish(merged);
     Object.assign(row, body, { updatedAt: now() });
     recordAudit(actor, `${name}.update`, name, row.id);
@@ -880,27 +896,108 @@ standardFive('categories', db.categories, {
   listFilter: (c, query) => !query.scope || c.scope === query.scope,
   reorderScope: (x) => x.scope,
 });
-standardFive('partners', db.partners, { toDto: partnerDto, publish: (row) => assertPublishable([row.logoId]) });
+standardFive('partners', db.partners, {
+  toDto: partnerDto,
+  // Confirmed against list-partners.dto.ts / partners.admin.controller.ts: `?type=` filters
+  // the admin list the same as the public one. Reorder is per-type too (partners.service.ts)
+  // — three separate award/donor/executive groups, not one flat list.
+  listFilter: (p, query) => !query.type || p.type === query.type,
+  reorderScope: (x) => x.type,
+  publish: (row) => assertPublishable([row.logoId]),
+});
 standardFive('leadership', db.leadership, {
-  toDto: leadershipDto,
+  toDto: adminLeadershipDto,
   reorderScope: (x) => x.typeId,
   publish: (row) => assertPublishable([row.photoId]),
 });
 standardFive('leadership-types', db.leadershipTypes, {
   toDto: (t) => t,
   reorderScope: (x) => x.parentId,
+  // Confirmed against leadership-types.service.ts: published defaults true here (every other
+  // module in this file defaults false) and MAX_DEPTH is 3.
+  defaultPublished: true,
   referencedBy: (t) => {
     const refs = [];
     for (const m of db.leadership.filter((l) => l.typeId === t.id)) refs.push({ entity: 'leadership', id: m.id, titleAr: m.nameAr, relation: 'type' });
     for (const c of db.leadershipTypes.filter((x) => x.parentId === t.id)) refs.push({ entity: 'leadership-type', id: c.id, titleAr: c.nameAr, relation: 'parent' });
     return refs;
   },
+  // Mirrors assertParentValid (leadership-types.service.ts): depth of the new parent + 1, plus
+  // whatever subtree already hangs below the node being moved, must not exceed 3; and the new
+  // parent must not be the node itself or one of its own descendants (a cycle).
+  validate: (candidate, existingRow, store) => {
+    const parentId = candidate.parentId ?? null;
+    if (parentId === null) return;
+    const selfId = existingRow?.id;
+    if (parentId === selfId) {
+      throw new ApiError(400, 'VALIDATION_FAILED', 'A type cannot be its own parent', { fields: { parentId: 'cannot be itself' } });
+    }
+    let cursor = store.find((t) => t.id === parentId);
+    if (!cursor) throw new ApiError(400, 'VALIDATION_FAILED', 'Validation failed', { fields: { parentId: 'parent type not found' } });
+    // Walk up from the candidate parent to the root, counting depth and checking the new
+    // parent isn't one of this node's own descendants (a cycle).
+    let depthOfParent = 0;
+    const seen = new Set();
+    while (cursor.parentId) {
+      if (cursor.parentId === selfId || seen.has(cursor.id)) {
+        throw new ApiError(400, 'VALIDATION_FAILED', 'This would create a cycle', { fields: { parentId: 'would create a cycle' } });
+      }
+      seen.add(cursor.id);
+      depthOfParent += 1;
+      cursor = store.find((t) => t.id === cursor.parentId);
+      if (!cursor) break;
+    }
+    const subtreeDepth = (id, depth = 0) => {
+      const children = store.filter((t) => t.parentId === id);
+      if (children.length === 0) return depth;
+      return Math.max(...children.map((c) => subtreeDepth(c.id, depth + 1)));
+    };
+    // This node's own depth under the new parent (root = depth 0), plus however deep its
+    // existing subtree already goes — both must fit within MAX_DEPTH (3).
+    const candidateDepth = depthOfParent + 1;
+    const totalDepth = candidateDepth + (selfId ? subtreeDepth(selfId) : 0);
+    if (totalDepth > 3) {
+      throw new ApiError(400, 'VALIDATION_FAILED', 'This would exceed the maximum depth of 3', { fields: { parentId: 'exceeds max depth' } });
+    }
+  },
 });
 standardFive('about-items', db.aboutItems, { toDto: (x) => x, reorderScope: (x) => x.kind });
-standardFive('contact-channels', db.contactChannels, { toDto: contactChannelDto, publish: (row) => row.iconId && assertPublishable([row.iconId]) });
+// Mirrors channel-url.ts's channelUrlError() exactly (prefix-string checks, not regex; the
+// javascript: check runs first and applies to every type): tel: for phone, https://wa.me/ for
+// whatsapp, mailto: for email, https:// for social, no url at all for address/hours.
+const CHANNEL_URL_PREFIX = { phone: 'tel:', whatsapp: 'https://wa.me/', email: 'mailto:', social: 'https://' };
+const CHANNEL_NO_URL_TYPES = new Set(['address', 'hours']);
+function channelUrlError(type, url) {
+  if (!url) return null;
+  if (url.toLowerCase().startsWith('javascript:')) return 'url must not use the "javascript:" scheme';
+  if (CHANNEL_NO_URL_TYPES.has(type)) return `url is not allowed for type "${type}"`;
+  const prefix = CHANNEL_URL_PREFIX[type];
+  if (prefix && !url.startsWith(prefix)) return `url must start with "${prefix}" for type "${type}"`;
+  return null;
+}
+standardFive('contact-channels', db.contactChannels, {
+  toDto: contactChannelDto,
+  // Confirmed against contact-channels.service.ts: reorder is a flat whole-table PATCH, unlike
+  // every other grouped entity in this file — no reorderScope here is deliberate, not an
+  // oversight.
+  listFilter: (c, query) => !query.type || c.type === query.type,
+  validate: (candidate, existingRow) => {
+    const type = candidate.type ?? existingRow?.type;
+    const url = candidate.url !== undefined ? candidate.url : existingRow?.url;
+    const err = channelUrlError(type, url);
+    if (err) throw new ApiError(400, 'VALIDATION_FAILED', err, { fields: { url: err } });
+  },
+  publish: (row) => row.iconId && assertPublishable([row.iconId]),
+});
 
-// pages: GET + PATCH only, no POST, no DELETE.
-standardFive('pages', db.pages, { toDto: (x) => x, allowCreate: false, allowDelete: false });
+// pages: GET + PATCH only, no POST, no DELETE. Confirmed against pages.service.ts: bodyAr/bodyEn
+// are Markdown source, and the admin response also carries bodyArHtml/bodyEnHtml (rendered and
+// persisted at write time there; computed on read here — same value either way).
+standardFive('pages', db.pages, {
+  toDto: (p) => ({ ...p, bodyArHtml: `<div class="prose">${p.bodyAr ?? ''}</div>`, bodyEnHtml: `<div class="prose">${p.bodyEn ?? ''}</div>` }),
+  allowCreate: false,
+  allowDelete: false,
+});
 
 // stats: GET + PATCH only, keyed by string, not uuid — override the id lookup.
 on('GET', '/admin/stats', (req, res) => {
@@ -1012,7 +1109,7 @@ on('POST', '/admin/editors', (req, res, { body }) => {
   if (db.editors.some((e) => e.email.toLowerCase() === String(body?.email ?? '').toLowerCase())) {
     throw new ApiError(409, 'CONFLICT', 'Email already in use', { fields: { email: 'already in use' } });
   }
-  const row = { id: nid(), email: body.email, name: body.name, password: body.password, role: body.role ?? 'editor', locked: false, createdAt: now() };
+  const row = { id: nid(), email: body.email, name: body.name, password: body.password, role: body.role ?? 'editor', lockedUntil: null, lastLoginAt: null, createdAt: now(), updatedAt: now() };
   db.editors.push(row);
   sendJson(res, 201, editorDto(row));
 });
@@ -1035,7 +1132,8 @@ on('PATCH', '/admin/editors/:id', (req, res, { params, body }) => {
   if (body?.name !== undefined) editor.name = body.name;
   if (body?.role !== undefined) editor.role = body.role;
   if (body?.password !== undefined) editor.password = body.password;
-  if (body?.unlock) editor.locked = false;
+  if (body?.unlock) editor.lockedUntil = null;
+  editor.updatedAt = now();
   sendJson(res, 200, editorDto(editor));
 });
 on('DELETE', '/admin/editors/:id', (req, res, { params }) => {

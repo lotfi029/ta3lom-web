@@ -1,0 +1,55 @@
+<div class="row-main">
+  <b>{{ node().type.nameAr }}</b>
+  <span class="muted">{{ node().type.nameEn || i18n.pick('لا يوجد اسم إنجليزي', 'No English name') }}</span>
+  @if (!node().type.published) {
+    <span class="draft-badge">{{ i18n.pick('مسودة', 'Draft') }}</span>
+  }
+</div>
+<div class="row-actions">
+  <button
+    type="button"
+    class="link-btn"
+    [attr.aria-label]="i18n.pick('إضافة نوع فرعي لـ ' + node().type.nameAr, 'Add sub-type under ' + (node().type.nameEn || node().type.nameAr))"
+    (click)="addChild.emit(node().type)"
+  >
+    {{ i18n.pick('إضافة فرعي', 'Add sub-type') }}
+  </button>
+  <button
+    type="button"
+    class="link-btn"
+    [attr.aria-label]="i18n.pick('تعديل ' + node().type.nameAr, 'Edit ' + (node().type.nameEn || node().type.nameAr))"
+    (click)="editType.emit(node().type)"
+  >
+    {{ i18n.pick('تعديل', 'Edit') }}
+  </button>
+  <button
+    type="button"
+    class="link-btn danger"
+    [attr.aria-label]="i18n.pick('حذف ' + node().type.nameAr, 'Delete ' + (node().type.nameEn || node().type.nameAr))"
+    (click)="deleteType.emit(node().type)"
+  >
+    {{ i18n.pick('حذف', 'Delete') }}
+  </button>
+</div>
+
+@if (node().children.length > 0) {
+  <ol class="type-tree nested" [attr.aria-label]="i18n.pick('الأنواع الفرعية لـ ' + node().type.nameAr, 'Sub-types of ' + (node().type.nameEn || node().type.nameAr))">
+    @for (child of node().children; track child.type.id; let i = $index, count = $count) {
+      <li class="child-li">
+        <span class="reorder-buttons">
+          <button type="button" [attr.aria-label]="i18n.pick('نقل للأعلى', 'Move up')" [disabled]="i === 0" (click)="moveChild(i, -1)">↑</button>
+          <button type="button" [attr.aria-label]="i18n.pick('نقل للأسفل', 'Move down')" [disabled]="i === count - 1" (click)="moveChild(i, 1)">↓</button>
+        </span>
+        <ta-leadership-type-node
+          class="child-node"
+          [node]="child"
+          [depth]="depth() + 1"
+          (editType)="editType.emit($event)"
+          (addChild)="addChild.emit($event)"
+          (deleteType)="deleteType.emit($event)"
+          (reorderChildren)="reorderChildren.emit($event)"
+        />
+      </li>
+    }
+  </ol>
+}
