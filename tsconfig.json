@@ -13,7 +13,15 @@
     "experimentalDecorators": true,
     "importHelpers": true,
     "target": "ES2022",
-    "module": "preserve"
+    "module": "preserve",
+    // @toast-ui/editor's own package.json "exports" map does not resolve under this project's
+    // module resolution — it ships real types (types/index.d.ts) but TypeScript can't find
+    // them via the package's declared exports. Points type-checking straight at the file;
+    // the actual JS import (dist/esm/index.js) already resolves fine at build/runtime — this
+    // is a types-only workaround.
+    "paths": {
+      "@toast-ui/editor": ["./node_modules/@toast-ui/editor/types/index.d.ts"]
+    }
   },
   "angularCompilerOptions": {
     "enableI18nLegacyMessageIdFormat": false,

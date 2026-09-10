@@ -290,6 +290,11 @@ function recordAudit(actor, action, entity, entityId) {
   db.auditLog.unshift({ id: nid(), actor: actor.email, action, entity, entityId, createdAt: now() });
 }
 
+// Absolute, per 03-dto-contracts.md: "url: PUBLIC_MEDIA_BASE + storageKey, or null for
+// youtube" — a RELATIVE path was resolving against whatever origin was CONSUMING the API
+// (the Angular dev server, not the stub itself), so every image in the admin media grid
+// silently 404'd. Caught by hand in a browser, not by any automated check — httpResource
+// swallows a broken <img> just fine, nothing throws.
 function assetRef(id) {
   if (!id) return null;
   const a = db.media.find((m) => m.id === id);
@@ -297,7 +302,7 @@ function assetRef(id) {
   return {
     id: a.id,
     kind: a.kind,
-    url: a.kind === 'youtube' ? null : `/media/${a.id}/file`,
+    url: a.kind === 'youtube' ? null : `http://localhost:${PORT}/media/${a.id}/file`,
     externalId: a.externalId ?? null,
     altAr: a.altAr,
     altEn: a.altEn,

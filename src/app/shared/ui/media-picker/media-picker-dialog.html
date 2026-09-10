@@ -1,0 +1,10 @@
+<ta-dialog [open]="picker.isOpen()" labelledBy="media-picker-title" (closed)="onClosed()">
+  <div class="picker-body">
+    <h2 id="media-picker-title">{{ title }}</h2>
+    <!-- @if, not just the dialog's closed state, so this doesn't fetch/render a full hidden
+         copy of the library for every page load — it exists only while actually open. -->
+    @if (picker.isOpen()) {
+      <ta-media-library [pickerMode]="true" [fixedKindFilter]="picker.filter() ?? null" (picked)="onPicked($event)" />
+    }
+  </div>
+</ta-dialog>

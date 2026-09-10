@@ -23,4 +23,11 @@ export interface AdminNavGroup {
   items: AdminNavItem[];
 }
 
-export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [];
+export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
+  {
+    key: 'content',
+    labelAr: 'المحتوى',
+    labelEn: 'Content',
+    items: [{ key: 'media', labelAr: 'مكتبة الوسائط', labelEn: 'Media library', path: '/admin/media' }],
+  },
+];

@@ -1,0 +1,50 @@
+.md-label {
+  display: block;
+  font-size: 0.9rem;
+  font-weight: 500;
+  margin-block-end: var(--space-1);
+}
+
+.field-hint {
+  margin-block-end: var(--space-3);
+}
+
+.panes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-4);
+  align-items: start;
+}
+
+@media (width <= 900px) {
+  .panes {
+    grid-template-columns: 1fr;
+  }
+}
+
+.pane-title {
+  font-size: 0.78rem;
+  color: var(--muted);
+  margin-block-end: var(--space-2);
+}
+
+.preview-pane .prose {
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  padding: var(--space-4);
+  block-size: 480px;
+  overflow-y: auto;
+  background: var(--bg);
+}
+
+.char-count {
+  margin-block-start: var(--space-2);
+  font-size: 0.78rem;
+  color: var(--muted);
+  text-align: end;
+}
+
+.char-count.over {
+  color: var(--danger);
+  font-weight: 600;
+}

@@ -1,0 +1,10 @@
+.picker-body {
+  padding: var(--space-6);
+  inline-size: min(900px, 90vw);
+  max-block-size: 80vh;
+  overflow-y: auto;
+}
+
+.picker-body h2 {
+  margin-block-end: var(--space-4);
+}

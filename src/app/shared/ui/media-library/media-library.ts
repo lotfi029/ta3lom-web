@@ -1,0 +1,267 @@
+import { Component, ElementRef, effect, inject, input, output, signal, viewChild } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { AdminMediaData, AssetKind, AssetRef, AssetReference, InUseErrorBody } from '../../../core/admin-media.data';
+import { I18nService } from '../../../core/i18n';
+import { validateMediaFile } from '../../util/media-validation';
+import { youtubeIdFrom } from '../../util/youtube-id';
+import { Button } from '../button/button';
+import { Dialog } from '../dialog/dialog';
+
+/**
+ * The grid + upload + YouTube-add + alt dialog + delete, shared by /admin/media (features/admin
+ * /media) and the picker dialog (shared/ui/media-picker) — docs/architecture/05-admin-shell.md:
+ * "The library screen itself reuses the same grid, adding delete."
+ *
+ * FR-16 also asks for "search by original filename" — ta3lom-api's ListMediaDto (verified in
+ * source, not assumed) has no search parameter at all, only `kind` and `missingAlt`. A
+ * client-side filter over just the current loaded page would silently mislead an editor into
+ * thinking an asset does not exist when it is simply on another page (ADR-007: ~150 assets at
+ * launch, growing). Not built here — flagged as a real backend gap (`GET /admin/media?q=`)
+ * rather than invented.
+ */
+@Component({
+  selector: 'ta-media-library',
+  imports: [Button, Dialog, NgTemplateOutlet],
+  templateUrl: './media-library.html',
+  styleUrl: './media-library.css',
+})
+export class MediaLibrary {
+  protected readonly data = inject(AdminMediaData);
+  protected readonly i18n = inject(I18nService);
+  protected readonly Math = Math;
+
+  readonly pickerMode = input(false);
+  readonly fixedKindFilter = input<AssetKind | null>(null);
+  readonly picked = output<AssetRef>();
+
+  private readonly fileInput = viewChild<ElementRef<HTMLInputElement>>('fileInput');
+
+  protected readonly dropOver = signal(false);
+  protected readonly uploadError = signal<string | null>(null);
+  protected readonly uploadProgress = signal<number | null>(null);
+  protected readonly pendingAltAsset = signal<AssetRef | null>(null);
+  protected readonly altAr = signal('');
+  protected readonly altEn = signal('');
+  protected readonly altSaving = signal(false);
+
+  protected readonly youtubeInput = signal('');
+  protected readonly youtubeError = signal<string | null>(null);
+  protected readonly youtubeAdding = signal(false);
+
+  protected readonly deleteReferences = signal<{ asset: AssetRef; references: AssetReference[] } | null>(null);
+  protected readonly deleting = signal(false);
+
+  constructor() {
+    // The picker can be opened scoped to one kind (e.g. "pick an image" for a thumbnail) — that
+    // preset locks the underlying data filter too, not just the UI.
+    effect(() => {
+      const fixed = this.fixedKindFilter();
+      if (fixed) {
+        this.data.kindFilter.set(fixed);
+        this.data.page.set(1);
+      }
+    });
+  }
+
+  protected readonly kindLabels: Record<AssetKind, string> = {
+    image: this.i18n.pick('صورة', 'Image'),
+    pdf: 'PDF',
+    youtube: 'YouTube',
+  };
+
+  protected readonly dropHint = this.i18n.pick(
+    'الصور: jpg, png, webp, avif — حتى 5 م.ب · PDF — حتى 10 م.ب · ملفات SVG مرفوضة لأنها قد تحمل سكربت.',
+    'Images: jpg, png, webp, avif — up to 5 MB · PDF — up to 10 MB · SVG files are rejected: they can carry script.',
+  );
+  protected readonly altRequiredHint = this.i18n.pick(
+    'النص البديل بالعربية مطلوب — هذا ما يمنع الصور بلا وصف من الوصول إلى الموقع (المعيار F-17).',
+    'Arabic alt text is required — this is what keeps images with no description off the site (finding F-17).',
+  );
+
+  protected setKindFilter(kind: AssetKind | 'all'): void {
+    this.data.kindFilter.set(kind === 'all' ? null : kind);
+    this.data.page.set(1);
+  }
+
+  protected toggleMissingAlt(checked: boolean): void {
+    this.data.missingAltOnly.set(checked);
+    this.data.page.set(1);
+  }
+
+  protected onDropOver(event: DragEvent): void {
+    event.preventDefault();
+    this.dropOver.set(true);
+  }
+
+  protected onDropLeave(): void {
+    this.dropOver.set(false);
+  }
+
+  protected onDrop(event: DragEvent): void {
+    event.preventDefault();
+    this.dropOver.set(false);
+    const file = event.dataTransfer?.files?.[0];
+    if (file) this.startUpload(file);
+  }
+
+  protected onFileSelected(event: Event): void {
+    const file = (event.target as HTMLInputElement).files?.[0];
+    if (file) this.startUpload(file);
+    if (this.fileInput()) this.fileInput()!.nativeElement.value = '';
+  }
+
+  private startUpload(file: File): void {
+    this.uploadError.set(null);
+    const validationError = validateMediaFile(file);
+    if (validationError) {
+      this.uploadError.set(this.i18n.pick(validationError.messageAr, validationError.messageEn));
+      return;
+    }
+
+    this.uploadProgress.set(0);
+    this.data.upload(file).subscribe({
+      next: (event) => {
+        if (event.kind === 'progress') {
+          this.uploadProgress.set(event.percent);
+        } else {
+          this.uploadProgress.set(null);
+          this.data.list.reload();
+          if (event.asset.kind === 'image') {
+            this.pendingAltAsset.set(event.asset);
+            this.altAr.set('');
+            this.altEn.set('');
+          } else if (this.pickerMode()) {
+            this.picked.emit(event.asset);
+          }
+        }
+      },
+      error: () => {
+        this.uploadProgress.set(null);
+        this.uploadError.set(
+          this.i18n.pick('تعذّر رفع الملف. حاول مرة أخرى.', 'Could not upload the file. Please try again.'),
+        );
+      },
+    });
+  }
+
+  protected async saveAlt(): Promise<void> {
+    const asset = this.pendingAltAsset();
+    if (!asset || !this.altAr().trim()) return;
+    this.altSaving.set(true);
+    try {
+      const updated = await this.data.updateAlt(asset.id, this.altAr().trim(), this.altEn().trim() || null);
+      this.pendingAltAsset.set(null);
+      if (this.pickerMode()) this.picked.emit(updated);
+    } finally {
+      this.altSaving.set(false);
+    }
+  }
+
+  protected cancelAlt(): void {
+    // The asset was already created (upload → alt → select is one flow, but the upload itself
+    // already succeeded server-side) — cancelling only closes the dialog. The asset sits in the
+    // library with altAr: null until an editor sets it from the grid, exactly like any other
+    // image awaiting alt text (the "missing alt text" filter finds it).
+    this.pendingAltAsset.set(null);
+  }
+
+  protected async addYoutube(): Promise<void> {
+    this.youtubeError.set(null);
+    const id = youtubeIdFrom(this.youtubeInput());
+    if (!id) {
+      this.youtubeError.set(
+        this.i18n.pick(
+          'الصق معرّف مقطع يوتيوب أو رابطه — لم يتم التعرف على معرّف صالح.',
+          'Paste a YouTube video id or link — no valid id was recognised.',
+        ),
+      );
+      return;
+    }
+    this.youtubeAdding.set(true);
+    try {
+      const asset = await this.data.registerYoutube(id);
+      this.youtubeInput.set('');
+      this.data.list.reload();
+      if (this.pickerMode()) this.picked.emit(asset);
+    } catch {
+      this.youtubeError.set(this.i18n.pick('تعذّرت إضافة المقطع.', 'Could not add the video.'));
+    } finally {
+      this.youtubeAdding.set(false);
+    }
+  }
+
+  protected onTileClick(asset: AssetRef): void {
+    if (!this.pickerMode()) return;
+    if (asset.kind === 'image' && !asset.altAr?.trim()) {
+      // FR-35, enforced here too (the API enforces it again at publish time): an image with no
+      // alt text cannot be selected. Opens the same alt dialog upload uses.
+      this.pendingAltAsset.set(asset);
+      this.altAr.set('');
+      this.altEn.set('');
+      return;
+    }
+    this.picked.emit(asset);
+  }
+
+  protected async requestDelete(asset: AssetRef): Promise<void> {
+    const refs = await this.data.getReferences(asset.id);
+    if (refs.total > 0) {
+      this.deleteReferences.set({ asset, references: refs.references });
+    } else {
+      await this.confirmDelete(asset);
+    }
+  }
+
+  protected async confirmDelete(asset: AssetRef): Promise<void> {
+    this.deleting.set(true);
+    try {
+      await this.data.remove(asset.id);
+      this.deleteReferences.set(null);
+    } catch (error) {
+      // A 409 can still happen on a race (something attached it between the references check
+      // and the delete) — re-fetch and show the up-to-date list rather than a bare failure.
+      const body = (error as { error?: InUseErrorBody })?.error;
+      if (body?.code === 'IN_USE') {
+        this.deleteReferences.set({ asset, references: body.references });
+      }
+    } finally {
+      this.deleting.set(false);
+    }
+  }
+
+  protected closeReferences(): void {
+    this.deleteReferences.set(null);
+  }
+
+  protected youtubeThumbnail(externalId: string): string {
+    return `https://img.youtube.com/vi/${externalId}/mqdefault.jpg`;
+  }
+
+  /** The literal `relation` values ta3lom-api's assetReferences() returns — verified against
+   *  ta3lom-api/src/common/util/ref-counter.ts's actual return statements (its ASSET_RELATIONS
+   *  constant, e.g. "programThumbs", is an unrelated internal DMMF-consistency-check name, not
+   *  what reaches the client). Rendered here instead of the raw English word, which otherwise
+   *  sits untranslated inside Arabic prose in the delete-references dialog. */
+  private readonly relationLabels: Record<string, [string, string]> = {
+    thumbnail: ['صورة مصغّرة', 'thumbnail'],
+    logo: ['شعار', 'logo'],
+    photo: ['صورة شخصية', 'photo'],
+    file: ['ملف', 'file'],
+    attachment: ['مرفق', 'attachment'],
+    icon: ['أيقونة', 'icon'],
+  };
+
+  /** aria-label on a tile suppresses all descendant text as its accessible name — for an asset
+   *  with no alt text, appending the distinguishing id (already shown sighted-only in .meta)
+   *  keeps a grid of several PDFs/YouTube videos from all announcing identically as just "PDF". */
+  protected assetLabel(asset: AssetRef): string {
+    if (asset.altAr) return this.i18n.pick(asset.altAr, asset.altEn);
+    const distinguisher = asset.externalId ?? asset.id.slice(0, 8);
+    return `${this.kindLabels[asset.kind]} — ${distinguisher}`;
+  }
+
+  protected relationLabel(relation: string): string {
+    const pair = this.relationLabels[relation];
+    return pair ? this.i18n.pick(pair[0], pair[1]) : relation;
+  }
+}

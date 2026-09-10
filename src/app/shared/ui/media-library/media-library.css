@@ -1,0 +1,306 @@
+/* Matches the approved prototype's media library treatment
+   (ta3lom-prototype.html:250-253, 374-384), expressed through tokens.css and logical properties —
+   the prototype's `top:6px` badge offsets become inset-block-start; #fff becomes var(--bg). */
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-block-end: var(--space-4);
+}
+
+.kind-filter {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.kind-filter button {
+  min-block-size: 44px;
+  padding-inline: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--rp);
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.kind-filter button.on {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: var(--bg);
+}
+
+.missing-alt-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 0.85rem;
+  color: var(--muted);
+  min-block-size: 44px;
+}
+
+.dropzone {
+  display: block;
+  border: 2px dashed var(--line);
+  border-radius: var(--rc);
+  padding: var(--space-6);
+  text-align: center;
+  color: var(--muted);
+  cursor: pointer;
+  background: var(--bg);
+  margin-block-end: var(--space-4);
+}
+
+.dropzone:hover,
+.dropzone.over {
+  border-color: var(--brand);
+  background: var(--tint);
+  color: var(--ink);
+}
+
+.dropzone input {
+  /* NOT display:none — that removes it from the tab order and the accessibility tree
+     entirely, making the whole "upload a file" action mouse/touch-only. A native
+     <input type="file"> already opens the file picker on Enter/Space once it can receive
+     focus; this keeps it focusable while staying visually hidden. */
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The input itself is visually a 1px box (see above) — the focus ring goes on the visible
+   label container instead, the standard pattern for a hidden-input-inside-a-visible-label. */
+.dropzone:has(input:focus-visible) {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+.dropzone b {
+  display: block;
+  color: var(--brand);
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+.dropzone .hint {
+  display: block;
+  font-size: 0.8rem;
+  margin-block-start: var(--space-2);
+}
+
+.dropzone .progress {
+  display: block;
+  margin-block-start: var(--space-3);
+  font-family: var(--fm);
+  font-size: 0.8rem;
+  color: var(--brand-900);
+}
+
+.youtube-add {
+  margin-block-end: var(--space-5);
+}
+
+.youtube-add label {
+  display: block;
+  font-size: 0.85rem;
+  margin-block-end: var(--space-2);
+}
+
+.yt-row {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.yt-row input {
+  flex: 1;
+  min-block-size: 44px;
+  padding-inline: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: var(--space-3);
+}
+
+.tile {
+  border-radius: var(--r);
+  overflow: hidden;
+  background: var(--gray);
+  position: relative;
+}
+
+.tile-main {
+  /* Shared by the <button> (picker mode) and <figure> (library mode, non-interactive) cases —
+     figure's default browser margin is reset here too. */
+  display: block;
+  width: 100%;
+  margin: 0;
+  border: 2px solid transparent;
+  border-radius: var(--r);
+  background: transparent;
+  padding: 0;
+  text-align: start;
+  position: relative;
+}
+
+.tile-main:disabled {
+  cursor: default;
+}
+
+.tile.selectable .tile-main {
+  cursor: pointer;
+}
+
+.tile.selectable .tile-main:hover {
+  border-color: var(--brand);
+}
+
+.preview {
+  aspect-ratio: 4 / 3;
+  background: var(--gray-2);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+.preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.pdf-icon {
+  font-family: var(--fm);
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.meta {
+  display: block;
+  padding: var(--space-2) var(--space-3);
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.badge {
+  position: absolute;
+  inset-block-start: var(--space-2);
+  font-size: 0.65rem;
+  padding: 2px var(--space-2);
+  border-radius: var(--r);
+  font-family: var(--fm);
+}
+
+.badge.kind {
+  inset-inline-start: var(--space-2);
+  background: color-mix(in srgb, var(--black) 80%, transparent);
+  color: var(--bg);
+}
+
+.badge.no-alt {
+  inset-inline-end: var(--space-2);
+  background: var(--danger);
+  color: var(--bg);
+}
+
+.tile-actions {
+  display: flex;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-block-start: 1px solid var(--gray-2);
+}
+
+.link-btn {
+  min-block-size: 44px;
+  padding-inline: var(--space-2);
+  border: none;
+  background: transparent;
+  color: var(--brand-900);
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+.link-btn.danger {
+  color: var(--danger);
+}
+
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  margin-block-start: var(--space-5);
+  font-size: 0.85rem;
+}
+
+.pager button {
+  min-block-size: 44px;
+  padding-inline: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--bg);
+  cursor: pointer;
+}
+
+.pager button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.state {
+  color: var(--muted);
+  padding-block: var(--space-6);
+  text-align: center;
+}
+
+.state.error {
+  color: var(--danger);
+}
+
+.alt-dialog,
+.refs-dialog {
+  padding: var(--space-6);
+  max-inline-size: 420px;
+}
+
+.alt-preview {
+  max-inline-size: 100%;
+  border-radius: var(--r);
+  margin-block-end: var(--space-4);
+}
+
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  margin-block-start: var(--space-5);
+}
+
+.refs-list {
+  list-style: none;
+  padding: 0;
+  margin: var(--space-4) 0 0;
+}
+
+.refs-list li {
+  padding-block: var(--space-2);
+  border-block-end: 1px solid var(--gray-2);
+  font-size: 0.9rem;
+}
+
+.field-hint.error {
+  color: var(--danger);
+}

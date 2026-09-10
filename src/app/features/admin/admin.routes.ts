@@ -13,6 +13,7 @@ export const ADMIN_ROUTES: Routes = [
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'overview' },
       { path: 'overview', loadComponent: () => import('./overview/overview').then((m) => m.Overview) },
+      { path: 'media', loadComponent: () => import('./media/media').then((m) => m.Media) },
     ],
   },
 ];

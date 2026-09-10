@@ -315,6 +315,19 @@ html[dir='ltr'] .admin-nav-group {
   text-transform: uppercase;
 }
 
+/* Global for the same reason as .rtl-mirror/.admin-nav-group above: Toast UI Editor
+   (shared/ui/markdown-editor) builds its own toolbar via document.createElement, entirely
+   outside Angular's template compiler, so no component-scoped stylesheet can reach it —
+   including markdown-editor.css itself. Its stock buttons default to 32x32px
+   (node_modules/@toast-ui/editor/dist/toastui-editor.css), under the 44x44px minimum
+   (non-negotiable #7) — a11y-auditor finding, Session 2 Part 2. Raises every toolbar button,
+   stock and the two custom h2/h3 ones alike, without touching the library's own stylesheet. */
+/* stylelint-disable-next-line selector-class-pattern -- third-party class name, not ours to rename */
+.toastui-editor-defaultUI-toolbar button {
+  min-inline-size: 44px;
+  min-block-size: 44px;
+}
+
 .date {
   font-size: 0.76rem;
   color: var(--muted);

@@ -1,0 +1,26 @@
+<div class="md-editor">
+  <span class="md-label" id="md-editor-label">{{ label() }}</span>
+  @if (hint()) {
+    <p class="field-hint">{{ hint() }}</p>
+  }
+
+  <div class="panes" role="group" [attr.aria-labelledby]="'md-editor-label'">
+    <div class="pane write-pane">
+      <p class="pane-title">{{ i18n.pick('الكتابة', 'Write') }}</p>
+      <div #editorHost></div>
+    </div>
+    <div class="pane preview-pane">
+      <p class="pane-title">{{ i18n.pick('معاينة', 'Preview') }}</p>
+      <div class="prose" [innerHTML]="previewHtml()"></div>
+    </div>
+  </div>
+
+  <p class="char-count" [class.over]="overLimit()">
+    {{ charCount() }} / {{ charLimit }} {{ i18n.pick('حرف', 'characters') }}
+    @if (overLimit()) {
+      <!-- Only the state CHANGE into over-limit is announced — the running count itself is not
+           aria-live, which would announce on every keystroke. -->
+      — <span aria-live="polite">{{ i18n.pick('تجاوزت الحد المسموح.', 'You have exceeded the allowed limit.') }}</span>
+    }
+  </p>
+</div>

@@ -3,6 +3,7 @@ import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/rou
 import { AuthService } from '../../../core/auth.service';
 import { I18nService } from '../../../core/i18n';
 import { SkipLink } from '../../../layout/skip-link/skip-link';
+import { MediaPickerDialog } from '../../../shared/ui/media-picker/media-picker-dialog';
 import { ADMIN_NAV_GROUPS } from '../admin-nav-data';
 
 /**
@@ -13,7 +14,7 @@ import { ADMIN_NAV_GROUPS } from '../admin-nav-data';
  */
 @Component({
   selector: 'ta-admin-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, SkipLink],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, SkipLink, MediaPickerDialog],
   templateUrl: './admin-shell.html',
   styleUrl: './admin-shell.css',
 })
