@@ -108,6 +108,39 @@ finishes. Treat it as "a rebuild was asked for at this time," not proof one comp
 
 ---
 
+## Troubleshooting
+
+**Build fails with:**
+```
+> ta3lom@0.0.0 prebuild
+> node scripts/routes.mjs
+
+routes.mjs: could not reach the API at http://localhost:3000 to build the route list.
+fetch failed
+A silent partial prerender is worse than no build — failing loudly (ADR-002).
+ERROR: Failed to build the application
+```
+This is the exact, intended failure mode of a missing `API_URL` (see the environment
+variables section above) — `routes.mjs` fell back to its `localhost:3000` default, which
+Hostinger's build runner can't reach. Fix: set `API_URL` in hPanel's environment variables for
+this website, then **Redeploy**.
+
+Setting `API_URL` alone isn't always enough, though: it has to point at an API that is
+*already deployed and responding*, because this prebuild step makes a real network call to it
+at build time. Deploy and verify `ta3lom-api` first (confirm `https://api.ta3lom.sa/health`
+responds — see `ta3lom-api/DEPLOY.md`) before retrying this build. If `API_URL` is set correctly
+but the build still fails with `fetch failed`, the API side is the thing to check, not this repo.
+
+**`npm warn EBADENGINE` during install, `current: { node: 'v22.18.0', ... }`:** Hostinger's
+"22.x" Node selection resolved to `22.18.0`, below the `^22.22.3` several Angular 22 packages
+actually require (`@angular/build`, `@angular/cli`, etc. all warn about this). It didn't fail
+the build here — npm installs past an engine warning — but it's not what this project targets
+(Node 24, per the one-time setup section above) and a future dependency bump could turn this
+into a hard failure. Switch the Node version dropdown to **24.x** rather than living with the
+warning.
+
+---
+
 ## What this deploy cannot verify
 
 Carried over from the shared deployment doc and stated here plainly rather than silently
