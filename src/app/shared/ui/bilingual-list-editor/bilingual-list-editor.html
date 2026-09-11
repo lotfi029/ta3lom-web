@@ -1,0 +1,68 @@
+<section class="edbox">
+  <h2 class="edbox-title">{{ heading() }}</h2>
+  @if (hint()) {
+    <p class="field-hint">{{ hint() }}</p>
+  }
+
+  <div class="rows">
+    <!-- track $index, not the object: update() rebuilds the array on every keystroke, so tracking
+         identity would tear down and rebuild the input being typed into. The cost is that removing
+         a row shuffles the DOM under the user's focus, which remove() handles. -->
+    @for (row of rows(); track $index) {
+      <fieldset class="row-fieldset">
+        <!-- Every row's two labels are identical text; the legend is what tells a screen reader
+             navigating by form field which row it has landed in. -->
+        <legend class="visually-hidden">{{ rowNoun() }} {{ $index + 1 }}</legend>
+        <div class="row">
+          <div class="field">
+            <label [attr.for]="'bl-ar-' + $index">{{ rowNoun() }} ({{ i18n.pick('عربي', 'Arabic') }})</label>
+            <!-- dir="rtl" because the content is always Arabic: in the English admin build the page
+                 is dir="ltr", and without this the field edits Arabic as an LTR string (F-21). -->
+            <input
+              [id]="'bl-ar-' + $index"
+              type="text"
+              dir="rtl"
+              [value]="row.ar"
+              (input)="update($index, { ar: $any($event.target).value })"
+            />
+          </div>
+          <div class="field">
+            <label [attr.for]="'bl-en-' + $index">{{ rowNoun() }} ({{ i18n.pick('English', 'English') }})</label>
+            <input
+              [id]="'bl-en-' + $index"
+              type="text"
+              dir="ltr"
+              [value]="row.en"
+              (input)="update($index, { en: $any($event.target).value })"
+            />
+          </div>
+          <button
+            type="button"
+            class="link-btn danger"
+            [attr.aria-label]="
+              i18n.pick('حذف ' + (row.ar || rowNoun()), 'Remove ' + (row.en || row.ar || rowNoun()))
+            "
+            (click)="remove($index)"
+          >
+            {{ i18n.pick('حذف', 'Remove') }}
+          </button>
+        </div>
+      </fieldset>
+    } @empty {
+      <p class="state">{{ emptyLabel }}</p>
+    }
+  </div>
+
+  <div class="edbox-foot" data-list-foot>
+    <ta-button type="button" variant="lite" size="sm" (click)="add()">+ {{ rowNoun() }}</ta-button>
+    <ta-button type="button" variant="primary" size="sm" [disabled]="saving()" (click)="onSave()">
+      {{ i18n.pick('حفظ', 'Save') }}
+    </ta-button>
+    <!-- The live region is ALWAYS in the DOM and only its TEXT changes. Mounting a role="status"
+         element together with its text is the classic way to get no announcement at all: several
+         screen reader/browser pairs only report a change inside a region that already existed, so
+         a node that arrives fully formed is skipped and the save is silently unconfirmed for an
+         AT user (SC 4.1.3). Empty until there is something to say. -->
+    <span class="saved" role="status">{{ saved() ? savedLabel : '' }}</span>
+  </div>
+</section>

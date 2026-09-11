@@ -1,10 +1,12 @@
-import { Component, ElementRef, Injector, afterNextRender, computed, inject, signal } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { I18nService } from '../../../core/i18n';
 import { SeoService } from '../../../core/seo.service';
-import { AdminVolunteersData, VolunteerArea, VOLUNTEER_AREAS_KEY } from '../../../core/admin-volunteers.data';
+import { BilingualItem } from '../../../core/bilingual-item';
+import { SettingsData } from '../../../core/settings.data';
+import { AdminVolunteersData, VOLUNTEER_AREAS_KEY } from '../../../core/admin-volunteers.data';
 import { Submission } from '../../../core/admin-submissions.data';
 import { AdminPageHeader } from '../../../shared/ui/admin-page-header/admin-page-header';
-import { Button } from '../../../shared/ui/button/button';
+import { BilingualListEditor } from '../../../shared/ui/bilingual-list-editor/bilingual-list-editor';
 import { DataTable } from '../../../shared/ui/data-table/data-table';
 
 /**
@@ -15,14 +17,13 @@ import { DataTable } from '../../../shared/ui/data-table/data-table';
  */
 @Component({
   selector: 'ta-admin-volunteers',
-  imports: [AdminPageHeader, Button, DataTable],
+  imports: [AdminPageHeader, BilingualListEditor, DataTable],
   templateUrl: './volunteers.html',
   styleUrl: './volunteers.css',
 })
 export class Volunteers {
   private readonly seo = inject(SeoService);
-  private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
-  private readonly injector = inject(Injector);
+  private readonly settings = inject(SettingsData);
   protected readonly data = inject(AdminVolunteersData);
   protected readonly i18n = inject(I18nService);
 
@@ -44,23 +45,13 @@ export class Volunteers {
   protected readonly areasTitle = this.i18n.pick('مجالات التطوع', 'Volunteering areas');
   protected readonly areasHint = this.i18n.pick(
     'تظهر هذه المجالات في قائمة الاختيار بنموذج التطوع مباشرة بعد الحفظ — لا حاجة لإعادة بناء الموقع.',
-    'These appear in the volunteer form\'s dropdown as soon as you save — no rebuild needed.',
+    "These appear in the volunteer form's dropdown as soon as you save — no rebuild needed.",
   );
-  protected readonly savedLabel = this.i18n.pick('تم الحفظ.', 'Saved.');
+  protected readonly areaNoun = this.i18n.pick('المجال', 'Area');
 
-  protected readonly savingAreas = signal(false);
-  protected readonly areasSaved = signal(false);
-
-  /** A local draft: the table above stays live while these rows are edited, and nothing is
-   *  written until Save — so a half-typed area never reaches the public form. */
-  protected readonly draftAreas = signal<VolunteerArea[] | null>(null);
-
-  protected readonly storedAreas = computed<VolunteerArea[]>(() => {
-    const entry = this.data.settings.value()?.[VOLUNTEER_AREAS_KEY];
-    return Array.isArray(entry?.items) ? entry.items : [];
-  });
-
-  protected readonly areas = computed<VolunteerArea[]>(() => this.draftAreas() ?? this.storedAreas());
+  protected readonly areas = (): BilingualItem[] => this.settings.items(VOLUNTEER_AREAS_KEY);
+  protected readonly saveAreas = (items: BilingualItem[]): Promise<void> =>
+    this.settings.saveItems(VOLUNTEER_AREAS_KEY, items);
 
   constructor() {
     this.seo.setAdminTitle(`${this.title} — ${this.i18n.pick('لوحة تحكم تعلم', 'ta3lom admin')}`);
@@ -82,47 +73,5 @@ export class Volunteers {
 
   protected async toggleHandled(submission: Submission): Promise<void> {
     await this.data.markHandled(submission.id, !submission.handled);
-  }
-
-  protected updateArea(index: number, patch: Partial<VolunteerArea>): void {
-    this.draftAreas.set(this.areas().map((a, i) => (i === index ? { ...a, ...patch } : a)));
-    this.areasSaved.set(false);
-  }
-
-  protected addArea(): void {
-    this.draftAreas.set([...this.areas(), { ar: '', en: '' }]);
-    this.areasSaved.set(false);
-  }
-
-  protected removeArea(index: number): void {
-    this.draftAreas.set(this.areas().filter((_, i) => i !== index));
-    this.areasSaved.set(false);
-
-    // The Remove button that was just clicked either now belongs to a different area (rows track
-    // by index, so the DOM node is reused) or has been destroyed outright, dropping focus to
-    // <body>. Neither is acceptable for a keyboard user, so put focus somewhere deliberate: the
-    // row that slid into this slot, else the last remaining row, else the "add" button.
-    const remaining = this.areas().length;
-    const target = remaining === 0 ? null : `#area-ar-${Math.min(index, remaining - 1)}`;
-    // afterNextRender, not requestAnimationFrame: zoneless change detection runs inside its own
-    // rAF callback, and one registered here from a click handler is queued ahead of it — so the
-    // element being focused would still be the pre-removal DOM.
-    afterNextRender(
-      () => this.host.nativeElement.querySelector<HTMLElement>(target ?? '[data-areas-foot] button')?.focus(),
-      { injector: this.injector },
-    );
-  }
-
-  protected async saveAreas(): Promise<void> {
-    this.savingAreas.set(true);
-    try {
-      // Blank rows are dropped rather than stored: an option with no Arabic label would render as
-      // an empty choice in the public select.
-      await this.data.saveAreas(this.areas().filter((a) => a.ar.trim()));
-      this.draftAreas.set(null);
-      this.areasSaved.set(true);
-    } finally {
-      this.savingAreas.set(false);
-    }
   }
 }

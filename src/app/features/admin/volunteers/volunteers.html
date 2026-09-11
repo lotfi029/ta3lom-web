@@ -4,67 +4,13 @@
      cities (PDPL). Same treatment as the leadership screen. -->
 <p class="pdpl-notice" role="note">{{ pdplNotice }}</p>
 
-<section class="edbox">
-  <h2 class="edbox-title">{{ areasTitle }}</h2>
-  <p class="field-hint">{{ areasHint }}</p>
-
-  <div class="areas">
-    <!-- track $index, not the object: updateArea() rebuilds the array on every keystroke, so
-         tracking identity would tear down and rebuild the input being typed into. The cost is that
-         removing a row shuffles the DOM under the user's focus, which removeArea() handles. -->
-    @for (area of areas(); track $index) {
-      <fieldset class="area-fieldset">
-        <!-- Every row's two labels are identical text; the legend is what tells a screen reader
-             navigating by form field which row it has landed in. -->
-        <legend class="visually-hidden">{{ i18n.pick('المجال ', 'Area ') }}{{ $index + 1 }}</legend>
-        <div class="area-row">
-          <div class="field">
-            <label [attr.for]="'area-ar-' + $index">{{ i18n.pick('المجال (عربي)', 'Area (Arabic)') }}</label>
-            <!-- dir="rtl" because the content is always Arabic: in the English admin build the page
-                 is dir="ltr", and without this the field edits Arabic as an LTR string (F-21). -->
-            <input
-              [id]="'area-ar-' + $index"
-              type="text"
-              dir="rtl"
-              [value]="area.ar"
-              (input)="updateArea($index, { ar: $any($event.target).value })"
-            />
-          </div>
-          <div class="field">
-            <label [attr.for]="'area-en-' + $index">{{ i18n.pick('المجال (English)', 'Area (English)') }}</label>
-            <input
-              [id]="'area-en-' + $index"
-              type="text"
-              dir="ltr"
-              [value]="area.en"
-              (input)="updateArea($index, { en: $any($event.target).value })"
-            />
-          </div>
-          <button
-            type="button"
-            class="link-btn danger"
-            [attr.aria-label]="i18n.pick('حذف ' + (area.ar || 'المجال'), 'Remove ' + (area.en || area.ar || 'area'))"
-            (click)="removeArea($index)"
-          >
-            {{ i18n.pick('حذف', 'Remove') }}
-          </button>
-        </div>
-      </fieldset>
-    } @empty {
-      <p class="state">{{ i18n.pick('لا توجد مجالات بعد — النموذج يعرض حقلاً نصيًا حرًا.', 'No areas yet — the form shows a free-text field instead.') }}</p>
-    }
-  </div>
-
-  <div class="edbox-foot" data-areas-foot>
-    <ta-button type="button" variant="lite" size="sm" (click)="addArea()">+ {{ i18n.pick('مجال', 'Area') }}</ta-button>
-    <ta-button type="button" variant="primary" size="sm" [disabled]="savingAreas()" (click)="saveAreas()">
-      {{ i18n.pick('حفظ', 'Save') }}
-    </ta-button>
-    @if (areasSaved()) {
-      <span class="saved" role="status">{{ savedLabel }}</span>
-    }
-  </div>
-</section>
+<ta-bilingual-list-editor
+  [heading]="areasTitle"
+  [hint]="areasHint"
+  [rowNoun]="areaNoun"
+  [items]="areas()"
+  [save]="saveAreas"
+/>
 
 <div class="filters">
   <label>
@@ -102,9 +48,7 @@
     <td class="mono" dir="ltr">{{ field(submission, 'hoursPerWeek') }}</td>
     <td>
       <!-- A toggle button, so the accessible name is the name + CURRENT status (which contains the
-           visible text — SC 2.5.3 Label in Name) and the state is carried by aria-pressed. Naming
-           it after the action instead, as it was, announced "handled" on a row reading
-           "Unhandled". -->
+           visible text — SC 2.5.3 Label in Name) and the state is carried by aria-pressed. -->
       <button
         type="button"
         class="link-btn"

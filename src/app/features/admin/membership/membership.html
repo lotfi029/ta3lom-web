@@ -1,0 +1,60 @@
+<ta-admin-page-header [heading]="title" [description]="lede" />
+
+<!-- Standing notice, not a tooltip — these rows are real people's names, employers, emails and
+     phone numbers (PDPL). Same treatment as the volunteers screen. -->
+<p class="pdpl-notice" role="note">{{ pdplNotice }}</p>
+
+<ta-bilingual-list-editor
+  [heading]="benefitsTitle"
+  [hint]="benefitsHint"
+  [rowNoun]="benefitNoun"
+  [items]="benefits()"
+  [save]="saveBenefits"
+/>
+
+<div class="filters">
+  <label>
+    <span>{{ i18n.pick('الحالة', 'Status') }}</span>
+    <select (change)="setHandledFilter($any($event.target).value)">
+      <option value="">{{ i18n.pick('الكل', 'All') }}</option>
+      <option value="false">{{ i18n.pick('غير معالج', 'Unhandled') }}</option>
+      <option value="true">{{ i18n.pick('معالج', 'Handled') }}</option>
+    </select>
+  </label>
+</div>
+
+<ta-data-table
+  [data]="data.list.value() ?? { items: [], total: 0, page: 1, size: 50 }"
+  [caption]="title"
+  [emptyMessage]="i18n.pick('لا توجد طلبات عضوية بعد.', 'No membership applications yet.')"
+>
+  <ng-template #header>
+    <tr>
+      <th>{{ i18n.pick('الاسم', 'Name') }}</th>
+      <th>{{ i18n.pick('الجهة', 'Organisation') }}</th>
+      <th>{{ i18n.pick('الصفة', 'Role') }}</th>
+      <th>{{ i18n.pick('البريد الإلكتروني', 'Email') }}</th>
+      <th>{{ i18n.pick('الجوال', 'Phone') }}</th>
+      <th>{{ i18n.pick('الحالة', 'Status') }}</th>
+    </tr>
+  </ng-template>
+  <ng-template #row let-submission>
+    <td>{{ field(submission, 'name') }}</td>
+    <td>{{ field(submission, 'organisation') }}</td>
+    <td>{{ field(submission, 'role') }}</td>
+    <!-- dir="ltr" on Latin-script values inside an RTL table (F-21). -->
+    <td dir="ltr">{{ field(submission, 'email') }}</td>
+    <td class="mono" dir="ltr">{{ field(submission, 'phone') }}</td>
+    <td>
+      <button
+        type="button"
+        class="link-btn"
+        [attr.aria-pressed]="submission.handled"
+        [attr.aria-label]="field(submission, 'name') + ' — ' + handledLabel(submission)"
+        (click)="toggleHandled(submission)"
+      >
+        {{ handledLabel(submission) }}
+      </button>
+    </td>
+  </ng-template>
+</ta-data-table>

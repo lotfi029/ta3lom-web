@@ -10,50 +10,6 @@
   max-width: none;
 }
 
-.field-hint {
-  font-size: 0.8rem;
-  color: var(--muted);
-  margin: 0 0 var(--space-4);
-}
-
-.areas {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  margin-block-end: var(--space-4);
-}
-
-/* A fieldset only for its legend, which names the row for a screen reader — every row's labels are
-   otherwise identical text. min-inline-size: 0 removes the implicit min-content floor a fieldset
-   carries, which would stop the grid inside it from shrinking at 320px. */
-.area-fieldset {
-  border: 0;
-  padding: 0;
-  margin: 0;
-  min-inline-size: 0;
-}
-
-/* The two labels sit beside the Remove button on a wide screen and stack below 700px, where a
-   three-column row would squeeze each input to nothing. */
-.area-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-3);
-  align-items: end;
-}
-
-@media (width >= 700px) {
-  .area-row {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
-  }
-}
-
-.saved {
-  align-self: center;
-  font-size: 0.85rem;
-  color: var(--brand-700);
-}
-
 .filters {
   display: flex;
   flex-wrap: wrap;
