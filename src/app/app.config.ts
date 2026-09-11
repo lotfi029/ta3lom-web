@@ -16,6 +16,7 @@ import { errorInterceptor } from './core/error.interceptor';
 import { I18nService } from './core/i18n';
 import { resolveDevLocalePrefix } from './core/dev-locale-prefix';
 import { installForeignErrorFilter } from './core/foreign-error-filter';
+import { ToastService } from './core/toast.service';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -30,10 +31,18 @@ export const appConfig: ApplicationConfig = {
       const document = inject(DOCUMENT);
       const locale = inject(LOCALE_ID);
       const i18n = inject(I18nService);
+      const toast = inject(ToastService);
       document.documentElement.lang = locale;
       document.documentElement.dir = i18n.direction;
       installForeignErrorFilter();
-      resolveDevLocalePrefix(i18n.locale);
+      // Returned so bootstrap waits on it: without that, the wrong language paints for a moment
+      // before the hand-off redirects. It only returns a promise on a URL carrying the other
+      // locale's prefix — in production, and on every ordinary page load, it returns undefined.
+      return resolveDevLocalePrefix(i18n.locale, (requested) => {
+        const port = requested === 'en' ? 4201 : 4200;
+        const language = requested === 'en' ? 'English' : 'Arabic';
+        toast.show(`The ${language} dev server (port ${port}) isn't running. Start both with: npm run dev`);
+      });
     }),
   ],
 };

@@ -4,6 +4,7 @@
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
+    "dev": "node scripts/dev-all.mjs",
     "prebuild": "node scripts/routes.mjs",
     "build": "ng build && node scripts/postbuild.mjs && node scripts/check-bundle-budget.mjs",
     "build:ci": "node scripts/routes.mjs && ng build --configuration production,ci && node scripts/postbuild.mjs && node scripts/check-bundle-budget.mjs",
@@ -14,7 +15,8 @@
     "e2e": "playwright test",
     "a11y": "node scripts/a11y.mjs",
     "stub-api": "node scripts/stub-api.mjs",
-    "types:pull": "node scripts/types-pull.mjs"
+    "types:pull": "node scripts/types-pull.mjs",
+    "nav:check": "node scripts/nav-check.mjs"
   },
   "private": true,
   "packageManager": "npm@11.17.0",

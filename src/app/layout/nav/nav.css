@@ -5,7 +5,16 @@
   position: relative;
 }
 
-@media (width >= 1080px) {
+/**
+ * 1280, not the 1080 this used to be. Measured, not guessed: at 1080 the nav box is 708px while
+ * the nine items need 727px in Arabic and 845px in English, so flex-shrink squeezed the labels and
+ * الهيكل الإداري / المركز الإعلامي / شارك معنا wrapped onto two lines. At 1280 the box is ~908px,
+ * which clears English with room to spare.
+ *
+ * Must stay in step with the three @media blocks in header.css (.acts, .burger, .mnav) — below this
+ * width the burger and mobile drawer take over, and a mismatch shows both or neither.
+ */
+@media (width >= 1280px) {
   .nav {
     display: flex;
   }
@@ -17,8 +26,19 @@
   font-size: 0.9rem;
   color: var(--ink);
   text-decoration: none;
+
+  /*
+   * A top-level nav label must never break across two lines, so nowrap is the rule and the
+   * padding is what makes room for it. The binding constraint is NOT the viewport — `.wrap` caps
+   * at 1200px, so widening the window past that gives the nav nothing more. Inside that cap the
+   * nav box is ~810px, and the nine English labels need ~812px at 12px of inline padding: two
+   * of them ("Governance & policies", "Get involved") wrapped at every width above the
+   * breakpoint. 10px buys back ~36px and clears it, while the 44px min-height keeps the tap
+   * target (non-negotiable #7).
+   */
+  white-space: nowrap;
   padding-block: 8px;
-  padding-inline: 12px;
+  padding-inline: 10px;
   border-radius: var(--rp);
   background: none;
   border: 0;
