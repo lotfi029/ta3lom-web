@@ -3,10 +3,12 @@ import { RouterLink } from '@angular/router';
 import { ContactChannel, ContactChannelsData } from '../../core/contact-channels.data';
 import { I18nService } from '../../core/i18n';
 import { Image } from '../../shared/ui/image/image';
+import { Icon } from '../../shared/ui/icon/icon';
+import { IconName, isIconName } from '../../shared/ui/icon/icon.data';
 
 @Component({
   selector: 'ta-footer',
-  imports: [RouterLink, Image],
+  imports: [RouterLink, Image, Icon],
   templateUrl: './footer.html',
   styleUrl: './footer.css',
 })
@@ -37,7 +39,7 @@ export class Footer {
   protected readonly governanceLabel = this.i18n.pick('الحوكمة والسياسات', 'Governance & policies');
   protected readonly reportsLabel = this.i18n.pick('التقارير المالية', 'Financial reports');
   protected readonly assemblyLabel = this.i18n.pick('الجمعية العمومية', 'General assembly');
-  protected readonly leadershipLabel = this.i18n.pick('القيادة والهيكل', 'Leadership & structure');
+  protected readonly leadershipLabel = this.i18n.pick('الهيكل الإداري', 'Administrative structure');
   protected readonly beneficiariesLabel = this.i18n.pick('المستفيدون', 'Beneficiaries');
 
   protected readonly directChannels = computed(() =>
@@ -58,6 +60,12 @@ export class Footer {
     'معلومات التواصل غير متاحة حاليًا.',
     'Contact information is currently unavailable.',
   );
+
+  /** Null for an unrecognised key, so a platform the icon set has not caught up with falls through
+   *  to the legacy uploaded image and then the text fallback, rather than rendering a broken glyph. */
+  protected channelIcon(channel: ContactChannel): IconName | null {
+    return isIconName(channel.icon) ? channel.icon : null;
+  }
 
   protected channelLabel(channel: ContactChannel): string {
     return this.i18n.pick(channel.labelAr, channel.labelEn);

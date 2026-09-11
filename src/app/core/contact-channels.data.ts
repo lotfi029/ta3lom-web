@@ -12,9 +12,15 @@ export interface AssetRef {
   height: number | null;
 }
 
-/** Two icon mechanisms: `icon` (a built-in glyph key) and `iconId`'s joined `iconAsset` (an
- *  uploaded MediaAsset). schema.prisma documents that the front end prefers `iconAsset` over
- *  `icon` when both are set — there is no server-side precedence, so the footer must apply it. */
+/**
+ * `icon` is a key into the app's own glyph set (shared/ui/icon/icon.data.ts) and is now what the
+ * public site renders. `iconAsset` is the older uploaded-image mechanism, kept only so channels
+ * created before the switch still show something; its editor UI is gone.
+ *
+ * NOTE the precedence flipped: the built-in `icon` now wins over `iconAsset`, the reverse of what
+ * schema.prisma used to document. An editor picks a platform by name, so that choice is the
+ * deliberate one and the leftover upload is the fallback.
+ */
 export interface ContactChannel {
   id: string;
   type: 'phone' | 'whatsapp' | 'email' | 'address' | 'social' | 'hours';

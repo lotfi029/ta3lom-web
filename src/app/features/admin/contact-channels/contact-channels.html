@@ -71,7 +71,12 @@
           [attr.aria-invalid]="channelForm.url().touched() && !channelForm.url().valid()"
           [attr.aria-describedby]="'channel-url-hint' + (channelForm.url().touched() && !channelForm.url().valid() ? ' channel-url-error' : '')"
         />
-        <p class="field-hint" id="channel-url-hint">{{ urlHint(model().type) }}</p>
+        <p class="field-hint" id="channel-url-hint">
+          {{ urlHint(model().type) }}
+          @if (urlExample(model().type); as example) {
+            <span dir="ltr">{{ example }}</span>
+          }
+        </p>
         <ul class="field-errors" id="channel-url-error" aria-live="polite">
           @if (channelForm.url().touched() && !channelForm.url().valid()) {
             @for (err of channelForm.url().errors(); track $index) {
@@ -81,25 +86,23 @@
         </ul>
       </div>
 
+      <!-- The app ships these icons, so there is no upload any more: pick a platform by name and
+           the public site draws the mark. -->
       <div class="field">
-        <span class="thumb-label">{{ i18n.pick('أيقونة مرفوعة (اختياري)', 'Uploaded icon (optional)') }}</span>
-        <p class="field-hint">{{ i18n.pick('إن وُجدت، تُفضَّل على رمز النص أدناه.', 'When set, this is preferred over the text glyph key below.') }}</p>
-        <div class="thumb-row">
-          @if (icon(); as ic) {
-            @if (ic.url) {
-              <img class="thumb-preview" [src]="ic.url" [alt]="i18n.pick(ic.altAr ?? '', ic.altEn)" />
+        <label for="channel-icon">{{ i18n.pick('الأيقونة', 'Icon') }}</label>
+        <div class="icon-row">
+          <select id="channel-icon" [formField]="channelForm.icon">
+            <option value="">{{ i18n.pick('بدون أيقونة', 'No icon') }}</option>
+            @for (name of iconNames; track name) {
+              <option [value]="name">{{ iconLabel(name) }}</option>
             }
-            <ta-button type="button" variant="ghost" size="sm" (click)="pickIcon()">{{ i18n.pick('تغيير', 'Change') }}</ta-button>
-            <ta-button type="button" variant="ghost" size="sm" (click)="clearIcon()">{{ i18n.pick('إزالة', 'Remove') }}</ta-button>
-          } @else {
-            <ta-button type="button" variant="lite" size="sm" (click)="pickIcon()">{{ i18n.pick('اختيار أيقونة', 'Choose an icon') }}</ta-button>
-          }
+          </select>
+          <span class="icon-preview" aria-hidden="true">
+            @if (selectedIcon(); as name) {
+              <ta-icon [name]="name" [size]="22" />
+            }
+          </span>
         </div>
-      </div>
-
-      <div class="field">
-        <label for="channel-icon">{{ i18n.pick('رمز نصي (اختياري)', 'Text glyph key (optional)') }}</label>
-        <input id="channel-icon" type="text" dir="ltr" [formField]="channelForm.icon" />
       </div>
 
       <label class="published-toggle">
@@ -172,7 +175,11 @@
       @if (socialPreview().length > 0) {
         <div class="mock-soc">
           @for (channel of socialPreview(); track channel.id) {
-            @if (channel.iconAsset?.url) {
+            @if (channelIcon(channel); as name) {
+              <span class="mock-icon" [attr.title]="channel.labelAr" [attr.aria-label]="channel.labelAr">
+                <ta-icon [name]="name" [size]="20" />
+              </span>
+            } @else if (channel.iconAsset?.url) {
               <span class="mock-icon" [attr.title]="channel.labelAr" [attr.aria-label]="channel.labelAr">
                 <img [src]="channel.iconAsset.url" alt="" width="20" height="20" />
               </span>

@@ -9,10 +9,12 @@ export type ContactChannelType = 'phone' | 'whatsapp' | 'email' | 'address' | 's
 
 /** `url` validation is type-dependent (channel-url.ts, confirmed via source): `tel:` for phone,
  *  `https://wa.me/` for whatsapp, `mailto:` for email, `https://` for social, not allowed at all
- *  for address/hours, and `javascript:` rejected for every type. Two icon mechanisms exist —
- *  `icon` (a built-in glyph key) and `iconId` (a MediaAsset upload); the API returns both plus
- *  the joined `iconAsset`, and documents (schema.prisma comment) that the front end prefers
- *  `iconAsset` over `icon` when both are set — there is no server-side precedence. */
+ *  for address/hours, and `javascript:` rejected for every type.
+ *
+ *  `icon` is a key into the icon set the app ships (shared/ui/icon/icon.data.ts) and is what the
+ *  editor now picks and the public site renders; the API validates it against the same list.
+ *  `iconId`/`iconAsset` are the older upload, still returned so pre-existing channels render, but
+ *  no longer settable here — which is why this screen never sends `iconId`. */
 export interface ContactChannel {
   id: string;
   type: ContactChannelType;
@@ -33,7 +35,14 @@ export interface CreateContactChannelDto {
   labelEn?: string;
   value: string;
   url?: string;
-  icon?: string;
+  /**
+   * A key from the app's icon set, or null to clear it. Typed as a plain string rather than
+   * `IconName` because that type lives in shared/ui and core must not import from shared
+   * (features → shared → core); the API validates the value against its own CHANNEL_ICONS list,
+   * and the admin screen only ever puts an IconName here.
+   */
+  icon?: string | null;
+  /** Legacy upload. Not sent by the admin screen any more; kept so the type still matches the API. */
   iconId?: string | null;
   published?: boolean;
 }

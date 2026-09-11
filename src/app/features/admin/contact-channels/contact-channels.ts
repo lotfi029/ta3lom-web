@@ -1,6 +1,5 @@
 import { Component, Injector, computed, inject, signal } from '@angular/core';
 import { FormField, FormRoot, disabled, form, maxLength, required, submit, validate } from '@angular/forms/signals';
-import { AssetRef } from '../../../core/admin-media.data';
 import {
   AdminContactChannelsData,
   ContactChannel,
@@ -13,7 +12,8 @@ import { mapSubmissionError } from '../../../core/signal-forms.util';
 import { AdminPageHeader } from '../../../shared/ui/admin-page-header/admin-page-header';
 import { Button } from '../../../shared/ui/button/button';
 import { Dialog } from '../../../shared/ui/dialog/dialog';
-import { MediaPickerService } from '../../../shared/ui/media-picker/media-picker.service';
+import { Icon } from '../../../shared/ui/icon/icon';
+import { ICON_NAMES, IconName, isIconName } from '../../../shared/ui/icon/icon.data';
 import { ReorderList } from '../../../shared/ui/reorder-list/reorder-list';
 import { scrollToEditor } from '../../../shared/util/scroll-to-editor';
 
@@ -24,7 +24,6 @@ interface ChannelFormModel {
   value: string;
   url: string;
   icon: string;
-  iconId: string | null;
   published: boolean;
 }
 
@@ -52,18 +51,17 @@ function channelUrlError(type: ContactChannelType, url: string): string | null {
 /** Reorder is a flat whole-table PATCH (contact-channels.service.ts, confirmed via source) —
  *  unlike partners (by type) and leadership (by typeId), so this screen is one list, not
  *  grouped panels. A live footer preview sits beside it: the footer renders exactly the same
- *  `type === 'social'` rows with the same icon precedence, so a channel added here should be
+ *  `type === 'social'` rows with the same shipped icons, so a channel added here should be
  *  checkable without leaving the screen. */
 @Component({
   selector: 'ta-admin-contact-channels',
-  imports: [AdminPageHeader, Button, Dialog, FormField, FormRoot, ReorderList],
+  imports: [AdminPageHeader, Button, Dialog, FormField, FormRoot, Icon, ReorderList],
   templateUrl: './contact-channels.html',
   styleUrl: './contact-channels.css',
 })
 export class ContactChannels {
   private readonly injector = inject(Injector);
   private readonly seo = inject(SeoService);
-  private readonly picker = inject(MediaPickerService);
   protected readonly data = inject(AdminContactChannelsData);
   protected readonly i18n = inject(I18nService);
 
@@ -89,10 +87,18 @@ export class ContactChannels {
     hours: this.i18n.pick('ساعات العمل', 'Hours'),
   };
 
+  /** The set the app ships. An editor picks one by name; there is no icon upload any more. */
+  protected readonly iconNames = ICON_NAMES;
+
+  /** The picked icon, for the live preview beside the select. Null while "no icon" is chosen. */
+  protected readonly selectedIcon = computed<IconName | null>(() => {
+    const name = this.model().icon;
+    return isIconName(name) ? name : null;
+  });
+
   protected readonly editingChannel = signal<ContactChannel | null>(null);
   protected readonly editing = signal(false);
   protected readonly saving = signal(false);
-  protected readonly icon = signal<AssetRef | null>(null);
   protected readonly deleteTarget = signal<ContactChannel | null>(null);
   protected readonly deleting = signal(false);
 
@@ -146,14 +152,19 @@ export class ContactChannels {
     return type !== 'address' && type !== 'hours';
   }
 
+  /**
+   * The hint is split from its example so the template can isolate the literal in its own
+   * `dir="ltr"` span (F-21) — a url or an email dropped straight into an Arabic sentence is
+   * reordered by the bidi algorithm, and the same page's phone hints already do it this way.
+   */
   protected urlHint(type: ContactChannelType): string {
     switch (type) {
       case 'phone':
-        return this.i18n.pick('يبدأ بـ tel: مثل tel:+966501234567', 'Starts with tel:, e.g. tel:+966501234567');
+        return this.i18n.pick('يبدأ بـ tel: — مثال:', 'Starts with tel: — for example:');
       case 'whatsapp':
-        return this.i18n.pick('يبدأ بـ https://wa.me/ مثل https://wa.me/966501234567', 'Starts with https://wa.me/, e.g. https://wa.me/966501234567');
+        return this.i18n.pick('يبدأ بـ https://wa.me/ — مثال:', 'Starts with https://wa.me/ — for example:');
       case 'email':
-        return this.i18n.pick('يبدأ بـ mailto: مثل mailto:info@ta3lom.sa', 'Starts with mailto:, e.g. mailto:info@ta3lom.sa');
+        return this.i18n.pick('يبدأ بـ mailto: — مثال:', 'Starts with mailto: — for example:');
       case 'social':
         return this.i18n.pick('يبدأ بـ https://', 'Starts with https://');
       default:
@@ -161,14 +172,27 @@ export class ContactChannels {
     }
   }
 
+  /** The literal example for the type, or '' when there is none to show. */
+  protected urlExample(type: ContactChannelType): string {
+    switch (type) {
+      case 'phone':
+        return 'tel:+966501234567';
+      case 'whatsapp':
+        return 'https://wa.me/966501234567';
+      case 'email':
+        return 'mailto:info@ta3lom.sa';
+      default:
+        return '';
+    }
+  }
+
   private emptyModel(): ChannelFormModel {
-    return { type: 'phone', labelAr: '', labelEn: '', value: '', url: '', icon: '', iconId: null, published: true };
+    return { type: 'phone', labelAr: '', labelEn: '', value: '', url: '', icon: '', published: true };
   }
 
   protected startCreate(): void {
     this.editing.set(true);
     this.editingChannel.set(null);
-    this.icon.set(null);
     this.model.set(this.emptyModel());
     scrollToEditor(this.injector);
   }
@@ -176,7 +200,6 @@ export class ContactChannels {
   protected startEdit(channel: ContactChannel): void {
     this.editing.set(true);
     this.editingChannel.set(channel);
-    this.icon.set(channel.iconAsset);
     this.model.set({
       type: channel.type,
       labelAr: channel.labelAr,
@@ -184,7 +207,6 @@ export class ContactChannels {
       value: channel.value,
       url: channel.url ?? '',
       icon: channel.icon ?? '',
-      iconId: channel.iconId,
       published: channel.published,
     });
     scrollToEditor(this.injector);
@@ -195,20 +217,26 @@ export class ContactChannels {
     this.editingChannel.set(null);
   }
 
+  /** Bilingual labels for the select. The brand names stay as they are in both languages — a
+   *  platform's name is not translated — so only the five generic glyphs get an Arabic label. */
+  protected iconLabel(name: IconName): string {
+    const arabic: Partial<Record<IconName, string>> = {
+      website: 'موقع إلكتروني',
+      phone: 'هاتف',
+      email: 'بريد إلكتروني',
+      address: 'عنوان',
+      hours: 'ساعات العمل',
+      x: 'إكس (تويتر)',
+    };
+    return this.i18n.pick(arabic[name] ?? name, name);
+  }
+
+  protected channelIcon(channel: ContactChannel): IconName | null {
+    return isIconName(channel.icon) ? channel.icon : null;
+  }
+
   protected onTypeChange(type: ContactChannelType): void {
     this.model.set({ ...this.model(), type, url: this.urlAllowed(type) ? this.model().url : '' });
-  }
-
-  protected async pickIcon(): Promise<void> {
-    const asset = await this.picker.pick({ filter: 'image' });
-    if (!asset) return;
-    this.icon.set(asset);
-    this.model.set({ ...this.model(), iconId: asset.id });
-  }
-
-  protected clearIcon(): void {
-    this.icon.set(null);
-    this.model.set({ ...this.model(), iconId: null });
   }
 
   private buildDto(value: ChannelFormModel): CreateContactChannelDto {
@@ -223,8 +251,9 @@ export class ContactChannels {
       // omitting it would silently keep a stale, now-invalid value on the server and fail
       // validation against the *old* url — so this type must send an explicit clear instead.
       url: this.urlAllowed(value.type) ? value.url || undefined : '',
-      icon: value.icon || undefined,
-      iconId: value.iconId,
+      // Empty select => no glyph. Sent as null, not omitted, so clearing an icon actually clears
+      // it instead of a PATCH leaving the old key in place.
+      icon: value.icon || null,
       published: value.published,
     };
   }
