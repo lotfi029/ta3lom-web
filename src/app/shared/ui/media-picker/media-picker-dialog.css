@@ -5,6 +5,36 @@
   overflow-y: auto;
 }
 
-.picker-body h2 {
+.picker-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
   margin-block-end: var(--space-4);
+}
+
+.picker-body h2 {
+  margin-block-end: 0;
+}
+
+/* 44px minimum (non-negotiable #7) even though the glyph is small. */
+.picker-close {
+  display: grid;
+  place-items: center;
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  flex: none;
+  border: 0;
+  border-radius: var(--rp);
+  background: none;
+  color: var(--muted);
+  font-size: 1.3rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: background var(--dur-1);
+}
+
+.picker-close:hover {
+  background: var(--gray-2);
+  color: var(--ink);
 }

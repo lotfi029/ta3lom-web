@@ -20,6 +20,7 @@ export class MediaPickerDialog {
   protected readonly i18n = inject(I18nService);
 
   protected readonly title = this.i18n.pick('اختيار ملف', 'Select a file');
+  protected readonly closeLabel = this.i18n.pick('إغلاق', 'Close');
 
   protected onPicked(asset: AssetRef): void {
     this.picker.resolve(asset);

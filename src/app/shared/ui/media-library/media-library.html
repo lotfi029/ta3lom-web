@@ -153,7 +153,15 @@
   </nav>
 }
 
-<ta-dialog [open]="pendingAltAsset() !== null" labelledBy="alt-dialog-title" (closed)="cancelAlt()">
+<!-- The one dialog in the app that opts out of backdrop dismissal: it holds typed alt text, and
+     losing that to a stray click would be a worse bug than the one light-dismiss fixes. Escape and
+     Cancel still close it. -->
+<ta-dialog
+  [open]="pendingAltAsset() !== null"
+  [lightDismiss]="false"
+  labelledBy="alt-dialog-title"
+  (closed)="cancelAlt()"
+>
   @if (pendingAltAsset(); as asset) {
     <div class="alt-dialog">
       <h2 id="alt-dialog-title">{{ i18n.pick('النص البديل للصورة', 'Image alt text') }}</h2>

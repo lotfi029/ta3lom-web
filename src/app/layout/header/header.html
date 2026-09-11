@@ -16,6 +16,7 @@
       <ta-lang-switch />
       <ta-button variant="cta" size="sm" routerLink="/" fragment="donate">{{ donateLabel }}</ta-button>
       <button
+        #burger
         type="button"
         class="burger"
         [attr.aria-expanded]="mobileOpen()"

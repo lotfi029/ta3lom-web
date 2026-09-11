@@ -20,7 +20,7 @@ import { Dialog } from './dialog';
   imports: [Dialog],
   template: `
     <button #trigger type="button">open</button>
-    <ta-dialog [open]="open()" labelledBy="dlg-title" (closed)="open.set(false)">
+    <ta-dialog [open]="open()" [lightDismiss]="lightDismiss()" labelledBy="dlg-title" (closed)="open.set(false)">
       <h2 id="dlg-title">Title</h2>
       <button type="button">inside</button>
     </ta-dialog>
@@ -28,6 +28,7 @@ import { Dialog } from './dialog';
 })
 class TestHost {
   readonly open = signal(false);
+  readonly lightDismiss = signal(true);
 }
 
 describe('Dialog', () => {
@@ -61,7 +62,7 @@ describe('Dialog', () => {
     fixture.detectChanges();
 
     const dialogEl: HTMLDialogElement = fixture.nativeElement.querySelector('dialog');
-    dialogEl.close(); // simulates Escape/backdrop — both fire the native 'close' event.
+    dialogEl.close(); // simulates Escape — which fires the native 'close' event.
     fixture.detectChanges();
 
     expect(fixture.componentInstance.open()).toBe(false);
@@ -81,6 +82,74 @@ describe('Dialog', () => {
     fixture.detectChanges();
 
     expect(document.activeElement).toBe(trigger);
+  });
+
+  /**
+   * Backdrop dismissal. A native <dialog> hit-tests backdrop pixels to the dialog ELEMENT itself,
+   * so `target === dialogEl` is what "the pointer is on the backdrop" means — which is why the
+   * component requires the dialog to carry no visible padding. jsdom does no hit-testing, so these
+   * dispatch the events with the target the browser would set.
+   */
+  function pointer(el: Element, type: 'pointerdown' | 'pointerup') {
+    el.dispatchEvent(new MouseEvent(type, { bubbles: true }));
+  }
+
+  it('closes when a pointer press AND release both land on the backdrop', () => {
+    const fixture = setup();
+    fixture.componentInstance.open.set(true);
+    fixture.detectChanges();
+    const dialogEl: HTMLDialogElement = fixture.nativeElement.querySelector('dialog');
+
+    pointer(dialogEl, 'pointerdown');
+    pointer(dialogEl, 'pointerup');
+    fixture.detectChanges();
+
+    expect(dialogEl.open).toBe(false);
+    expect(fixture.componentInstance.open()).toBe(false);
+  });
+
+  it('does NOT close when the gesture starts inside the box and ends on the backdrop', () => {
+    // The text-selection drag. Closing here would throw away both the selection and the dialog,
+    // which is exactly why this listens on pointerdown/pointerup instead of click.
+    const fixture = setup();
+    fixture.componentInstance.open.set(true);
+    fixture.detectChanges();
+    const dialogEl: HTMLDialogElement = fixture.nativeElement.querySelector('dialog');
+    const inside: HTMLElement = dialogEl.querySelector('h2')!;
+
+    pointer(inside, 'pointerdown'); // bubbles to the dialog, but target is the heading
+    pointer(dialogEl, 'pointerup');
+    fixture.detectChanges();
+
+    expect(dialogEl.open).toBe(true);
+  });
+
+  it('does NOT close on a press and release inside the box', () => {
+    const fixture = setup();
+    fixture.componentInstance.open.set(true);
+    fixture.detectChanges();
+    const dialogEl: HTMLDialogElement = fixture.nativeElement.querySelector('dialog');
+    const inside: HTMLElement = dialogEl.querySelector('h2')!;
+
+    pointer(inside, 'pointerdown');
+    pointer(inside, 'pointerup');
+    fixture.detectChanges();
+
+    expect(dialogEl.open).toBe(true);
+  });
+
+  it('ignores backdrop presses when lightDismiss is off (the alt-text dialog)', () => {
+    const fixture = setup();
+    fixture.componentInstance.lightDismiss.set(false);
+    fixture.componentInstance.open.set(true);
+    fixture.detectChanges();
+    const dialogEl: HTMLDialogElement = fixture.nativeElement.querySelector('dialog');
+
+    pointer(dialogEl, 'pointerdown');
+    pointer(dialogEl, 'pointerup');
+    fixture.detectChanges();
+
+    expect(dialogEl.open).toBe(true);
   });
 
   it('closes the native dialog when open is set back to false programmatically', () => {
