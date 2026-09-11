@@ -21,24 +21,28 @@ export function buildNavGroups(i18n: I18nService): NavGroup[] {
       label: i18n.pick('من نحن', 'About'),
       links: [
         { label: i18n.pick('الهوية والرسالة', 'Identity & mission'), path: '/about/identity' },
-        { label: i18n.pick('القيادة والهيكل', 'Leadership & structure'), path: '/about/leadership' },
+        { label: i18n.pick('الهيكل الإداري', 'Administrative structure'), path: '/about/leadership' },
+        { label: i18n.pick('المواقع المرتبطة', 'Linked websites'), path: '/about/websites' },
       ],
     },
     /**
-     * Promoted out of "من نحن" to a top level of its own. The first child is the section's own
-     * page: a dropdown trigger here is a <button>, not a link, so without it that page would be
-     * reachable only through the about sub-nav — the same shape the media dropdown uses.
+     * The transparency cluster, promoted out of "من نحن" to a top level of its own. The first child
+     * is the section's own page: a dropdown trigger here is a <button>, not a link, so without it
+     * that page would be reachable only through the about sub-nav — the same shape the media
+     * dropdown uses.
      *
      * That child is labelled "نظرة عامة" and not the section name: giving it the same text as its
      * own trigger puts two identically-named controls, with different roles and destinations, next
      * to each other in a screen reader's elements list. The trigger already supplies the context.
      *
-     * The path stays /about/governance. Only the LABEL was renamed; a URL is a contract that
-     * sitemap.xml, the prerendered output and any shared link already depend on.
+     * "الهيكل الإداري" now belongs to /about/leadership (see nav-about above); this group carries
+     * its own name, الحوكمة والسياسات, which is what the prototype calls it. Paths never moved —
+     * only labels — because a URL is a contract that sitemap.xml, the prerendered output and any
+     * shared link already depend on.
      */
     {
       id: 'nav-structure',
-      label: i18n.pick('الهيكل الإداري', 'Administrative structure'),
+      label: i18n.pick('الحوكمة والسياسات', 'Governance & policies'),
       links: [
         { label: i18n.pick('نظرة عامة', 'Overview'), path: '/about/governance' },
         { label: i18n.pick('التقارير المالية', 'Financial reports'), path: '/about/reports' },

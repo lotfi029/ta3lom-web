@@ -1,0 +1,75 @@
+<ta-page-head [heading]="title" [lede]="lede" [crumbs]="crumbs" />
+<ta-about-subnav />
+
+<section>
+  <div class="wrap">
+    @if (!data.categories.isLoading() && !data.categories.error() && categoryOptions().length > 0) {
+      <ta-filter-chips
+        [options]="categoryOptions()"
+        [active]="data.category()"
+        [allLabel]="allLabel"
+        [ariaLabel]="filtersLabel"
+        (categorySelected)="selectCategory($event)"
+      />
+    }
+
+    @if (data.list.isLoading()) {
+      <p class="state">{{ loadingMessage }}</p>
+    } @else if (data.list.error()) {
+      <p class="state">{{ errorMessage }}</p>
+    } @else if (websites().length === 0) {
+      <p class="state">{{ emptyMessage }}</p>
+    } @else {
+      <div class="grid g3" taReveal [taRevealStagger]="true">
+        @for (website of websites(); track website.id) {
+          <!-- The card is not itself a link: it carries a named external anchor, and an <a> inside
+               an <a> is invalid and unreachable by keyboard. -->
+          <div class="site-card">
+            <div class="site-logo">
+              @if (website.logo?.url; as logoUrl) {
+                <ta-image
+                  [src]="logoUrl"
+                  [alt]="label(website.logo!.altAr, website.logo!.altEn) || name(website)"
+                  [width]="160"
+                  [height]="90"
+                  imgClass="img-contain"
+                />
+              } @else {
+                <!-- Decorative: the name is right below it. -->
+                <span class="site-monogram" aria-hidden="true">{{ monogram(website) }}</span>
+              }
+            </div>
+
+            @if (website.category; as category) {
+              <span class="site-cat">{{ label(category.nameAr, category.nameEn) }}</span>
+            }
+
+            <b>{{ name(website) }}</b>
+
+            @if (brief(website)) {
+              <p>{{ brief(website) }}</p>
+            }
+
+            @if (bodyHtml(website); as html) {
+              <!-- Rendered and sanitised by the API, then sanitised again by Angular on bind.
+                   Never bypassSecurityTrustHtml (non-negotiable #11). -->
+              <div class="prose site-body" [innerHTML]="html"></div>
+            }
+
+            <!-- The accessible name carries the site too: a page of cards all saying "Visit site"
+                 tells a screen-reader user nothing about which one (F-18). -->
+            <a
+              class="site-link"
+              [href]="website.url"
+              target="_blank"
+              rel="noopener noreferrer"
+              [attr.aria-label]="visitLabel + ': ' + name(website)"
+            >
+              {{ visitLabel }}
+            </a>
+          </div>
+        }
+      </div>
+    }
+  </div>
+</section>

@@ -1,0 +1,200 @@
+<ta-admin-page-header [heading]="title" [description]="lede" />
+
+@if (editing()) {
+  <section class="edbox">
+    <h2 class="edbox-title">{{ cardTitle() }}</h2>
+    <form class="form edgrid" [formRoot]="websiteForm" (submit)="onSubmit()">
+      @if (websiteForm().errors().length > 0) {
+        <p class="form-banner full" role="alert">{{ websiteForm().errors()[0].message }}</p>
+      }
+
+      <div class="field">
+        <label for="site-category">{{ i18n.pick('التصنيف', 'Category') }} <span class="req" aria-hidden="true">*</span></label>
+        <select
+          id="site-category"
+          [formField]="websiteForm.categoryId"
+          aria-required="true"
+          [attr.aria-invalid]="websiteForm.categoryId().touched() && !websiteForm.categoryId().valid()"
+        >
+          <option value="">{{ i18n.pick('اختر تصنيفًا', 'Choose a category') }}</option>
+          @for (category of categories(); track category.id) {
+            <option [value]="category.id">{{ categoryLabel(category) }}</option>
+          }
+        </select>
+        <ul class="field-errors" id="site-category-error" aria-live="polite">
+          @if (websiteForm.categoryId().touched() && !websiteForm.categoryId().valid()) {
+            @for (err of websiteForm.categoryId().errors(); track $index) {
+              <li>{{ err.message }}</li>
+            }
+          }
+        </ul>
+      </div>
+
+      <div class="field">
+        <label for="site-url">{{ i18n.pick('رابط الموقع', 'Website address') }} <span class="req" aria-hidden="true">*</span></label>
+        <input
+          id="site-url"
+          type="text"
+          dir="ltr"
+          placeholder="https://example.sa"
+          [formField]="websiteForm.url"
+          aria-required="true"
+          [attr.aria-invalid]="websiteForm.url().touched() && !websiteForm.url().valid()"
+          [attr.aria-describedby]="websiteForm.url().touched() && !websiteForm.url().valid() ? 'site-url-error' : null"
+        />
+        <ul class="field-errors" id="site-url-error" aria-live="polite">
+          @if (websiteForm.url().touched() && !websiteForm.url().valid()) {
+            @for (err of websiteForm.url().errors(); track $index) {
+              <li>{{ err.message }}</li>
+            }
+          }
+        </ul>
+      </div>
+
+      <div class="field">
+        <label for="site-name-ar">{{ i18n.pick('الاسم (عربي)', 'Name (Arabic)') }} <span class="req" aria-hidden="true">*</span></label>
+        <input
+          id="site-name-ar"
+          type="text"
+          [formField]="websiteForm.nameAr"
+          aria-required="true"
+          [attr.aria-invalid]="websiteForm.nameAr().touched() && !websiteForm.nameAr().valid()"
+          [attr.aria-describedby]="websiteForm.nameAr().touched() && !websiteForm.nameAr().valid() ? 'site-name-ar-error' : null"
+        />
+        <ul class="field-errors" id="site-name-ar-error" aria-live="polite">
+          @if (websiteForm.nameAr().touched() && !websiteForm.nameAr().valid()) {
+            @for (err of websiteForm.nameAr().errors(); track $index) {
+              <li>{{ err.message }}</li>
+            }
+          }
+        </ul>
+      </div>
+      <div class="field">
+        <label for="site-name-en">{{ i18n.pick('الاسم (English)', 'Name (English)') }}</label>
+        <input id="site-name-en" type="text" dir="ltr" [formField]="websiteForm.nameEn" />
+      </div>
+
+      <div class="field">
+        <label for="site-brief-ar">{{ i18n.pick('وصف مختصر (عربي)', 'Short description (Arabic)') }}</label>
+        <textarea id="site-brief-ar" rows="2" [formField]="websiteForm.briefAr"></textarea>
+      </div>
+      <div class="field">
+        <label for="site-brief-en">{{ i18n.pick('وصف مختصر (English)', 'Short description (English)') }}</label>
+        <textarea id="site-brief-en" rows="2" dir="ltr" [formField]="websiteForm.briefEn"></textarea>
+      </div>
+
+      <div class="field">
+        <span class="thumb-label">{{ i18n.pick('الشعار (اختياري)', 'Logo (optional)') }}</span>
+        <div class="thumb-row">
+          @if (logo(); as asset) {
+            @if (asset.url) {
+              <img class="thumb-preview" [src]="asset.url" [alt]="i18n.pick(asset.altAr ?? '', asset.altEn)" />
+            }
+            <ta-button type="button" variant="ghost" size="sm" (click)="pickLogo()">{{ i18n.pick('تغيير', 'Change') }}</ta-button>
+            <ta-button type="button" variant="ghost" size="sm" (click)="clearLogo()">{{ i18n.pick('إزالة', 'Remove') }}</ta-button>
+          } @else {
+            <ta-button type="button" variant="lite" size="sm" (click)="pickLogo()">{{ i18n.pick('اختيار شعار', 'Choose a logo') }}</ta-button>
+          }
+        </div>
+      </div>
+
+      <label class="published-toggle">
+        <input type="checkbox" [checked]="model().published" (change)="model.set({ ...model(), published: $any($event.target).checked })" />
+        {{ i18n.pick('منشور', 'Published') }}
+      </label>
+
+      <div class="field full">
+        <ta-markdown-editor
+          [(value)]="bodyAr"
+          [label]="i18n.pick('نبذة عن الموقع (عربي)', 'About this site (Arabic)')"
+          [hint]="i18n.pick('اختياري — يظهر داخل بطاقة الموقع.', 'Optional — shown inside the website card.')"
+        />
+      </div>
+      <div class="field full">
+        <ta-markdown-editor [(value)]="bodyEn" [label]="i18n.pick('نبذة عن الموقع (English)', 'About this site (English)')" />
+      </div>
+
+      <div class="full edbox-foot">
+        <ta-button type="button" variant="ghost" size="sm" (click)="cancelEdit()">{{ i18n.pick('إلغاء', 'Cancel') }}</ta-button>
+        <ta-button type="submit" variant="primary" size="sm" [disabled]="saving()">{{ i18n.pick('حفظ', 'Save') }}</ta-button>
+      </div>
+    </form>
+  </section>
+}
+
+@if (noCategories()) {
+  <!-- A website must belong to a website-scope category, so with none created the Add buttons
+       would open a form that cannot be submitted. Point at the screen that fixes it instead. -->
+  <p class="state">
+    {{ i18n.pick('أنشئ تصنيفًا بنطاق "المواقع المرتبطة" أولًا من شاشة التصنيفات.',
+                 'Create a "Linked websites" category first, on the Categories screen.') }}
+  </p>
+}
+
+@for (group of groups(); track group.category?.id ?? 'none') {
+  <section class="panel">
+    <div class="panel-head">
+      <h2>{{ categoryLabel(group.category) }}</h2>
+      @if (group.category; as category) {
+        <ta-button type="button" variant="lite" size="sm" (click)="startCreate(category.id)">
+          + {{ i18n.pick('إضافة', 'Add') }}
+        </ta-button>
+      }
+    </div>
+
+    @if (group.items.length === 0) {
+      <p class="state">{{ i18n.pick('لا توجد مواقع في هذا التصنيف بعد.', 'No websites in this category yet.') }}</p>
+    } @else {
+      <ta-reorder-list [items]="group.items" [caption]="categoryLabel(group.category)" (reordered)="onReorder($event)">
+        <ng-template #item let-website>
+          <div class="site-row">
+            @if (website.logo?.url) {
+              <img class="row-thumb" [src]="website.logo.url" [alt]="i18n.pick(website.logo.altAr ?? '', website.logo.altEn)" />
+            }
+            <div class="site-name">
+              <b>{{ website.nameAr }}</b>
+              <span class="muted" dir="ltr">{{ website.url }}</span>
+            </div>
+            @if (!website.published) {
+              <span class="draft-tag">{{ i18n.pick('مسودة', 'Draft') }}</span>
+            }
+            <div class="row-actions">
+              <button
+                type="button"
+                class="link-btn"
+                [attr.aria-label]="i18n.pick('تعديل ' + website.nameAr, 'Edit ' + (website.nameEn || website.nameAr))"
+                (click)="startEdit(website)"
+              >
+                {{ i18n.pick('تعديل', 'Edit') }}
+              </button>
+              <button
+                type="button"
+                class="link-btn danger"
+                [attr.aria-label]="i18n.pick('حذف ' + website.nameAr, 'Delete ' + (website.nameEn || website.nameAr))"
+                (click)="requestDelete(website)"
+              >
+                {{ i18n.pick('حذف', 'Delete') }}
+              </button>
+            </div>
+          </div>
+        </ng-template>
+      </ta-reorder-list>
+    }
+  </section>
+}
+
+<ta-dialog [open]="deleteTarget() !== null" labelledBy="del-site-title" (closed)="cancelDelete()">
+  @if (deleteTarget(); as target) {
+    <div class="modal-box">
+      <h2 id="del-site-title">{{ i18n.pick('حذف الموقع؟', 'Delete this website?') }}</h2>
+      <p>
+        {{ i18n.pick('سيُحذف "' + target.nameAr + '" نهائيًا. لن يُحذف الشعار المرتبط به.',
+                      'This will permanently delete "' + (target.nameEn || target.nameAr) + '". Its logo asset will not be deleted.') }}
+      </p>
+      <div class="dialog-actions">
+        <ta-button type="button" variant="ghost" size="sm" (click)="cancelDelete()">{{ i18n.pick('إلغاء', 'Cancel') }}</ta-button>
+        <ta-button type="button" variant="primary" size="sm" [disabled]="deleting()" (click)="confirmDelete()">{{ i18n.pick('حذف', 'Delete') }}</ta-button>
+      </div>
+    </div>
+  }
+</ta-dialog>

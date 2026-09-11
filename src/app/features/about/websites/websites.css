@@ -1,0 +1,69 @@
+/* Same card treatment as the partners grid — these are the same kind of thing on screen (a logo,
+   a name, a line of description, one outbound link), and inventing a second look for them would
+   just be two grids that nearly match. */
+.site-card {
+  background: var(--gray);
+  border-radius: var(--rc);
+  padding: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  text-align: center;
+  align-items: center;
+}
+
+.site-logo {
+  block-size: 90px;
+  inline-size: 160px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: var(--r);
+  background: #fff;
+}
+
+/* Shown when a site has no logo, so the card is not a 160×90 gap. */
+.site-monogram {
+  inline-size: 100%;
+  block-size: 100%;
+  display: grid;
+  place-items: center;
+  background: var(--grad);
+  color: #fff;
+  font-weight: 600;
+  font-size: 2rem;
+}
+
+.site-cat {
+  font-size: 0.75rem;
+  font-weight: 500;
+
+  /* On .site-card's --gray: --muted is under the 4.5:1 AA minimum there, --muted-on-gray is not. */
+  color: var(--muted-on-gray);
+  text-transform: none;
+}
+
+.site-card p {
+  color: var(--muted-on-gray);
+  font-size: 0.9rem;
+}
+
+/* The optional longer body. Left-aligned against the card's centred header because prose centred
+   over several lines is hard to read. */
+.site-body {
+  text-align: start;
+  font-size: 0.9rem;
+}
+
+.site-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 0.88rem;
+  font-weight: 500;
+
+  /* Sits on .site-card's --gray background; the inherited base --brand link colour is 3.16:1
+     there — under the 4.5:1 AA minimum. --brand-700 is 4.52:1. */
+  color: var(--brand-700);
+}

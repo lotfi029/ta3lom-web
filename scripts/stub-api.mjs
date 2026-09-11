@@ -128,6 +128,7 @@ const db = {
     { id: nid(), scope: 'program', slug: 'training', nameAr: 'برامج تدريبية', nameEn: 'Training programs', descAr: '', descEn: '', color: '#a58e36', published: true, sort: 1 },
     { id: nid(), scope: 'post', slug: 'announcements', nameAr: 'إعلانات', nameEn: 'Announcements', descAr: '', descEn: '', color: '#1a96c1', published: true, sort: 0 },
     { id: nid(), scope: 'video', slug: 'lectures', nameAr: 'محاضرات', nameEn: 'Lectures', descAr: '', descEn: '', color: '#136578', published: true, sort: 0 },
+    { id: nid(), scope: 'website', slug: 'government', nameAr: 'جهات حكومية', nameEn: 'Government', descAr: '', descEn: '', color: '#136578', published: true, sort: 0 },
   ],
 
   programs: [],
@@ -135,6 +136,7 @@ const db = {
   videos: [],
   documents: [],
   partners: [],
+  websites: [],
   leadershipTypes: [],
   leadership: [],
   pages: [
@@ -505,6 +507,16 @@ on('GET', '/partners', (req, res, { query }) => {
   sendJson(res, 200, grouped);
 });
 
+on('GET', '/websites', (req, res, { query }) => {
+  let items = db.websites.filter((w) => w.published);
+  if (query.category) {
+    const c = db.categories.find((x) => x.slug === query.category && x.scope === 'website');
+    items = c ? items.filter((w) => w.categoryId === c.id) : [];
+  }
+  items.sort((a, b) => a.sort - b.sort);
+  sendJson(res, 200, paged(items.map(websiteDto), query.page, query.size));
+});
+
 on('GET', '/leadership', (req, res, { query }) => {
   let items = db.leadership.filter((l) => l.published);
   if (query.type) {
@@ -694,11 +706,15 @@ function withUsageCount(c) {
   const usageCount =
     (c.scope === 'program' ? db.programs.filter((p) => p.categoryId === c.id).length : 0) +
     (c.scope === 'post' ? db.posts.filter((p) => p.categoryId === c.id).length : 0) +
-    (c.scope === 'video' ? db.videos.filter((p) => p.categoryId === c.id).length : 0);
+    (c.scope === 'video' ? db.videos.filter((p) => p.categoryId === c.id).length : 0) +
+    (c.scope === 'website' ? db.websites.filter((p) => p.categoryId === c.id).length : 0);
   return { ...c, usageCount };
 }
 function partnerDto(p) {
   return { ...p, logo: assetRef(p.logoId) };
+}
+function websiteDto(w) {
+  return { ...w, logo: assetRef(w.logoId), category: categoryRef(w.categoryId) };
 }
 // Public mapper omits phone/email entirely when unset (Saudi PDPL) — confirmed against
 // leadership.mapper.ts. The admin mapper below always includes both as `string | null`, since
@@ -919,12 +935,17 @@ standardFive('categories', db.categories, {
   // One entry per real referencing row, matching categories.service.ts's getUsage() exactly —
   // not a synthetic "N item(s)" placeholder.
   referencedBy: (c) => {
-    const store = c.scope === 'program' ? db.programs : c.scope === 'post' ? db.posts : db.videos;
-    return store.filter((x) => x.categoryId === c.id).map((x) => ({ entity: c.scope, id: x.id, titleAr: x.titleAr, relation: 'category' }));
+    // Keyed by scope, NOT a chain of ternaries: the old `… : db.videos` fallback silently
+    // returned the videos store for any scope it did not recognise, so adding a fourth scope
+    // would have reported the wrong rows rather than failing.
+    const store = { program: db.programs, post: db.posts, video: db.videos, website: db.websites }[c.scope] ?? [];
+    return store
+      .filter((x) => x.categoryId === c.id)
+      .map((x) => ({ entity: c.scope, id: x.id, titleAr: x.titleAr ?? x.nameAr, relation: 'category' }));
   },
-  // Three scopes share one table (05-admin-shell.md's "three scopes in one screen"); the admin
-  // screen always queries with `?scope=`, and reorder must never let a program-scope drag pull
-  // in post/video rows.
+  // The scopes share one table (05-admin-shell.md's "scopes in one screen"); the admin screen
+  // always queries with `?scope=`, and reorder must never let a program-scope drag pull in
+  // post/video/website rows.
   listFilter: (c, query) => !query.scope || c.scope === query.scope,
   reorderScope: (x) => x.scope,
 });
@@ -935,6 +956,17 @@ standardFive('partners', db.partners, {
   // — three separate award/donor/executive groups, not one flat list.
   listFilter: (p, query) => !query.type || p.type === query.type,
   reorderScope: (x) => x.type,
+  publish: (row) => assertPublishable([row.logoId]),
+});
+// Reorder is per-category (websites.service.ts), the same shape partners use for type.
+standardFive('websites', db.websites, {
+  toDto: websiteDto,
+  listFilter: (w, query) => {
+    if (!query.category) return true;
+    const c = db.categories.find((x) => x.slug === query.category && x.scope === 'website');
+    return !!c && w.categoryId === c.id;
+  },
+  reorderScope: (x) => x.categoryId,
   publish: (row) => assertPublishable([row.logoId]),
 });
 standardFive('leadership', db.leadership, {

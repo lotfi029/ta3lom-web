@@ -18,7 +18,7 @@ export class Governance {
   protected readonly data = inject(AboutData);
   private readonly seo = inject(SeoService);
 
-  protected readonly title = this.i18n.pick('الهيكل الإداري', 'Administrative structure');
+  protected readonly title = this.i18n.pick('الحوكمة والسياسات', 'Governance & policies');
   /** Not rendered — the prototype shows no lede on this page. Kept as the SEO description,
    *  which non-negotiable #4 requires every route to set. */
   private readonly metaDescription = this.i18n.pick(

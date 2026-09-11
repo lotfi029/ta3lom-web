@@ -532,6 +532,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/videos/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["VideosController_findOne"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/videos": {
         parameters: {
             query?: never;
@@ -680,6 +696,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/partners/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get one published partner
+         * @description Returns 404 for an unpublished partner — a draft is not readable by id.
+         */
+        get: operations["PartnersController_findOne"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/partners": {
         parameters: {
             query?: never;
@@ -726,6 +762,94 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["PartnersAdminController_update"];
+        trace?: never;
+    };
+    "/websites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List published websites
+         * @description The standard paged envelope. ?category filters by category SLUG, as the public page does.
+         */
+        get: operations["WebsitesController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/websites/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get one published website
+         * @description Returns 404 for an unpublished row — a draft is not readable by id.
+         */
+        get: operations["WebsitesController_findOne"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/websites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["WebsitesAdminController_list"];
+        put?: never;
+        post: operations["WebsitesAdminController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/websites/reorder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["WebsitesAdminController_reorder"];
+        trace?: never;
+    };
+    "/admin/websites/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["WebsitesAdminController_findOne"];
+        put?: never;
+        post?: never;
+        delete: operations["WebsitesAdminController_remove"];
+        options?: never;
+        head?: never;
+        patch: operations["WebsitesAdminController_update"];
         trace?: never;
     };
     "/leadership/types": {
@@ -1343,7 +1467,7 @@ export interface components {
         };
         CreateCategoryDto: {
             /** @enum {string} */
-            scope: "program" | "post" | "video";
+            scope: "program" | "post" | "video" | "website";
             slug: string;
             nameAr: string;
             nameEn?: string;
@@ -1530,6 +1654,10 @@ export interface components {
             nameEn?: string;
             briefAr?: string;
             briefEn?: string;
+            /** @description Markdown */
+            bodyAr?: string;
+            /** @description Markdown */
+            bodyEn?: string;
             /** Format: uuid */
             logoId?: string | null;
             /** Format: uri */
@@ -1544,11 +1672,51 @@ export interface components {
             nameEn?: string;
             briefAr?: string;
             briefEn?: string;
+            /** @description Markdown */
+            bodyAr?: string;
+            /** @description Markdown */
+            bodyEn?: string;
             /** Format: uuid */
             logoId?: string | null;
             /** Format: uri */
             websiteUrl?: string;
             year?: string;
+            published?: boolean;
+        };
+        CreateWebsiteDto: {
+            /** Format: uuid */
+            categoryId: string;
+            nameAr: string;
+            nameEn?: string;
+            /** @description One-line description shown on the card. */
+            briefAr?: string;
+            briefEn?: string;
+            /** @description Markdown */
+            bodyAr?: string;
+            /** @description Markdown */
+            bodyEn?: string;
+            /** Format: uri */
+            url: string;
+            /** Format: uuid */
+            logoId?: string | null;
+            published?: boolean;
+        };
+        UpdateWebsiteDto: {
+            /** Format: uuid */
+            categoryId?: string;
+            nameAr?: string;
+            nameEn?: string;
+            /** @description One-line description shown on the card. */
+            briefAr?: string;
+            briefEn?: string;
+            /** @description Markdown */
+            bodyAr?: string;
+            /** @description Markdown */
+            bodyEn?: string;
+            /** Format: uri */
+            url?: string;
+            /** Format: uuid */
+            logoId?: string | null;
             published?: boolean;
         };
         LeadershipTypeDto: {
@@ -1625,7 +1793,8 @@ export interface components {
             labelEn?: string;
             value: string;
             url?: string;
-            icon?: string;
+            /** @enum {string|null} */
+            icon?: "whatsapp" | "instagram" | "facebook" | "youtube" | "tiktok" | "linkedin" | "x" | "website" | "phone" | "email" | "address" | "hours" | null;
             /** Format: uuid */
             iconId?: string | null;
             published?: boolean;
@@ -1637,7 +1806,8 @@ export interface components {
             labelEn?: string;
             value?: string;
             url?: string;
-            icon?: string;
+            /** @enum {string|null} */
+            icon?: "whatsapp" | "instagram" | "facebook" | "youtube" | "tiktok" | "linkedin" | "x" | "website" | "phone" | "email" | "address" | "hours" | null;
             /** Format: uuid */
             iconId?: string | null;
             published?: boolean;
@@ -2051,7 +2221,7 @@ export interface operations {
         parameters: {
             query?: {
                 /** @description Required on the public list endpoint */
-                scope?: "program" | "post" | "video";
+                scope?: "program" | "post" | "video" | "website";
             };
             header?: never;
             path?: never;
@@ -2071,7 +2241,7 @@ export interface operations {
         parameters: {
             query?: {
                 /** @description Required on the public list endpoint */
-                scope?: "program" | "post" | "video";
+                scope?: "program" | "post" | "video" | "website";
             };
             header?: never;
             path?: never;
@@ -2762,6 +2932,25 @@ export interface operations {
             };
         };
     };
+    VideosController_findOne: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     VideosAdminController_list: {
         parameters: {
             query?: {
@@ -3090,6 +3279,27 @@ export interface operations {
             };
         };
     };
+    PartnersController_findOne: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+        };
+    };
     PartnersAdminController_list: {
         parameters: {
             query?: {
@@ -3208,6 +3418,180 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["UpdatePartnerDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+        };
+    };
+    WebsitesController_list: {
+        parameters: {
+            query?: {
+                page?: components["schemas"]["Object"];
+                size?: components["schemas"]["Object"];
+                category?: string;
+                published?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    WebsitesController_findOne: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+        };
+    };
+    WebsitesAdminController_list: {
+        parameters: {
+            query?: {
+                page?: components["schemas"]["Object"];
+                size?: components["schemas"]["Object"];
+                category?: string;
+                published?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    WebsitesAdminController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateWebsiteDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+        };
+    };
+    WebsitesAdminController_reorder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReorderDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    WebsitesAdminController_findOne: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+        };
+    };
+    WebsitesAdminController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    WebsitesAdminController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateWebsiteDto"];
             };
         };
         responses: {

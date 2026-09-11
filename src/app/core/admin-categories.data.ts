@@ -4,7 +4,7 @@ import { firstValueFrom } from 'rxjs';
 import { API_URL } from './api.token';
 import { PagedData } from './paged-data';
 
-export type CategoryScope = 'program' | 'post' | 'video';
+export type CategoryScope = 'program' | 'post' | 'video' | 'website';
 
 export interface Category {
   id: string;
@@ -64,11 +64,13 @@ export class AdminCategoriesData {
   programCategories = httpResource<PagedData<Category>>(() => `${this.api}/admin/categories?scope=program`);
   postCategories = httpResource<PagedData<Category>>(() => `${this.api}/admin/categories?scope=post`);
   videoCategories = httpResource<PagedData<Category>>(() => `${this.api}/admin/categories?scope=video`);
+  websiteCategories = httpResource<PagedData<Category>>(() => `${this.api}/admin/categories?scope=website`);
 
   private reloadAll(): void {
     this.programCategories.reload();
     this.postCategories.reload();
     this.videoCategories.reload();
+    this.websiteCategories.reload();
   }
 
   async create(dto: CreateCategoryDto): Promise<Category> {

@@ -21,7 +21,7 @@ export class Leadership {
   protected readonly data = inject(AboutData);
   private readonly seo = inject(SeoService);
 
-  protected readonly title = this.i18n.pick('القيادة والهيكل', 'Leadership & structure');
+  protected readonly title = this.i18n.pick('الهيكل الإداري', 'Administrative structure');
   /** Not rendered — the prototype shows no lede on this page. Kept as the SEO description,
    *  which non-negotiable #4 requires every route to set. */
   private readonly metaDescription = this.i18n.pick(

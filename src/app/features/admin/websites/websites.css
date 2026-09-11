@@ -1,0 +1,90 @@
+/* Same row/panel treatment as the partners screen — the two screens list the same shape of thing
+   (a logo, a name, a link) and matching them is the point. */
+.panel {
+  background: var(--bg);
+  border-radius: var(--rc);
+  padding: var(--space-6);
+  margin-block-end: var(--space-5);
+}
+
+.state {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.thumb-label {
+  display: block;
+  font-size: 0.9rem;
+  color: var(--ink-2);
+  margin-block-end: var(--space-2);
+}
+
+.thumb-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.thumb-preview {
+  inline-size: 80px;
+  block-size: 60px;
+  object-fit: contain;
+  border-radius: var(--r);
+  background: var(--gray);
+}
+
+.published-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 0.9rem;
+  min-block-size: 44px;
+}
+
+.site-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  inline-size: 100%;
+}
+
+.row-thumb {
+  inline-size: 56px;
+  block-size: 40px;
+  object-fit: contain;
+  border-radius: var(--r);
+  background: var(--gray);
+  flex-shrink: 0;
+}
+
+.site-name {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-inline-size: 0;
+}
+
+/* The url, under the name. Long addresses must wrap rather than push the row actions off. */
+.site-name .muted {
+  color: var(--muted);
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+
+/* Unlike partners, a website row shows its draft state: the public page only lists published
+   rows, and without this an editor cannot tell why a site they added is not appearing. */
+.draft-tag {
+  font-size: 0.75rem;
+  padding: 2px var(--space-2);
+  border-radius: var(--rp);
+  background: var(--gold-tint);
+  color: var(--warn-on-tint);
+  flex-shrink: 0;
+}
+
+.row-actions {
+  display: flex;
+  gap: var(--space-3);
+  margin-inline-start: auto;
+}

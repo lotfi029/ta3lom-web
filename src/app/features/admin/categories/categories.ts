@@ -30,7 +30,7 @@ interface CategoryFormModel {
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 /**
- * FR-17. Three scopes, one screen — docs/architecture/05-admin-shell.md. slug/scope immutable
+ * FR-17. One screen per scope group — docs/architecture/05-admin-shell.md. slug/scope immutable
  * after creation (03-dto-contracts.md); "changing either would break every published URL that
  * carries the slug as a filter". Reorder is scoped per group per the API
  * (categories.service.ts's reorder() 400s if the ids span more than one scope).
@@ -53,15 +53,16 @@ export class Categories {
     'Categories are data, not code — add one and it appears on the site after a rebuild.',
   );
   protected readonly colors = CATEGORY_COLORS;
-  protected readonly scopes: CategoryScope[] = ['program', 'post', 'video'];
+  protected readonly scopes: CategoryScope[] = ['program', 'post', 'video', 'website'];
 
   protected readonly scopeLabels: Record<CategoryScope, string> = {
     program: this.i18n.pick('البرامج', 'Programs'),
     post: this.i18n.pick('المنشورات', 'Posts'),
     video: this.i18n.pick('الفيديو', 'Videos'),
+    website: this.i18n.pick('المواقع المرتبطة', 'Linked websites'),
   };
 
-  /** The hoisted editor card sits above all three scope panels, so its heading has to say WHICH
+  /** The hoisted editor card sits above every scope panel, so its heading has to say WHICH
    *  scope is being edited — the Add button that opened it may be several panels down. */
   protected cardTitle(scope: CategoryScope): string {
     const label = this.scopeLabels[scope];
@@ -102,7 +103,10 @@ export class Categories {
   }
 
   protected resourceFor(scope: CategoryScope) {
-    return scope === 'program' ? this.data.programCategories : scope === 'post' ? this.data.postCategories : this.data.videoCategories;
+    if (scope === 'program') return this.data.programCategories;
+    if (scope === 'post') return this.data.postCategories;
+    if (scope === 'video') return this.data.videoCategories;
+    return this.data.websiteCategories;
   }
 
   protected startCreate(scope: CategoryScope): void {
