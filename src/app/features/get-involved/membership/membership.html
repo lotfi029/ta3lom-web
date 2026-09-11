@@ -1,123 +1,155 @@
-<div class="wrap page">
-  <h1>{{ title }}</h1>
-  <p class="sec-lede">{{ lede }}</p>
+<ta-page-head [heading]="title" [lede]="lede" [crumbs]="crumbs" />
+<ta-get-involved-subnav />
 
-  @if (submitted()) {
-    <div class="form-success" role="status">
-      <h2 #successHeading tabindex="-1">{{ successTitle }}</h2>
-      <p>{{ successBody }}</p>
+<section>
+  <div class="wrap">
+    <div class="split">
+      <div taReveal>
+        @if (submitted()) {
+          <div class="form-success" role="status">
+            <h2 #successHeading tabindex="-1">{{ successTitle }}</h2>
+            <p>{{ successBody }}</p>
+          </div>
+        } @else {
+          <form class="form" [formRoot]="membershipForm" (submit)="onSubmit()">
+            @if (membershipForm().errors().length > 0) {
+              <p class="form-banner" role="alert">{{ membershipForm().errors()[0].message }}</p>
+            }
+
+            <p class="form-legend">{{ requiredLegend }}</p>
+
+            <!-- Two-up rows, as the prototype pairs them (ta3lom-prototype.html:1208):
+                 name+organisation, role+email, then phone on its own. -->
+            <div class="row2">
+              <div class="field">
+                <label for="m-name">{{ nameLabel }} <span class="req" aria-hidden="true">*</span></label>
+                <input
+                  id="m-name"
+                  type="text"
+                  autocomplete="name"
+                  [formField]="membershipForm.name"
+                  [attr.aria-invalid]="membershipForm.name().touched() && !membershipForm.name().valid()"
+                  [attr.aria-describedby]="
+                    membershipForm.name().touched() && !membershipForm.name().valid() ? 'm-name-error' : null
+                  "
+                />
+                <ul class="field-errors" id="m-name-error" aria-live="polite">
+                  @if (membershipForm.name().touched() && !membershipForm.name().valid()) {
+                    @for (err of membershipForm.name().errors(); track $index) {
+                      <li>{{ err.message }}</li>
+                    }
+                  }
+                </ul>
+              </div>
+
+              <div class="field">
+                <label for="m-org">{{ organisationLabel }} <span class="req" aria-hidden="true">*</span></label>
+                <input
+                  id="m-org"
+                  type="text"
+                  autocomplete="organization"
+                  [formField]="membershipForm.organisation"
+                  [attr.aria-invalid]="membershipForm.organisation().touched() && !membershipForm.organisation().valid()"
+                  [attr.aria-describedby]="
+                    membershipForm.organisation().touched() && !membershipForm.organisation().valid()
+                      ? 'm-org-error'
+                      : null
+                  "
+                />
+                <ul class="field-errors" id="m-org-error" aria-live="polite">
+                  @if (membershipForm.organisation().touched() && !membershipForm.organisation().valid()) {
+                    @for (err of membershipForm.organisation().errors(); track $index) {
+                      <li>{{ err.message }}</li>
+                    }
+                  }
+                </ul>
+              </div>
+            </div>
+
+            <div class="row2">
+              <div class="field">
+                <label for="m-role">{{ roleLabel }}</label>
+                <input
+                  id="m-role"
+                  type="text"
+                  autocomplete="organization-title"
+                  [formField]="membershipForm.role"
+                />
+              </div>
+
+              <div class="field">
+                <label for="m-email">{{ emailLabel }} <span class="req" aria-hidden="true">*</span></label>
+                <input
+                  id="m-email"
+                  type="email"
+                  dir="ltr"
+                  autocomplete="email"
+                  [formField]="membershipForm.email"
+                  [attr.aria-invalid]="membershipForm.email().touched() && !membershipForm.email().valid()"
+                  [attr.aria-describedby]="
+                    membershipForm.email().touched() && !membershipForm.email().valid() ? 'm-email-error' : null
+                  "
+                />
+                <ul class="field-errors" id="m-email-error" aria-live="polite">
+                  @if (membershipForm.email().touched() && !membershipForm.email().valid()) {
+                    @for (err of membershipForm.email().errors(); track $index) {
+                      <li>{{ err.message }}</li>
+                    }
+                  }
+                </ul>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="m-phone">{{ phoneLabel }}</label>
+              <input
+                id="m-phone"
+                type="tel"
+                dir="ltr"
+                inputmode="tel"
+                autocomplete="tel"
+                placeholder="05X XXX XXXX"
+                [formField]="membershipForm.phone"
+                [attr.aria-invalid]="membershipForm.phone().touched() && !membershipForm.phone().valid()"
+                [attr.aria-describedby]="
+                  membershipForm.phone().touched() && !membershipForm.phone().valid()
+                    ? 'm-phone-hint m-phone-error'
+                    : 'm-phone-hint'
+                "
+              />
+              <p class="field-hint" id="m-phone-hint">{{ phoneHint }} <span dir="ltr">05X XXX XXXX</span></p>
+              <ul class="field-errors" id="m-phone-error" aria-live="polite">
+                @if (membershipForm.phone().touched() && !membershipForm.phone().valid()) {
+                  @for (err of membershipForm.phone().errors(); track $index) {
+                    <li>{{ err.message }}</li>
+                  }
+                }
+              </ul>
+            </div>
+
+            <!-- Honeypot (FR-29) — see volunteer.html for why it sits outside the form model. -->
+            <div class="visually-hidden" aria-hidden="true">
+              <label for="m-website">{{ i18n.pick('الموقع الإلكتروني', 'Website') }}</label>
+              <input id="m-website" #honeypot type="text" name="website" tabindex="-1" autocomplete="off" />
+            </div>
+
+            <ta-button type="submit" variant="primary" [disabled]="submitting()">
+              {{ submitting() ? sendingLabel : submitLabel }}
+            </ta-button>
+          </form>
+        }
+      </div>
+
+      <aside class="aside" taReveal>
+        <h2>{{ asideTitle }}</h2>
+        @if (benefits().length > 0) {
+          <ul class="benefit-list">
+            @for (benefit of benefits(); track benefit.ar) {
+              <li>{{ i18n.pick(benefit.ar, benefit.en) }}</li>
+            }
+          </ul>
+        }
+      </aside>
     </div>
-  } @else {
-    <form class="form" [formRoot]="membershipForm" (submit)="onSubmit()">
-      @if (membershipForm().errors().length > 0) {
-        <p class="form-banner" role="alert">{{ membershipForm().errors()[0].message }}</p>
-      }
-
-      <p class="form-legend">{{ requiredLegend }}</p>
-
-      <div class="field">
-        <label for="m-name">{{ nameLabel }} <span class="req" aria-hidden="true">*</span></label>
-        <input
-          id="m-name"
-          type="text"
-          autocomplete="name"
-          [formField]="membershipForm.name"
-          [attr.aria-invalid]="membershipForm.name().touched() && !membershipForm.name().valid()"
-          [attr.aria-describedby]="membershipForm.name().touched() && !membershipForm.name().valid() ? 'm-name-error' : null"
-        />
-        <ul class="field-errors" id="m-name-error" aria-live="polite">
-          @if (membershipForm.name().touched() && !membershipForm.name().valid()) {
-            @for (err of membershipForm.name().errors(); track $index) {
-              <li>{{ err.message }}</li>
-            }
-          }
-        </ul>
-      </div>
-
-      <div class="field">
-        <label for="m-org">{{ organisationLabel }} <span class="req" aria-hidden="true">*</span></label>
-        <input
-          id="m-org"
-          type="text"
-          autocomplete="organization"
-          [formField]="membershipForm.organisation"
-          [attr.aria-invalid]="membershipForm.organisation().touched() && !membershipForm.organisation().valid()"
-          [attr.aria-describedby]="
-            membershipForm.organisation().touched() && !membershipForm.organisation().valid() ? 'm-org-error' : null
-          "
-        />
-        <ul class="field-errors" id="m-org-error" aria-live="polite">
-          @if (membershipForm.organisation().touched() && !membershipForm.organisation().valid()) {
-            @for (err of membershipForm.organisation().errors(); track $index) {
-              <li>{{ err.message }}</li>
-            }
-          }
-        </ul>
-      </div>
-
-      <div class="field">
-        <label for="m-role">{{ roleLabel }}</label>
-        <input id="m-role" type="text" autocomplete="organization-title" [formField]="membershipForm.role" />
-      </div>
-
-      <div class="field">
-        <label for="m-email">{{ emailLabel }} <span class="req" aria-hidden="true">*</span></label>
-        <input
-          id="m-email"
-          type="email"
-          dir="ltr"
-          autocomplete="email"
-          [formField]="membershipForm.email"
-          [attr.aria-invalid]="membershipForm.email().touched() && !membershipForm.email().valid()"
-          [attr.aria-describedby]="
-            membershipForm.email().touched() && !membershipForm.email().valid() ? 'm-email-error' : null
-          "
-        />
-        <ul class="field-errors" id="m-email-error" aria-live="polite">
-          @if (membershipForm.email().touched() && !membershipForm.email().valid()) {
-            @for (err of membershipForm.email().errors(); track $index) {
-              <li>{{ err.message }}</li>
-            }
-          }
-        </ul>
-      </div>
-
-      <div class="field">
-        <label for="m-phone">{{ phoneLabel }}</label>
-        <input
-          id="m-phone"
-          type="tel"
-          dir="ltr"
-          inputmode="tel"
-          autocomplete="tel"
-          placeholder="05X XXX XXXX"
-          [formField]="membershipForm.phone"
-          [attr.aria-invalid]="membershipForm.phone().touched() && !membershipForm.phone().valid()"
-          [attr.aria-describedby]="
-            membershipForm.phone().touched() && !membershipForm.phone().valid()
-              ? 'm-phone-hint m-phone-error'
-              : 'm-phone-hint'
-          "
-        />
-        <p class="field-hint" id="m-phone-hint">{{ phoneHint }} <span dir="ltr">05X XXX XXXX</span></p>
-        <ul class="field-errors" id="m-phone-error" aria-live="polite">
-          @if (membershipForm.phone().touched() && !membershipForm.phone().valid()) {
-            @for (err of membershipForm.phone().errors(); track $index) {
-              <li>{{ err.message }}</li>
-            }
-          }
-        </ul>
-      </div>
-
-      <!-- Honeypot (FR-29) — see volunteer.html for why it sits outside the form model. -->
-      <div class="visually-hidden" aria-hidden="true">
-        <label for="m-website">{{ i18n.pick('الموقع الإلكتروني', 'Website') }}</label>
-        <input id="m-website" #honeypot type="text" name="website" tabindex="-1" autocomplete="off" />
-      </div>
-
-      <ta-button type="submit" variant="primary" [disabled]="submitting()">
-        {{ submitting() ? sendingLabel : submitLabel }}
-      </ta-button>
-    </form>
-  }
-</div>
+  </div>
+</section>

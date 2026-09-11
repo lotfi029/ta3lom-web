@@ -19,135 +19,143 @@
 
       <p class="form-legend">{{ requiredLegend }}</p>
 
-      <div class="field">
-        <label for="v-name">{{ nameLabel }} <span class="req" aria-hidden="true">*</span></label>
-        <input
-          id="v-name"
-          type="text"
-          autocomplete="name"
-          [formField]="volunteerForm.name"
-          [attr.aria-invalid]="volunteerForm.name().touched() && !volunteerForm.name().valid()"
-          [attr.aria-describedby]="volunteerForm.name().touched() && !volunteerForm.name().valid() ? 'v-name-error' : null"
-        />
-        <ul class="field-errors" id="v-name-error" aria-live="polite">
-          @if (volunteerForm.name().touched() && !volunteerForm.name().valid()) {
-            @for (err of volunteerForm.name().errors(); track $index) {
-              <li>{{ err.message }}</li>
-            }
-          }
-        </ul>
-      </div>
-
-      <div class="field">
-        <label for="v-phone">{{ phoneLabel }} <span class="req" aria-hidden="true">*</span></label>
-        <input
-          id="v-phone"
-          type="tel"
-          dir="ltr"
-          inputmode="tel"
-          autocomplete="tel"
-          placeholder="05X XXX XXXX"
-          [formField]="volunteerForm.phone"
-          [attr.aria-invalid]="volunteerForm.phone().touched() && !volunteerForm.phone().valid()"
-          [attr.aria-describedby]="
-            volunteerForm.phone().touched() && !volunteerForm.phone().valid()
-              ? 'v-phone-hint v-phone-error'
-              : 'v-phone-hint'
-          "
-        />
-        <p class="field-hint" id="v-phone-hint">{{ phoneHint }} <span dir="ltr">05X XXX XXXX</span></p>
-        <ul class="field-errors" id="v-phone-error" aria-live="polite">
-          @if (volunteerForm.phone().touched() && !volunteerForm.phone().valid()) {
-            @for (err of volunteerForm.phone().errors(); track $index) {
-              <li>{{ err.message }}</li>
-            }
-          }
-        </ul>
-      </div>
-
-      <div class="field">
-        <label for="v-email">{{ emailLabel }}</label>
-        <input
-          id="v-email"
-          type="email"
-          dir="ltr"
-          autocomplete="email"
-          [formField]="volunteerForm.email"
-          [attr.aria-invalid]="volunteerForm.email().touched() && !volunteerForm.email().valid()"
-          [attr.aria-describedby]="volunteerForm.email().touched() && !volunteerForm.email().valid() ? 'v-email-error' : null"
-        />
-        <ul class="field-errors" id="v-email-error" aria-live="polite">
-          @if (volunteerForm.email().touched() && !volunteerForm.email().valid()) {
-            @for (err of volunteerForm.email().errors(); track $index) {
-              <li>{{ err.message }}</li>
-            }
-          }
-        </ul>
-      </div>
-
-      <div class="field">
-        <label for="v-city">{{ cityLabel }}</label>
-        <input id="v-city" type="text" autocomplete="address-level2" [formField]="volunteerForm.city" />
-      </div>
-
-      <div class="field">
-        <label for="v-area">{{ areaLabel }} <span class="req" aria-hidden="true">*</span></label>
-        <!-- A select when the admin has configured areas, a free-text input when it has not.
-             The fallback is not defensive padding: an empty `volunteer.areas` setting would
-             otherwise render a select with no options and make the form impossible to submit. -->
-        @if (areas().length > 0) {
-          <select
-            id="v-area"
-            [formField]="volunteerForm.area"
-            [attr.aria-invalid]="volunteerForm.area().touched() && !volunteerForm.area().valid()"
-            [attr.aria-describedby]="volunteerForm.area().touched() && !volunteerForm.area().valid() ? 'v-area-error' : null"
-          >
-            <option value="">{{ areaPlaceholder }}</option>
-            @for (area of areas(); track area.ar) {
-              <option [value]="i18n.pick(area.ar, area.en)">{{ i18n.pick(area.ar, area.en) }}</option>
-            }
-          </select>
-        } @else {
+      <!-- Two-up rows, as the prototype pairs them (ta3lom-prototype.html:1205): name+phone,
+           email+city, area+hours. .row2 collapses to one column below 600px. -->
+      <div class="row2">
+        <div class="field">
+          <label for="v-name">{{ nameLabel }} <span class="req" aria-hidden="true">*</span></label>
           <input
-            id="v-area"
+            id="v-name"
             type="text"
-            [formField]="volunteerForm.area"
-            [attr.aria-invalid]="volunteerForm.area().touched() && !volunteerForm.area().valid()"
+            autocomplete="name"
+            [formField]="volunteerForm.name"
+            [attr.aria-invalid]="volunteerForm.name().touched() && !volunteerForm.name().valid()"
+            [attr.aria-describedby]="volunteerForm.name().touched() && !volunteerForm.name().valid() ? 'v-name-error' : null"
+          />
+          <ul class="field-errors" id="v-name-error" aria-live="polite">
+            @if (volunteerForm.name().touched() && !volunteerForm.name().valid()) {
+              @for (err of volunteerForm.name().errors(); track $index) {
+                <li>{{ err.message }}</li>
+              }
+            }
+          </ul>
+        </div>
+
+        <div class="field">
+          <label for="v-phone">{{ phoneLabel }} <span class="req" aria-hidden="true">*</span></label>
+          <input
+            id="v-phone"
+            type="tel"
+            dir="ltr"
+            inputmode="tel"
+            autocomplete="tel"
+            placeholder="05X XXX XXXX"
+            [formField]="volunteerForm.phone"
+            [attr.aria-invalid]="volunteerForm.phone().touched() && !volunteerForm.phone().valid()"
             [attr.aria-describedby]="
-              volunteerForm.area().touched() && !volunteerForm.area().valid() ? 'v-area-hint v-area-error' : 'v-area-hint'
+              volunteerForm.phone().touched() && !volunteerForm.phone().valid()
+                ? 'v-phone-hint v-phone-error'
+                : 'v-phone-hint'
             "
           />
-          <p class="field-hint" id="v-area-hint">{{ areaHint }}</p>
-        }
-        <ul class="field-errors" id="v-area-error" aria-live="polite">
-          @if (volunteerForm.area().touched() && !volunteerForm.area().valid()) {
-            @for (err of volunteerForm.area().errors(); track $index) {
-              <li>{{ err.message }}</li>
+          <p class="field-hint" id="v-phone-hint">{{ phoneHint }} <span dir="ltr">05X XXX XXXX</span></p>
+          <ul class="field-errors" id="v-phone-error" aria-live="polite">
+            @if (volunteerForm.phone().touched() && !volunteerForm.phone().valid()) {
+              @for (err of volunteerForm.phone().errors(); track $index) {
+                <li>{{ err.message }}</li>
+              }
             }
-          }
-        </ul>
+          </ul>
+        </div>
       </div>
 
-      <div class="field">
-        <label for="v-hours">{{ hoursLabel }}</label>
-        <input
-          id="v-hours"
-          type="number"
-          dir="ltr"
-          inputmode="numeric"
-          [formField]="volunteerForm.hoursPerWeek"
-          [attr.aria-invalid]="volunteerForm.hoursPerWeek().touched() && !volunteerForm.hoursPerWeek().valid()"
-          [attr.aria-describedby]="
-            volunteerForm.hoursPerWeek().touched() && !volunteerForm.hoursPerWeek().valid() ? 'v-hours-error' : null
-          "
-        />
-        <ul class="field-errors" id="v-hours-error" aria-live="polite">
-          @if (volunteerForm.hoursPerWeek().touched() && !volunteerForm.hoursPerWeek().valid()) {
-            @for (err of volunteerForm.hoursPerWeek().errors(); track $index) {
-              <li>{{ err.message }}</li>
+      <div class="row2">
+        <div class="field">
+          <label for="v-email">{{ emailLabel }}</label>
+          <input
+            id="v-email"
+            type="email"
+            dir="ltr"
+            autocomplete="email"
+            [formField]="volunteerForm.email"
+            [attr.aria-invalid]="volunteerForm.email().touched() && !volunteerForm.email().valid()"
+            [attr.aria-describedby]="volunteerForm.email().touched() && !volunteerForm.email().valid() ? 'v-email-error' : null"
+          />
+          <ul class="field-errors" id="v-email-error" aria-live="polite">
+            @if (volunteerForm.email().touched() && !volunteerForm.email().valid()) {
+              @for (err of volunteerForm.email().errors(); track $index) {
+                <li>{{ err.message }}</li>
+              }
             }
+          </ul>
+        </div>
+
+        <div class="field">
+          <label for="v-city">{{ cityLabel }}</label>
+          <input id="v-city" type="text" autocomplete="address-level2" [formField]="volunteerForm.city" />
+        </div>
+      </div>
+
+      <div class="row2">
+        <div class="field">
+          <label for="v-area">{{ areaLabel }} <span class="req" aria-hidden="true">*</span></label>
+          <!-- A select when the admin has configured areas, a free-text input when it has not.
+               The fallback is not defensive padding: an empty `volunteer.areas` setting would
+               otherwise render a select with no options and make the form impossible to submit. -->
+          @if (areas().length > 0) {
+            <select
+              id="v-area"
+              [formField]="volunteerForm.area"
+              [attr.aria-invalid]="volunteerForm.area().touched() && !volunteerForm.area().valid()"
+              [attr.aria-describedby]="volunteerForm.area().touched() && !volunteerForm.area().valid() ? 'v-area-error' : null"
+            >
+              <option value="">{{ areaPlaceholder }}</option>
+              @for (area of areas(); track area.ar) {
+                <option [value]="i18n.pick(area.ar, area.en)">{{ i18n.pick(area.ar, area.en) }}</option>
+              }
+            </select>
+          } @else {
+            <input
+              id="v-area"
+              type="text"
+              [formField]="volunteerForm.area"
+              [attr.aria-invalid]="volunteerForm.area().touched() && !volunteerForm.area().valid()"
+              [attr.aria-describedby]="
+                volunteerForm.area().touched() && !volunteerForm.area().valid() ? 'v-area-hint v-area-error' : 'v-area-hint'
+              "
+            />
+            <p class="field-hint" id="v-area-hint">{{ areaHint }}</p>
           }
-        </ul>
+          <ul class="field-errors" id="v-area-error" aria-live="polite">
+            @if (volunteerForm.area().touched() && !volunteerForm.area().valid()) {
+              @for (err of volunteerForm.area().errors(); track $index) {
+                <li>{{ err.message }}</li>
+              }
+            }
+          </ul>
+        </div>
+
+        <div class="field">
+          <label for="v-hours">{{ hoursLabel }}</label>
+          <input
+            id="v-hours"
+            type="number"
+            dir="ltr"
+            inputmode="numeric"
+            [formField]="volunteerForm.hoursPerWeek"
+            [attr.aria-invalid]="volunteerForm.hoursPerWeek().touched() && !volunteerForm.hoursPerWeek().valid()"
+            [attr.aria-describedby]="
+              volunteerForm.hoursPerWeek().touched() && !volunteerForm.hoursPerWeek().valid() ? 'v-hours-error' : null
+            "
+          />
+          <ul class="field-errors" id="v-hours-error" aria-live="polite">
+            @if (volunteerForm.hoursPerWeek().touched() && !volunteerForm.hoursPerWeek().valid()) {
+              @for (err of volunteerForm.hoursPerWeek().errors(); track $index) {
+                <li>{{ err.message }}</li>
+              }
+            }
+          </ul>
+        </div>
       </div>
 
       <!--

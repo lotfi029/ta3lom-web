@@ -1,7 +1,13 @@
-h1 {
-  margin-block-end: var(--space-3);
+/* The prototype's aside list of membership benefits (its involve() render, line 1209) — the same
+   treatment volunteer.css gives the areas list. h1/.sec-lede rules are gone: ta-page-head owns the
+   heading band now. */
+.benefit-list {
+  padding-inline-start: 1.1em;
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--ink-2);
 }
 
-.sec-lede {
-  margin-block-end: var(--space-8);
+.benefit-list li + li {
+  margin-block-start: 6px;
 }

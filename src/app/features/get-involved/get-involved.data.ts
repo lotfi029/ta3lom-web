@@ -29,11 +29,20 @@ export interface MembershipPayload {
   elapsedMs: number;
 }
 
-/** One volunteering area as stored under the `volunteer.areas` setting. */
-export interface VolunteerArea {
+/**
+ * One bilingual list row. Volunteering areas and membership benefits are stored identically, so
+ * they share a shape rather than duplicating one.
+ */
+export interface BilingualItem {
   ar: string;
   en: string;
 }
+
+/** A volunteering area, as stored under the `volunteer.areas` setting. */
+export type VolunteerArea = BilingualItem;
+
+/** A membership benefit, as stored under the `membership.benefits` setting. */
+export type MembershipBenefit = BilingualItem;
 
 /**
  * `Setting.value` is a Json column, so the areas live inside it as `{ items: [...] }` — an OBJECT
@@ -42,10 +51,11 @@ export interface VolunteerArea {
  */
 export type SettingsMap = Record<
   string,
-  { items?: VolunteerArea[] } | { value?: string } | { ar?: string; en?: string } | undefined
+  { items?: BilingualItem[] } | { value?: string } | { ar?: string; en?: string } | undefined
 >;
 
 export const VOLUNTEER_AREAS_KEY = 'volunteer.areas';
+export const MEMBERSHIP_BENEFITS_KEY = 'membership.benefits';
 
 /** FR-26 / FR-27 — both public write endpoints from ta3lom-api's submissions module. */
 @Injectable({ providedIn: 'root' })
@@ -58,11 +68,20 @@ export class GetInvolvedData {
 
   /** The options the volunteering-area select offers. Empty when the key is unset, which the
    *  form treats as "fall back to a free-text input" rather than a dead select. */
-  readonly volunteerAreas = computed<VolunteerArea[]>(() => {
-    const entry = this.settings.value()?.[VOLUNTEER_AREAS_KEY];
+  readonly volunteerAreas = computed<VolunteerArea[]>(() => this.listSetting(VOLUNTEER_AREAS_KEY));
+
+  /**
+   * The benefits listed in the membership page's aside. Editable for the same reason the areas
+   * are: the prototype hardcodes four, and changing them should not need a developer. An empty
+   * list simply renders no list — the page still works.
+   */
+  readonly membershipBenefits = computed<MembershipBenefit[]>(() => this.listSetting(MEMBERSHIP_BENEFITS_KEY));
+
+  private listSetting(key: string): BilingualItem[] {
+    const entry = this.settings.value()?.[key];
     const items = entry && 'items' in entry ? entry.items : undefined;
-    return Array.isArray(items) ? items.filter((a) => a?.ar?.trim()) : [];
-  });
+    return Array.isArray(items) ? items.filter((item) => item?.ar?.trim()) : [];
+  }
 
   submitVolunteer(payload: VolunteerPayload): Promise<{ received: true }> {
     return firstValueFrom(this.http.post<{ received: true }>(`${this.api}/submissions/volunteer`, payload));

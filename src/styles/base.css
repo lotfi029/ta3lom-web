@@ -295,6 +295,22 @@ section.dark .btn.v-ghost:hover:not(:disabled) {
   }
 }
 
+/* Two-up form rows — the prototype's `.row2` (ta3lom-prototype.html:238-239). Pairs short related
+   fields (name + email, phone + type) side by side above 600px and stacks them below, where two
+   columns would squeeze each input to nothing. Global rather than per-page because the contact,
+   membership and volunteer forms all use it. */
+.row2 {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+@media (width >= 600px) {
+  .row2 {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
 .aside {
   background: var(--gray);
   border-radius: var(--rc);

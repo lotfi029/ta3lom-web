@@ -5,6 +5,9 @@ import { SeoService } from '../../../core/seo.service';
 import { mapSubmissionError } from '../../../core/signal-forms.util';
 import { GetInvolvedData } from '../get-involved.data';
 import { Button } from '../../../shared/ui/button/button';
+import { PageHead } from '../../../shared/ui/page-head/page-head';
+import { Reveal } from '../../../shared/util/reveal.directive';
+import { GetInvolvedSubnav } from '../get-involved-subnav';
 
 interface MembershipModel {
   name: string;
@@ -19,7 +22,7 @@ const PHONE_PATTERN = /^0\d{2}\s?\d{3}\s?\d{4}$/;
 /** FR-27 / US-42. Same abuse controls as the other two forms (FR-29). */
 @Component({
   selector: 'ta-membership',
-  imports: [FormRoot, FormField, Button],
+  imports: [FormRoot, FormField, Button, PageHead, Reveal, GetInvolvedSubnav],
   templateUrl: './membership.html',
   styleUrl: './membership.css',
 })
@@ -33,6 +36,23 @@ export class Membership {
     'سجّل اهتمامك لتصلك بيانات الجمعية وأخبارها أولًا بأول.',
     "Register your interest so the association's statements and news reach you first.",
   );
+
+  protected readonly crumbs = [
+    { label: this.i18n.pick('الرئيسية', 'Home'), path: '/' },
+    { label: this.i18n.pick('شارك معنا', 'Get involved'), path: '/get-involved/volunteer' },
+    { label: this.title },
+  ];
+
+  /**
+   * The aside's own heading. The prototype reuses the page title here, but that puts two headings
+   * with identical text on one page — a screen-reader user navigating by heading gets "Media
+   * membership" twice with nothing to tell the page from a benefits list. The volunteer page
+   * already names its aside separately; this matches it.
+   */
+  protected readonly asideTitle = this.i18n.pick('مزايا العضوية', 'Membership benefits');
+
+  /** The aside's list, from the admin-managed `membership.benefits` setting. */
+  protected readonly benefits = this.data.membershipBenefits;
 
   protected readonly nameLabel = this.i18n.pick('الاسم', 'Name');
   protected readonly organisationLabel = this.i18n.pick('الجهة', 'Organisation');

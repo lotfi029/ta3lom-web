@@ -1,54 +1,95 @@
-h1 {
-  margin-block-end: var(--space-3);
-}
+/* h1/.sec-lede and the bespoke .contact-layout grid are gone: ta-page-head owns the heading band
+   and the global .split owns the two columns, the same as every other page. */
 
-.sec-lede {
-  margin-block-end: var(--space-8);
-}
-
-.contact-layout {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: var(--space-8);
-}
-
-@media (width >= 900px) {
-  .contact-layout {
-    grid-template-columns: 1.6fr 1fr;
-  }
-}
-
-.channels h2 {
-  font-size: 1.1rem;
-  margin-block-end: var(--space-5);
-}
-
-.channel-list {
-  list-style: none;
+/* The prototype's aside is a description list — the label describes its value. */
+.channel-dl {
   margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
+  font-size: 0.92rem;
 }
 
-.channel-list li {
+.channel-dl dt {
   display: flex;
-  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--muted-on-gray);
+  font-size: 0.8rem;
+  margin-block-start: var(--space-4);
 }
 
-.channel-label {
-  color: var(--muted);
-  font-size: 0.85rem;
+.channel-dl dt:first-of-type {
+  margin-block-start: 0;
+}
+
+.channel-dl dd {
+  margin: 0;
+  font-weight: 500;
 }
 
 .channel-value {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  font-family: var(--fm);
 
   /* Plain <a> otherwise inherits the base --brand link color, 3.4:1 on white — under the
      4.5:1 AA minimum. --brand-700 is 4.86:1. */
   color: var(--brand-700);
+}
+
+/* Social row. The prototype sizes these 34px (.soc.sm a); 44px here instead — non-negotiable #7
+   is a floor, and the footer already uses 44. */
+.soc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  list-style: none;
+  margin: var(--space-5) 0 0;
+  padding: 0;
+}
+
+.soc a {
+  display: grid;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 44px;
+  border-radius: 50%;
+  background: var(--gray-2);
+  color: var(--ink);
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 0.85rem;
+  transition:
+    background var(--dur-1),
+    color var(--dur-1),
+    transform var(--dur-1);
+}
+
+.soc a:hover {
+  background: var(--brand);
+  color: #fff;
+  transform: translateY(-2px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .soc a:hover {
+    transform: none;
+  }
+}
+
+/* Placeholder only — see the note in contact.html. */
+.map-placeholder {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  margin-block: var(--space-5) 0;
+
+  /* The dashed border keeps --brand: at 3.11:1 on --tint it clears the 3:1 non-text minimum.
+     The TEXT does not — --brand is 3.11:1 and even --brand-700 is 4.44:1, both under 4.5:1, which
+     axe caught on /en/contact. --muted-on-gray is 5.76:1 here, the same token the partners CTA
+     already uses on this background. */
+  border: 1px dashed var(--brand);
+  border-radius: 14px;
+  background: var(--tint);
+  color: var(--muted-on-gray);
+  font-size: 0.85rem;
+  text-align: center;
 }

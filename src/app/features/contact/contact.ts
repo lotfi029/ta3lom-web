@@ -15,6 +15,11 @@ import { mapSubmissionError } from '../../core/signal-forms.util';
 import { ContactChannel, ContactChannelsData } from '../../core/contact-channels.data';
 import { ContactData, MessageType } from './contact.data';
 import { Button } from '../../shared/ui/button/button';
+import { Icon } from '../../shared/ui/icon/icon';
+import { IconName, isIconName } from '../../shared/ui/icon/icon.data';
+import { PageHead } from '../../shared/ui/page-head/page-head';
+import { Reveal } from '../../shared/util/reveal.directive';
+import { SettingsData } from '../../core/settings.data';
 
 interface ContactModel {
   name: string;
@@ -29,7 +34,7 @@ const PHONE_PATTERN = /^0\d{2}\s?\d{3}\s?\d{4}$/;
 /** FR-25 / US-12. Abuse controls (FR-29) are the honeypot + elapsedMs, both checked server-side. */
 @Component({
   selector: 'ta-contact',
-  imports: [FormRoot, FormField, Button],
+  imports: [FormRoot, FormField, Button, Icon, PageHead, Reveal],
   templateUrl: './contact.html',
   styleUrl: './contact.css',
 })
@@ -38,12 +43,18 @@ export class Contact {
   private readonly seo = inject(SeoService);
   private readonly data = inject(ContactData);
   private readonly contactChannels = inject(ContactChannelsData);
+  private readonly settings = inject(SettingsData);
 
   protected readonly title = this.i18n.pick('تواصل معنا', 'Contact us');
   protected readonly lede = this.i18n.pick(
     'استفسار أو شكوى أو اقتراح — نقرأ كل رسالة ونرد عليها.',
     'An enquiry, a complaint or a suggestion — we read every message and reply.',
   );
+
+  protected readonly crumbs = [
+    { label: this.i18n.pick('الرئيسية', 'Home'), path: '/' },
+    { label: this.title },
+  ];
 
   protected readonly nameLabel = this.i18n.pick('الاسم', 'Name');
   protected readonly emailLabel = this.i18n.pick('البريد الإلكتروني', 'Email');
@@ -87,11 +98,26 @@ export class Contact {
   protected readonly submitted = signal(false);
   protected readonly submitting = signal(false);
 
+  /**
+   * Every channel EXCEPT the social ones, which get their own icon row below — the split the
+   * prototype makes (`chans().filter(ch => ch.type !== 'social')`). This used to be limited to
+   * email/phone/whatsapp, which silently hid the address and the opening hours from the one page
+   * a visitor goes to for exactly those.
+   */
   protected readonly directChannels = computed(() =>
+    (this.contactChannels.list.value()?.items ?? []).filter((channel: ContactChannel) => channel.type !== 'social'),
+  );
+
+  protected readonly socialChannels = computed(() =>
     (this.contactChannels.list.value()?.items ?? []).filter(
-      (channel: ContactChannel) => channel.type === 'email' || channel.type === 'phone' || channel.type === 'whatsapp',
+      (channel: ContactChannel) => channel.type === 'social' && channel.url,
     ),
   );
+
+  protected readonly licenceNumber = this.settings.licenceNumber;
+  protected readonly licenceLabel = this.i18n.pick('رقم الترخيص', 'Licence no.');
+  protected readonly socialHeading = this.i18n.pick('حسابات التواصل الاجتماعي', 'Social accounts');
+  protected readonly mapLabel = this.i18n.pick('موقعنا على الخريطة', 'Find us on the map');
 
   protected readonly model = signal<ContactModel>({
     name: '',
@@ -132,6 +158,18 @@ export class Contact {
 
   protected channelLabel(channel: ContactChannel): string {
     return this.i18n.pick(channel.labelAr, channel.labelEn);
+  }
+
+  /** Null for an unrecognised key, so an icon set that has not caught up with a new platform
+   *  renders nothing rather than a broken glyph. */
+  protected channelIcon(channel: ContactChannel): IconName | null {
+    return isIconName(channel.icon) ? channel.icon : null;
+  }
+
+  /** Phone numbers, emails and handles are Latin/numeric and scramble in an RTL run (F-21).
+   *  An address is prose in the page's own language and must NOT be forced to ltr. */
+  protected isLatinValue(channel: ContactChannel): boolean {
+    return channel.type === 'phone' || channel.type === 'whatsapp' || channel.type === 'email';
   }
 
   protected async onSubmit(): Promise<void> {
