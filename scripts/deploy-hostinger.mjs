@@ -1,0 +1,109 @@
+/**
+ * Uploads a built site archive to Hostinger and publishes it.
+ *
+ * Why this exists rather than Hostinger's own Git build: Angular 22 requires Node
+ * `^22.22.3 || ^24.15.0 || >=26`, and Hostinger's Node options are 18/20/22/24 where "22" is
+ * v22.18.0 and "24" is v24.6.0 — both below the floor. `@angular/cli/bin/ng.js` exits 3 rather
+ * than warning, and there is no environment escape hatch, so `npm run build` cannot succeed on
+ * that platform today. This repo's output is prerendered static HTML (ADR-002 — "Hostinger,
+ * static files, no server process"), so building on the host bought nothing anyway: CI builds on
+ * a Node version we control and ships the result.
+ *
+ * Usage: node scripts/deploy-hostinger.mjs <archive.tar.gz>
+ * Requires HOSTINGER_API_TOKEN. HOSTINGER_USERNAME / HOSTINGER_DOMAIN override the defaults.
+ */
+import { readFileSync, statSync } from 'node:fs';
+import { basename } from 'node:path';
+
+const API = 'https://developers.hostinger.com/api/hosting/v1';
+const TOKEN = process.env.HOSTINGER_API_TOKEN;
+const USERNAME = process.env.HOSTINGER_USERNAME ?? 'u915282432';
+const DOMAIN = process.env.HOSTINGER_DOMAIN ?? 'ta3lom.sa';
+const SITE_ORIGIN = process.env.SITE_ORIGIN ?? `https://${DOMAIN}`;
+
+const archivePath = process.argv[2];
+
+function fail(message) {
+  console.error(`deploy-hostinger: ${message}`);
+  process.exit(1);
+}
+
+if (!TOKEN) fail('HOSTINGER_API_TOKEN is not set.');
+if (!archivePath) fail('usage: node scripts/deploy-hostinger.mjs <archive.tar.gz>');
+
+const authHeaders = { Authorization: `Bearer ${TOKEN}`, Accept: 'application/json' };
+
+/** Never let a failure print the response body verbatim — an API error can echo request headers,
+ *  and these requests carry the token. Status and a short, known-shaped message only. */
+async function hostinger(path, init = {}) {
+  const res = await fetch(`${API}${path}`, {
+    ...init,
+    headers: { ...authHeaders, 'Content-Type': 'application/json', ...(init.headers ?? {}) },
+  });
+  if (!res.ok) fail(`${init.method ?? 'GET'} ${path} -> HTTP ${res.status}`);
+  return res.status === 204 ? null : res.json();
+}
+
+const name = basename(archivePath);
+const bytes = readFileSync(archivePath);
+const size = statSync(archivePath).size;
+console.log(`deploy-hostinger: ${name}, ${size} bytes -> ${DOMAIN}`);
+
+// 1. A short-lived upload URL for this account's public_html, with its own credentials.
+const upload = await hostinger('/files/upload-urls', {
+  method: 'POST',
+  body: JSON.stringify({ username: USERNAME, domain: DOMAIN }),
+});
+const { url, auth_key: authKey, rest_auth_key: restKey } = upload.data ?? upload;
+if (!url) fail('upload URL response did not contain a url.');
+
+// 2. TUS 1.0.0: create, then send the bytes. `override=true` so a re-run replaces the archive
+//    rather than erroring on a name that already exists.
+const tusHeaders = { 'X-Auth': authKey, 'X-Auth-Rest': restKey, 'Tus-Resumable': '1.0.0' };
+const target = `${url}/${encodeURIComponent(name)}?override=true`;
+
+const created = await fetch(target, {
+  method: 'POST',
+  headers: { ...tusHeaders, 'Upload-Length': String(size), 'Upload-Offset': '0' },
+});
+if (created.status !== 201) fail(`TUS create -> HTTP ${created.status} (expected 201)`);
+
+const sent = await fetch(target, {
+  method: 'PATCH',
+  headers: { ...tusHeaders, 'Content-Type': 'application/offset+octet-stream', 'Upload-Offset': '0' },
+  body: bytes,
+});
+if (sent.status !== 204) fail(`TUS upload -> HTTP ${sent.status} (expected 204)`);
+
+const offset = Number(sent.headers.get('upload-offset'));
+if (offset !== size) fail(`upload incomplete: server has ${offset} of ${size} bytes.`);
+console.log('deploy-hostinger: upload complete');
+
+// 3. Publish. This REPLACES the web root — which is the point, but it is also why the workflow
+//    verifies the archive's contents before calling this.
+await hostinger(`/accounts/${USERNAME}/websites/${DOMAIN}/deploy`, {
+  method: 'POST',
+  body: JSON.stringify({ archive_path: name }),
+});
+console.log('deploy-hostinger: deploy accepted, waiting for the site to answer');
+
+// 4. Don't report success until the site actually serves. Extraction is asynchronous, so the
+//    deploy call returning 200 only means the request was accepted.
+const checks = ['/ar/', '/en/'];
+for (let attempt = 1; attempt <= 20; attempt++) {
+  const results = await Promise.all(
+    checks.map((p) =>
+      fetch(`${SITE_ORIGIN}${p}`, { redirect: 'follow' })
+        .then((r) => r.status)
+        .catch(() => 0),
+    ),
+  );
+  if (results.every((s) => s === 200)) {
+    console.log(`deploy-hostinger: live — ${checks.map((p, i) => `${p} ${results[i]}`).join(', ')}`);
+    process.exit(0);
+  }
+  console.log(`deploy-hostinger: attempt ${attempt}/20 — ${checks.map((p, i) => `${p} ${results[i]}`).join(', ')}`);
+  await new Promise((r) => setTimeout(r, 6000));
+}
+
+fail('deployed, but the site did not return 200 for both locales within ~2 minutes.');

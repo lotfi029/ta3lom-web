@@ -82,10 +82,46 @@ web-repo-specific checklist.
 
 ## Every subsequent deploy
 
-Push to `main`. Hostinger watches the branch and rebuilds automatically — **there is no
-deployment step in this repo's own CI** (`.github/workflows/ci.yml` runs on pull requests and
-gates merges; it does not deploy anything). This matches the shared deployment doc's "Build and
-deploy" section: "Hostinger builds on push."
+Push to `master`. **`.github/workflows/deploy.yml` builds and publishes** — Hostinger's own
+Git build is not used and cannot be.
+
+> ⚠️ **Hostinger cannot build this repo.** Angular 22 requires Node
+> `^22.22.3 || ^24.15.0 || >=26`. Hostinger offers 18/20/22/24, where "22" is **v22.18.0** and
+> "24" is **v24.6.0** — both below the floor. `@angular/cli/bin/ng.js` exits 3 rather than
+> warning, and there is no environment escape hatch, so every push produced a red
+> "Build failed" row in hPanel → Deployments while the site sat on Hostinger's placeholder page.
+> Verified against the real account on 13 Sept 2026.
+>
+> This costs nothing, because the output is prerendered static HTML (ADR-002 — "Hostinger,
+> static files, no server process"): building on the host was never necessary. The workflow
+> builds on a Node version we control, then uploads the result and calls Hostinger's
+> "Deploy static site archive" endpoint via `scripts/deploy-hostinger.mjs`.
+>
+> **Disconnect the GitHub integration on the `ta3lom.sa` website in hPanel**, or every push
+> keeps adding a failing deployment row beside the Actions run that actually worked.
+
+What the workflow needs:
+
+| | |
+|---|---|
+| Repo secret | `HOSTINGER_API_TOKEN` — an hPanel API token with hosting scope |
+| Overrides | `HOSTINGER_USERNAME` / `HOSTINGER_DOMAIN` default to `u915282432` / `ta3lom.sa` |
+
+It waits for `api.ta3lom.sa/health` before building (up to ~2 minutes): `routes.mjs` fails the
+build loudly if the API is unreachable, and the API's Prisma engine panics occasionally and
+recovers on its own, so one failed probe should not fail a deploy. It then verifies the archive
+contains `.htaccess`, both locale index pages and `sitemap.xml` before publishing — the deploy
+REPLACES the web root, and a missing `.htaccess` in particular fails silently: this build has no
+root-level `index.html` by design, so without it the bare domain serves nothing while
+`/ar/` and `/en/` sit there working.
+
+Deploying by hand, if you ever need to:
+
+```bash
+API_URL=https://api.ta3lom.sa npm run build
+tar -czf /tmp/site.tar.gz -C dist/ta3lom/browser .
+HOSTINGER_API_TOKEN=… node scripts/deploy-hostinger.mjs /tmp/site.tar.gz
+```
 
 Content published through the admin is live via the API immediately, but the *prerendered*
 HTML — what crawlers and a first, no-JS paint see — only reflects it after the next build. Two
@@ -94,12 +130,15 @@ things cause that next build:
 - An editor clicking **"Rebuild site now"** in the admin overview (`POST /admin/rebuild`,
   throttled to 2 requests per 10 minutes) — the API dispatches a `content-published`
   `repository_dispatch` event to this repo.
-- `.github/workflows/nightly-rebuild.yml`, which reacts to that same dispatch (or a daily
-  03:00 UTC / 06:00 Riyadh cron as a safety net if no one ever clicks rebuild) by pushing an
-  empty, dated commit — since a `repository_dispatch` alone does not push anything for
-  Hostinger's push-triggered build to react to, and Hostinger's build step re-fetches live
-  content itself (via `routes.mjs` and every `httpResource()` call), a commit's actual diff is
-  irrelevant; its only job is to exist.
+- `deploy.yml`'s own `repository_dispatch: [content-published]` trigger, plus a daily
+  03:00 UTC / 06:00 Riyadh cron as the safety net if no one ever clicks rebuild.
+
+  It listens for that dispatch **directly**. `nightly-rebuild.yml` used to catch it and push an
+  empty commit for Hostinger's push-triggered build to react to; that workflow is gone, because
+  Hostinger no longer builds anything and a push made with the default `GITHUB_TOKEN` does not
+  trigger other workflows — so that commit would never have reached `deploy.yml` anyway. The
+  build re-fetches live content itself (via `routes.mjs` and every `httpResource()` call), so
+  nothing about a commit's diff matters here.
 
 The admin overview shows **"آخر طلب إعادة بناء" / "last rebuild requested"**, not "last
 successful build" — `rebuild.service.ts` in `ta3lom-api` sets that timestamp at dispatch time,

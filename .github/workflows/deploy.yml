@@ -1,0 +1,93 @@
+name: Deploy
+
+# Builds the site and publishes it to Hostinger.
+#
+# Hostinger's own "Deploy Web App" Git build CANNOT build this repo: Angular 22 requires Node
+# `^22.22.3 || ^24.15.0 || >=26`, and Hostinger offers 18/20/22/24 where "22" is v22.18.0 and
+# "24" is v24.6.0 — both below the floor. `@angular/cli/bin/ng.js` exits 3 rather than warning,
+# with no environment escape hatch, so every push produced a red "Build failed" row while the
+# site stayed on Hostinger's placeholder page. Since the output is prerendered static HTML
+# (ADR-002 — "Hostinger, static files, no server process"), building on the host was never
+# necessary: this workflow builds on a Node version we control and ships the result.
+#
+# Disconnect the GitHub integration on the ta3lom.sa website in hPanel once this is green, or
+# every push will keep adding a failing deployment row beside this one.
+
+on:
+  push:
+    branches: [master]
+  # Sent by ta3lom-api's rebuild service (POST /admin/rebuild) when an editor publishes.
+  # Listened for HERE rather than relying on the nightly-rebuild commit: a push made with the
+  # default GITHUB_TOKEN does not trigger other workflows, so that commit would never reach this.
+  repository_dispatch:
+    types: [content-published]
+  # 03:00 UTC = 06:00 Riyadh. The safety net for content published without a rebuild click —
+  # prerendered HTML is a snapshot, so it goes stale until the site is rebuilt.
+  schedule:
+    - cron: '0 3 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  # NOT cancel-in-progress: cancelling between the upload and the deploy call would leave the
+  # archive uploaded but unpublished, and cancelling mid-extract could leave a half-written root.
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          # Must satisfy Angular's floor. Hostinger's own runtimes do not, which is why this
+          # workflow exists at all.
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      # scripts/routes.mjs queries the live API for every slug and fails the build loudly if it
+      # cannot reach it (ADR-002 — a silent partial prerender is worse than no build). The API's
+      # Prisma engine panics occasionally and recovers on its own, so a single failed probe is
+      # not a reason to fail a deploy; a minute of failed probes is.
+      - name: Wait for the API
+        run: |
+          for i in $(seq 1 20); do
+            if curl -sf --max-time 10 https://api.ta3lom.sa/health > /dev/null; then
+              echo "API healthy after $i attempt(s)"
+              exit 0
+            fi
+            sleep 6
+          done
+          echo "api.ta3lom.sa did not answer /health — refusing to build a partial site." >&2
+          exit 1
+
+      - name: Build
+        env:
+          # routes.mjs reads this. The app's own runtime URL is compiled in from
+          # src/environments/environment.production.ts, which already points at the same host.
+          API_URL: https://api.ta3lom.sa
+        run: npm run build
+
+      - name: Package
+        run: tar -czf "$RUNNER_TEMP/site.tar.gz" -C dist/ta3lom/browser .
+
+      # The deploy REPLACES the web root, so check the archive is a whole site before shipping
+      # it. .htaccess is the one that would fail silently: without it the bare domain has no
+      # index to serve (this build has no root-level index.html by design) and every visitor to
+      # ta3lom.sa gets a 403/404 while the locale folders sit there working.
+      - name: Verify the archive
+        run: |
+          set -e
+          list=$(tar -tzf "$RUNNER_TEMP/site.tar.gz")
+          for required in "./.htaccess" "./ar/index.html" "./en/index.html" "./sitemap.xml"; do
+            echo "$list" | grep -qx "$required" || { echo "archive is missing $required" >&2; exit 1; }
+          done
+          echo "archive contains $(echo "$list" | wc -l) entries"
+
+      - name: Upload and publish
+        env:
+          HOSTINGER_API_TOKEN: ${{ secrets.HOSTINGER_API_TOKEN }}
+        run: node scripts/deploy-hostinger.mjs "$RUNNER_TEMP/site.tar.gz"
