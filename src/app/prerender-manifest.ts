@@ -10,7 +10,7 @@ export const PROGRAM_SLUGS: string[] = [];
 export const NEWS_SLUGS: string[] = [];
 export const ARTICLE_SLUGS: string[] = [];
 export const VIDEO_IDS: string[] = [];
-export const PARTNER_IDS: string[] = ["bf43ea9b-ac70-445b-b1d1-ff2049cc2f2d"];
+export const PARTNER_IDS: string[] = [];
 
 /** Every route, unprefixed by locale — the same list writeSitemap() and writeRoutesFile() build from. */
-export const ROUTES: string[] = ["/","/about/identity","/about/leadership","/about/governance","/about/reports","/about/assembly","/about/beneficiaries","/about/websites","/programs","/videos","/media/news","/media/articles","/media/press","/partners","/get-involved/volunteer","/get-involved/membership","/donate","/contact","/privacy","/partners/bf43ea9b-ac70-445b-b1d1-ff2049cc2f2d"];
+export const ROUTES: string[] = ["/","/about/identity","/about/leadership","/about/governance","/about/reports","/about/assembly","/about/beneficiaries","/about/websites","/programs","/videos","/media/news","/media/articles","/media/press","/partners","/get-involved/volunteer","/get-involved/membership","/donate","/contact","/privacy"];
