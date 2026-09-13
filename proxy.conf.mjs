@@ -29,6 +29,24 @@ const DEV_EN_OFFLINE_HTML = `<!doctype html>
 
 export default [
   {
+    // The browser half of dev talks to the real API through here, so its requests are same-origin
+    // and the deployed CORS allow-list can stay exactly `https://ta3lom.sa`. That allow-list runs
+    // with `credentials: true`; adding localhost to it would let any page served from a dev machine
+    // ride an admin session, which is why this is a proxy and not a CORS change.
+    //
+    // core/api.token.ts points the BROWSER at `/api` in development only. The SSR pass keeps the
+    // absolute URL, because Node cannot fetch a relative path and CORS does not apply to it.
+    context: ['/api'],
+    target: 'https://api.ta3lom.sa',
+    changeOrigin: true,
+    secure: true,
+    pathRewrite: { '^/api': '' },
+    // The API sets its session cookies for api.ta3lom.sa. Without rewriting that away the browser
+    // drops them on a localhost origin, and admin login looks like it succeeds and then bounces
+    // straight back to the login page.
+    cookieDomainRewrite: '',
+  },
+  {
     context: ['/ar'],
     target: 'http://localhost:4200',
     pathRewrite: { '^/ar': '' },
