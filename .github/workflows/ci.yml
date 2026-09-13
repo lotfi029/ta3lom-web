@@ -1,8 +1,11 @@
 name: CI
 
 on:
+  # master, not main — this repo's default branch is master (origin/HEAD confirms it). While this
+  # said `main` the job matched nothing, so every pull request merged with a green, empty check
+  # list and none of the gates below had ever actually run.
   pull_request:
-    branches: [main]
+    branches: [master]
 
 jobs:
   verify:
