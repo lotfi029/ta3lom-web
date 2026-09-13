@@ -33,15 +33,56 @@ if (!archivePath) fail('usage: node scripts/deploy-hostinger.mjs <archive.tar.gz
 
 const authHeaders = { Authorization: `Bearer ${TOKEN}`, Accept: 'application/json' };
 
-/** Never let a failure print the response body verbatim — an API error can echo request headers,
- *  and these requests carry the token. Status and a short, known-shaped message only. */
+/** Every credential this process handles, so no failure path can print one. Populated as the
+ *  short-lived upload keys are issued. */
+const SECRETS = new Set([TOKEN]);
+
+/**
+ * A redacted, truncated view of an error body.
+ *
+ * The original rule here was to never print a response body at all, because an API error can echo
+ * request headers and these requests carry the token. That is the right instinct and the wrong
+ * remedy: it also hid the only description of the failure the server ever sends, which made a
+ * `HTTP 500` from the deploy endpoint completely undiagnosable. Scrub the known secrets instead,
+ * and cap the length so a stray HTML error page cannot flood the log.
+ */
+function safeBody(text) {
+  if (!text) return '(empty body)';
+  let out = text;
+  for (const secret of SECRETS) {
+    if (secret) out = out.split(secret).join('[redacted]');
+  }
+  // Belt and braces for anything token-shaped the set does not know about.
+  out = out
+    .replace(/(Bearer\s+)[A-Za-z0-9._\-]+/gi, '$1[redacted]')
+    .replace(/("?(?:auth_key|rest_auth_key|token|authorization)"?\s*[:=]\s*"?)[A-Za-z0-9._\-]+/gi, '$1[redacted]')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return out.length > 600 ? `${out.slice(0, 600)}… (truncated)` : out;
+}
+
 async function hostinger(path, init = {}) {
   const res = await fetch(`${API}${path}`, {
     ...init,
     headers: { ...authHeaders, 'Content-Type': 'application/json', ...(init.headers ?? {}) },
   });
-  if (!res.ok) fail(`${init.method ?? 'GET'} ${path} -> HTTP ${res.status}`);
+  if (!res.ok) {
+    const body = await res.text().catch(() => '');
+    console.error(`deploy-hostinger: ${init.method ?? 'GET'} ${path} -> HTTP ${res.status}`);
+    console.error(`deploy-hostinger: response: ${safeBody(body)}`);
+    fail(`${init.method ?? 'GET'} ${path} -> HTTP ${res.status}`);
+  }
   return res.status === 204 ? null : res.json();
+}
+
+/** Like hostinger(), but returns { ok, status, body } instead of exiting, so a caller can retry. */
+async function hostingerTry(path, init = {}) {
+  const res = await fetch(`${API}${path}`, {
+    ...init,
+    headers: { ...authHeaders, 'Content-Type': 'application/json', ...(init.headers ?? {}) },
+  });
+  const text = res.status === 204 ? '' : await res.text().catch(() => '');
+  return { ok: res.ok, status: res.status, body: text };
 }
 
 const name = basename(archivePath);
@@ -71,6 +112,11 @@ async function uploadArchive() {
     });
     const { url, auth_key: authKey, rest_auth_key: restKey } = upload.data ?? upload;
     if (!url) fail('upload URL response did not contain a url.');
+    SECRETS.add(authKey);
+    SECRETS.add(restKey);
+    // The upload area's path is what `archive_path` below has to be relative to. Print it once so
+    // a mismatch is visible in the log rather than surfacing as an opaque 500 from the deploy call.
+    if (attempt === 1) console.log(`deploy-hostinger: upload target -> ${safeBody(url)}`);
 
     // `override=true` so a re-run replaces the archive rather than erroring on a name in use.
     const tusHeaders = { 'X-Auth': authKey, 'X-Auth-Rest': restKey, 'Tus-Resumable': '1.0.0' };
@@ -105,10 +151,52 @@ console.log('deploy-hostinger: upload complete');
 
 // 3. Publish. This REPLACES the web root — which is the point, but it is also why the workflow
 //    verifies the archive's contents before calling this.
-await hostinger(`/accounts/${USERNAME}/websites/${DOMAIN}/deploy`, {
-  method: 'POST',
-  body: JSON.stringify({ archive_path: name }),
-});
+//
+//    `archive_path` is documented as "relative path to the archive file from website root
+//    directory". A bare filename is correct when the upload URL is rooted at the website root; if
+//    it is rooted at the account home instead, the server cannot find the archive and answers 500
+//    rather than a 404. HOSTINGER_ARCHIVE_PATH exists to try the alternative (for example
+//    `public_html/site.tar.gz`) without editing this file. Change it deliberately, from what the
+//    logged upload target and error body say — never by guessing, because a successful deploy
+//    replaces the live web root.
+const ARCHIVE_PATH = process.env.HOSTINGER_ARCHIVE_PATH ?? name;
+
+/**
+ * Publish, retrying only on 5xx.
+ *
+ * A 4xx means the request itself is wrong and repeating it cannot help. A 5xx is either a
+ * transient platform fault (worth a retry) or a server-side failure to process this particular
+ * request — the body distinguishes them, which is why it is printed on every failed attempt.
+ */
+async function publish() {
+  const attempts = 3;
+  const path = `/accounts/${USERNAME}/websites/${DOMAIN}/deploy`;
+  for (let attempt = 1; attempt <= attempts; attempt++) {
+    const res = await hostingerTry(path, {
+      method: 'POST',
+      body: JSON.stringify({ archive_path: ARCHIVE_PATH }),
+    });
+    if (res.ok) return;
+
+    console.error(
+      `deploy-hostinger: attempt ${attempt}/${attempts} — POST ${path} -> HTTP ${res.status}`,
+    );
+    console.error(`deploy-hostinger: response: ${safeBody(res.body)}`);
+
+    if (res.status < 500) {
+      fail(`deploy rejected with HTTP ${res.status} — retrying cannot help, see the response above.`);
+    }
+    if (attempt < attempts) await new Promise((r) => setTimeout(r, 5000 * attempt));
+  }
+  fail(
+    `deploy failed after ${attempts} attempts. If the response above says the archive could not be ` +
+      `found or read, HOSTINGER_ARCHIVE_PATH is the thing to change; if it names the website's ` +
+      `deployment type, disconnect the Git integration on this website in hPanel first.`,
+  );
+}
+
+console.log(`deploy-hostinger: publishing archive_path=${ARCHIVE_PATH}`);
+await publish();
 console.log('deploy-hostinger: deploy accepted, waiting for the site to answer');
 
 // 4. Don't report success until the site actually serves. Extraction is asynchronous, so the

@@ -205,6 +205,30 @@ is v24.6.0 means the hooks are missing from `package.json`, the installer ran wi
 line at the end of install. Those are dev-dependency advisories unrelated to the failure, and
 `--force` will bump Angular across major versions.
 
+**The Actions run builds and uploads, then fails with:**
+```
+deploy-hostinger: upload complete
+deploy-hostinger: POST /accounts/u915282432/websites/ta3lom.sa/deploy -> HTTP 500
+```
+The build is fine — this is the publish call. `deploy-hostinger.mjs` now prints a redacted
+excerpt of the response body on every failed attempt and retries 5xx three times; read that
+excerpt first, because the two causes need opposite fixes:
+
+- **The archive cannot be found or read.** `archive_path` is documented as *"relative path to the
+  archive file from website root directory"*. A bare `site.tar.gz` is correct only if the upload
+  URL is rooted at the website root; if it is rooted at the account home, the server cannot find
+  the file and answers 500 rather than 404. The script logs its upload target — compare it with
+  the website root and, if they differ, set `HOSTINGER_ARCHIVE_PATH` in `deploy.yml` (for example
+  `public_html/site.tar.gz`). Change it from what the log says, never by guessing: a deploy that
+  *does* succeed replaces the live web root.
+- **The website's deployment type is wrong.** `ta3lom.sa` is still registered in hPanel as a
+  Git-connected "Deploy Web App" site (Framework preset Angular, branch `master`). Publishing an
+  archive onto a website whose deployments are managed by Hostinger's own Git build is the
+  conflict this doc already tells you to remove: **disconnect the GitHub integration on that
+  website**. Do this regardless — it is step one of relying on the workflow.
+
+A 4xx here is never retried: the request itself is wrong and the body says how.
+
 ---
 
 ## The Node version gate
