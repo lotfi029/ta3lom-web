@@ -2,7 +2,7 @@
   <h1>{{ title }}</h1>
   <p class="sec-lede">{{ lede }}</p>
 
-  @if (!data.categories.isLoading() && !data.categories.error()) {
+  @if (data.categories.hasValue() || (!data.categories.isLoading() && !data.categories.error())) {
     <ta-filter-chips
       [options]="categoryOptions()"
       [active]="data.articlesCategory()"
@@ -13,9 +13,9 @@
   }
 
   <div aria-live="polite">
-    @if (data.articles.isLoading()) {
+    @if (!data.articles.hasValue() && data.articles.isLoading()) {
       <p class="state">…</p>
-    } @else if (data.articles.error()) {
+    } @else if (!data.articles.hasValue() && data.articles.error()) {
       <p class="state">{{ i18n.pick('تعذر تحميل المقالات.', 'Could not load articles.') }}</p>
     } @else if ((data.articles.value()?.items?.length ?? 0) === 0) {
       <p class="state">{{ emptyMessage }}</p>

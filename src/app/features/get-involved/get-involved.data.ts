@@ -2,6 +2,7 @@ import { HttpClient, httpResource } from '@angular/common/http';
 import { Injectable, computed, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { API_URL } from '../../core/api.token';
+import { refreshAfterHydration } from '../../core/refresh-after-hydration';
 
 /**
  * Optional fields are genuinely omitted when blank, not sent as `''` — the API's
@@ -76,6 +77,10 @@ export class GetInvolvedData {
    * list simply renders no list — the page still works.
    */
   readonly membershipBenefits = computed<MembershipBenefit[]>(() => this.listSetting(MEMBERSHIP_BENEFITS_KEY));
+
+  constructor() {
+    refreshAfterHydration(this.settings);
+  }
 
   private listSetting(key: string): BilingualItem[] {
     const entry = this.settings.value()?.[key];

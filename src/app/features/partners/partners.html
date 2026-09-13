@@ -2,9 +2,9 @@
   <h1>{{ title }}</h1>
   <p class="sec-lede">{{ lede }}</p>
 
-  @if (data.grouped.isLoading()) {
+  @if (!data.grouped.hasValue() && data.grouped.isLoading()) {
     <p class="state">…</p>
-  } @else if (data.grouped.error()) {
+  } @else if (!data.grouped.hasValue() && data.grouped.error()) {
     <p class="state">{{ i18n.pick('تعذر تحميل الشركاء.', 'Could not load partners.') }}</p>
   } @else if (groups().length === 0) {
     <p class="state">{{ emptyMessage }}</p>

@@ -1,6 +1,7 @@
 import { httpResource } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { API_URL } from '../../core/api.token';
+import { refreshAfterHydration } from '../../core/refresh-after-hydration';
 
 export interface AssetRef {
   id: string;
@@ -39,6 +40,10 @@ export class PartnersData {
   private readonly api = inject(API_URL);
 
   readonly grouped = httpResource<PartnersGrouped>(() => `${this.api}/partners`);
+
+  constructor() {
+    refreshAfterHydration(this.grouped);
+  }
 
   /** One partner, for its profile page. Keyed on the uuid because partners carry no slug — the
    *  same shape as videos.data.ts's videoDetail. The API 404s an unpublished partner. */

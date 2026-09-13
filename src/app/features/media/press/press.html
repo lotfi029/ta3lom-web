@@ -2,9 +2,9 @@
   <h1>{{ title }}</h1>
   <p class="sec-lede">{{ lede }}</p>
 
-  @if (data.pressDocs.isLoading()) {
+  @if (!data.pressDocs.hasValue() && data.pressDocs.isLoading()) {
     <p class="state">…</p>
-  } @else if (data.pressDocs.error()) {
+  } @else if (!data.pressDocs.hasValue() && data.pressDocs.error()) {
     <p class="state">{{ i18n.pick('تعذر تحميل المستندات.', 'Could not load documents.') }}</p>
   } @else {
     <ta-doc-list [items]="docs()" [emptyMessage]="emptyMessage" [downloadLabel]="downloadLabel" />

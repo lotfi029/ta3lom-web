@@ -1,8 +1,8 @@
-@if (data.isLoading()) {
+@if (!data.hasValue() && data.isLoading()) {
   <div class="wrap page">
     <p class="state">…</p>
   </div>
-} @else if (data.error() || !data.value()) {
+} @else if (!data.hasValue() && (data.error() || !data.value())) {
   <div class="wrap page">
     <p class="state">{{ notFoundMessage }}</p>
     <ta-button variant="lite" routerLink="/videos">{{ backLabel }}</ta-button>

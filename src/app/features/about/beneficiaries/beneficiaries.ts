@@ -1,6 +1,7 @@
 import { Component, computed, inject } from '@angular/core';
 import { I18nService } from '../../../core/i18n';
 import { PagesData } from '../../../core/pages.data';
+import { refreshAfterHydration } from '../../../core/refresh-after-hydration';
 import { SeoService, SITE_TITLE } from '../../../core/seo.service';
 import { Button } from '../../../shared/ui/button/button';
 import { PageHead } from '../../../shared/ui/page-head/page-head';
@@ -67,6 +68,12 @@ export class Beneficiaries {
   );
 
   constructor() {
+    // `pageData` is created fresh here (PagesData.bySlug is a per-call factory, not a service
+    // field) and is what beneficiaries.html's loading/error branch reads — see
+    // refresh-after-hydration.ts for why this route needs the same treatment as the shared
+    // AboutData resources.
+    refreshAfterHydration(this.pageData);
+
     this.seo.set({
       title: `${this.title} — ${SITE_TITLE}`,
       description: this.fallbackLede,

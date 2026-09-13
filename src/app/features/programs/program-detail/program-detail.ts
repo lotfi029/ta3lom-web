@@ -4,6 +4,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { map } from 'rxjs';
 import { I18nService } from '../../../core/i18n';
 import { SeoService, SITE_TITLE } from '../../../core/seo.service';
+import { refreshAfterHydration } from '../../../core/refresh-after-hydration';
 import { ProgramsData, ProgramAttachment } from '../programs.data';
 import { Chip } from '../../../shared/ui/chip/chip';
 import { Image } from '../../../shared/ui/image/image';
@@ -56,6 +57,12 @@ export class ProgramDetail {
   );
 
   constructor() {
+    // This route is prerendered per-slug (ADR-002), so a direct link or hard refresh lands on
+    // exactly the same stale-transfer-cache problem `refresh-after-hydration.ts` documents for
+    // the list resources — a build-time snapshot of this one program, replayed on hydration
+    // instead of refetched. Same fix, one resource instead of several.
+    refreshAfterHydration(this.data);
+
     // SEO (title, description, OG image for US-06's WhatsApp preview) depends on the fetched
     // program — an effect, not a one-shot constructor read, so it still runs once the
     // httpResource resolves rather than only seeing `undefined` on the first tick.

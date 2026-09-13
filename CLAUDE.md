@@ -173,13 +173,26 @@ framework only; there is no Node process serving this app.
 
 - `scripts/routes.mjs` runs before the build, queries the API for every slug, and writes
   `routes.txt`
-- The build renders each route to static HTML for both locales
-- In the browser, the app hydrates and refetches, so visitors see current content
+- The build renders each route to static HTML for both locales, and every API response made
+  during that render is embedded in the page's own `<script id="ng-state">` (Angular's HTTP
+  transfer cache, on by default under `provideClientHydration()`)
+- **In the browser, the app hydrates from that embedded state, then explicitly reloads every
+  public resource** — `core/refresh-after-hydration.ts`. Without the reload, hydration simply
+  replays the build-time snapshot forever; the transfer cache has no concept of "stale", only
+  "already have an answer". A resource keeps its previous (cached) value while the reload is in
+  flight, so this is invisible on a page that hasn't changed and updates in place on one that has
+  — see that file's comment for the full reasoning, and Phase A of the code-review remediation for
+  the incident that found it.
+- **A visitor who never runs this JavaScript — a crawler, or a client with JS disabled — sees only
+  the build-time snapshot.** The reload is a browser-side mechanism; it does nothing for anyone
+  who doesn't execute it. That visitor's freshness bound is the same as everyone else's used to
+  be: the last rebuild.
 - **The admin route is excluded from prerendering** and is client-rendered behind a guard
 
-Consequence: content published in the admin is live in the API immediately, but prerendered HTML
-lags until the next build. The admin must say so — never imply a change is instantly live
-everywhere. See `ADR-002`.
+Consequence: content published in the admin reaches an ordinary human visitor within moments of
+their next page load, because of the reload above — but a crawler, and prerendered HTML in
+general, still lags until the next build. The admin must say so — never imply a change is
+instantly live *everywhere*. See `ADR-002`.
 
 ---
 

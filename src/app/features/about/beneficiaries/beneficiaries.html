@@ -5,9 +5,9 @@
   <div class="wrap">
     <div class="split">
       <div taReveal>
-        @if (pageData.isLoading()) {
+        @if (!pageData.hasValue() && pageData.isLoading()) {
           <p class="state">…</p>
-        } @else if (pageData.error()) {
+        } @else if (!pageData.hasValue() && pageData.error()) {
           <p class="state">{{ i18n.pick('تعذر تحميل المحتوى.', 'Could not load content.') }}</p>
         } @else if (pageBody()) {
           <div class="prose" [innerHTML]="pageBody()"></div>

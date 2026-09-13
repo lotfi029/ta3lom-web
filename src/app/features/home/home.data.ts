@@ -1,6 +1,7 @@
 import { httpResource } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { API_URL } from '../../core/api.token';
+import { refreshAfterHydration } from '../../core/refresh-after-hydration';
 import { PagedData } from '../../core/paged-data';
 
 export interface AssetRef {
@@ -96,4 +97,8 @@ export class HomeData {
   readonly news = httpResource<PagedData<PostItem>>(() => `${this.api}/posts?kind=news&size=1`);
   readonly articles = httpResource<PagedData<PostItem>>(() => `${this.api}/posts?kind=articles&size=2`);
   readonly partners = httpResource<PartnersGrouped>(() => `${this.api}/partners`);
+
+  constructor() {
+    refreshAfterHydration(this.stats, this.programs, this.videos, this.news, this.articles, this.partners);
+  }
 }

@@ -3,7 +3,7 @@
     <h1>{{ title }}</h1>
     <p class="sec-lede">{{ lede }}</p>
 
-    @if (!data.categories.isLoading() && !data.categories.error()) {
+    @if (data.categories.hasValue() || (!data.categories.isLoading() && !data.categories.error())) {
       <ta-filter-chips
         [options]="categoryOptions()"
         [active]="data.category()"
@@ -14,9 +14,9 @@
     }
 
     <div aria-live="polite">
-      @if (data.list.isLoading()) {
+      @if (!data.list.hasValue() && data.list.isLoading()) {
         <p class="state">…</p>
-      } @else if (data.list.error()) {
+      } @else if (!data.list.hasValue() && data.list.error()) {
         <p class="state">{{ i18n.pick('تعذر تحميل مقاطع الفيديو.', 'Could not load videos.') }}</p>
       } @else if ((data.list.value()?.items?.length ?? 0) === 0) {
         <p class="state">{{ emptyMessage }}</p>

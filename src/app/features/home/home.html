@@ -13,11 +13,19 @@
       <ta-button variant="primary" size="sm" type="submit">{{ searchLabel }}</ta-button>
     </form>
 
-    <!-- Section 3: accordion hero cards -->
-    @if (data.programs.isLoading()) {
+    <!-- Section 3: accordion hero cards. Reads data.videos (see home.ts's DELIBERATE DEVIATION
+         comment on accordionItems) — the loading/error guards must match, or a videos failure
+         renders nothing at all while a programs failure hides a section that isn't even shown
+         here.
+         !hasValue() gates loading/error: refresh-after-hydration.ts forces one reload() after
+         hydration, and isLoading() is true for a background reload exactly as it is for the
+         first fetch. Without the hasValue() guard, that reload would flash this section back to
+         "…" every time — hasValue() stays true across a reload, so the already-fetched strip
+         keeps rendering while it quietly refreshes underneath. -->
+    @if (!data.videos.hasValue() && data.videos.isLoading()) {
       <p class="state">…</p>
-    } @else if (data.programs.error()) {
-      <p class="state">{{ label('تعذر تحميل البرامج المميزة.', 'Could not load featured programs.') }}</p>
+    } @else if (!data.videos.hasValue() && data.videos.error()) {
+      <p class="state">{{ label('تعذر تحميل المقاطع المميزة.', 'Could not load featured videos.') }}</p>
     } @else if (accordionItems().length > 0) {
       <ta-accordion-hero [items]="accordionItems()" />
     }
@@ -48,9 +56,9 @@
           <h2 class="sec-title">{{ statsTitle }}</h2>
         </div>
       </div>
-      @if (data.stats.isLoading()) {
+      @if (!data.stats.hasValue() && data.stats.isLoading()) {
         <p class="state">…</p>
-      } @else if (data.stats.error()) {
+      } @else if (!data.stats.hasValue() && data.stats.error()) {
         <p class="state">{{ label('تعذر تحميل الإحصائيات.', 'Could not load statistics.') }}</p>
       } @else if ((data.stats.value()?.items?.length ?? 0) === 0) {
         <p class="state">{{ label('لا توجد إحصائيات منشورة بعد.', 'No statistics published yet.') }}</p>
@@ -92,9 +100,9 @@
         </div>
         <ta-button variant="ghost" routerLink="/programs">{{ programsAll }}</ta-button>
       </div>
-      @if (data.programs.isLoading()) {
+      @if (!data.programs.hasValue() && data.programs.isLoading()) {
         <p class="state">…</p>
-      } @else if (data.programs.error()) {
+      } @else if (!data.programs.hasValue() && data.programs.error()) {
         <p class="state">{{ label('تعذر تحميل البرامج.', 'Could not load programs.') }}</p>
       } @else if ((data.programs.value()?.items?.length ?? 0) === 0) {
         <p class="state">{{ label('لا توجد برامج منشورة بعد.', 'No programs published yet.') }}</p>
@@ -147,9 +155,9 @@
         <h2 class="sec-title grad-text">{{ videosTitle }}</h2>
         <p class="sec-lede">{{ videosLede }}</p>
       </div>
-      @if (data.videos.isLoading()) {
+      @if (!data.videos.hasValue() && data.videos.isLoading()) {
         <p class="state">…</p>
-      } @else if (data.videos.error()) {
+      } @else if (!data.videos.hasValue() && data.videos.error()) {
         <p class="state">{{ label('تعذر تحميل مقاطع الفيديو.', 'Could not load videos.') }}</p>
       } @else if ((data.videos.value()?.items?.length ?? 0) === 0) {
         <p class="state">{{ label('لا توجد مقاطع منشورة بعد.', 'No videos published yet.') }}</p>
@@ -234,9 +242,9 @@
         </div>
         <ta-button variant="ghost" routerLink="/media/articles">{{ mediaAll }}</ta-button>
       </div>
-      @if (data.news.isLoading() || data.articles.isLoading()) {
+      @if ((!data.news.hasValue() && data.news.isLoading()) || (!data.articles.hasValue() && data.articles.isLoading())) {
         <p class="state">…</p>
-      } @else if (data.news.error() || data.articles.error()) {
+      } @else if ((!data.news.hasValue() && data.news.error()) || (!data.articles.hasValue() && data.articles.error())) {
         <p class="state">{{ label('تعذر تحميل المحتوى الإعلامي.', 'Could not load media content.') }}</p>
       } @else if (mediaItems().length === 0) {
         <p class="state">{{ label('لا يوجد محتوى منشور بعد.', 'No content published yet.') }}</p>
@@ -286,9 +294,9 @@
         <h2 class="sec-title">{{ partnersTitle }}</h2>
       </div>
     </div>
-    @if (data.partners.isLoading()) {
+    @if (!data.partners.hasValue() && data.partners.isLoading()) {
       <p class="state">…</p>
-    } @else if (data.partners.error()) {
+    } @else if (!data.partners.hasValue() && data.partners.error()) {
       <p class="state">{{ label('تعذر تحميل الشركاء.', 'Could not load partners.') }}</p>
     } @else if (partnersFlat().length === 0) {
       <p class="state">{{ label('لا يوجد شركاء منشورون بعد.', 'No partners published yet.') }}</p>

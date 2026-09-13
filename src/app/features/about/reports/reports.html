@@ -5,9 +5,9 @@
   <div class="wrap">
     <div class="split">
       <div>
-        @if (data.reportsDocs.isLoading()) {
+        @if (!data.reportsDocs.hasValue() && data.reportsDocs.isLoading()) {
           <p class="state">…</p>
-        } @else if (data.reportsDocs.error()) {
+        } @else if (!data.reportsDocs.hasValue() && data.reportsDocs.error()) {
           <p class="state">{{ i18n.pick('تعذر تحميل التقارير.', 'Could not load reports.') }}</p>
         } @else {
           <ta-doc-list [items]="docs()" [emptyMessage]="emptyMessage" [downloadLabel]="downloadLabel" />
