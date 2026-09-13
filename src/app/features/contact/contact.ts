@@ -10,7 +10,7 @@ import {
   submit,
 } from '@angular/forms/signals';
 import { I18nService } from '../../core/i18n';
-import { SeoService } from '../../core/seo.service';
+import { SeoService, SITE_TITLE } from '../../core/seo.service';
 import { mapSubmissionError } from '../../core/signal-forms.util';
 import { ContactChannel, ContactChannelsData } from '../../core/contact-channels.data';
 import { ContactData, MessageType } from './contact.data';
@@ -145,7 +145,7 @@ export class Contact {
 
   constructor() {
     this.seo.set({
-      title: `${this.title} — ${this.i18n.pick('تعلم', 'ta3lom')}`,
+      title: `${this.title} — ${SITE_TITLE}`,
       description: this.lede,
       canonical: `https://ta3lom.sa/${this.i18n.locale}/contact`,
     });

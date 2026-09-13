@@ -3,7 +3,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { map } from 'rxjs';
 import { I18nService } from '../../../core/i18n';
-import { SeoService } from '../../../core/seo.service';
+import { SeoService, SITE_TITLE } from '../../../core/seo.service';
 import { MediaData, PostAttachment } from '../media.data';
 import { Image } from '../../../shared/ui/image/image';
 import { Attachments, AttachmentView } from '../../../shared/ui/attachments/attachments';
@@ -60,7 +60,7 @@ export class PostDetail {
       if (!post) return;
       const title = this.i18n.pick(post.titleAr, post.titleEn);
       this.seo.set({
-        title: `${title} — ${this.i18n.pick('تعلم', 'ta3lom')}`,
+        title: `${title} — ${SITE_TITLE}`,
         description: this.i18n.pick(post.excerptAr ?? title, post.excerptEn),
         canonical: `https://ta3lom.sa/${this.i18n.locale}/media/${post.kind}/${this.slug()}`,
         image: post.thumbnail?.url ?? undefined,

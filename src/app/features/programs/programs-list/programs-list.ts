@@ -3,7 +3,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { map } from 'rxjs';
 import { I18nService } from '../../../core/i18n';
-import { SeoService } from '../../../core/seo.service';
+import { SeoService, SITE_TITLE } from '../../../core/seo.service';
 import { ProgramsData } from '../programs.data';
 import { Card } from '../../../shared/ui/card/card';
 import { Chip } from '../../../shared/ui/chip/chip';
@@ -53,7 +53,7 @@ export class ProgramsList {
     effect(() => this.data.category.set(this.queryCategory()));
 
     this.seo.set({
-      title: `${this.title} — ${this.i18n.pick('تعلم', 'ta3lom')}`,
+      title: `${this.title} — ${SITE_TITLE}`,
       description: this.lede,
       canonical: `https://ta3lom.sa/${this.i18n.locale}/programs`,
     });

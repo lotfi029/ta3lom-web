@@ -1,7 +1,7 @@
 import { Component, ElementRef, effect, inject, signal, viewChild } from '@angular/core';
 import { FormField, FormRoot, email as emailValidator, form, pattern, required, submit } from '@angular/forms/signals';
 import { I18nService } from '../../../core/i18n';
-import { SeoService } from '../../../core/seo.service';
+import { SeoService, SITE_TITLE } from '../../../core/seo.service';
 import { mapSubmissionError } from '../../../core/signal-forms.util';
 import { GetInvolvedData } from '../get-involved.data';
 import { Button } from '../../../shared/ui/button/button';
@@ -108,7 +108,7 @@ export class Membership {
 
   constructor() {
     this.seo.set({
-      title: `${this.title} — ${this.i18n.pick('تعلم', 'ta3lom')}`,
+      title: `${this.title} — ${SITE_TITLE}`,
       description: this.lede,
       canonical: `https://ta3lom.sa/${this.i18n.locale}/get-involved/membership`,
     });

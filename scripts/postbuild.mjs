@@ -10,6 +10,12 @@
  *     either locale's identical copy (routes.mjs generates one combined sitemap covering both
  *     locales regardless of which folder it's read from) up to the dist root so that path
  *     actually resolves.
+ *   - favicon.ico and favicon.svg are copied into both locale folders by the asset pipeline,
+ *     and each page's own <link rel="icon"> resolves against <base href="/ar/"> or "/en/", so
+ *     a browser on a real page is served correctly either way. Copying them to the root as
+ *     well answers the bare-domain /favicon.ico that clients which never parse the HTML (feed
+ *     readers, some bookmark and link-preview tools) request by convention — no rule in
+ *     deploy/.htaccess serves that path otherwise.
  *   - deploy/.htaccess (checked into the repo, not generated) is copied to the dist root,
  *     where Hostinger's static hosting reads it. It redirects the bare domain to /ar/ or /en/
  *     by Accept-Language (x-default is /ar/, per sitemap.xml) and 301s the handful of known
@@ -36,4 +42,6 @@ function copyToRoot(relativePath, sourceDir = join(BROWSER_DIR, SOURCE_LOCALE)) 
 
 copyToRoot('sitemap.xml');
 copyToRoot('robots.txt');
+copyToRoot('favicon.ico');
+copyToRoot('favicon.svg');
 copyToRoot('.htaccess', join(process.cwd(), 'deploy'));

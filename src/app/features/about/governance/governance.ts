@@ -1,6 +1,6 @@
 import { Component, computed, inject } from '@angular/core';
 import { I18nService } from '../../../core/i18n';
-import { SeoService } from '../../../core/seo.service';
+import { SeoService, SITE_TITLE } from '../../../core/seo.service';
 import { DocList, DocListItem } from '../../../shared/ui/doc-list/doc-list';
 import { AboutData, docMeta } from '../about.data';
 import { AboutSubnav } from '../about-subnav';
@@ -65,7 +65,7 @@ export class Governance {
 
   constructor() {
     this.seo.set({
-      title: `${this.title} — ${this.i18n.pick('تعلم', 'ta3lom')}`,
+      title: `${this.title} — ${SITE_TITLE}`,
       description: this.metaDescription,
       canonical: `https://ta3lom.sa/${this.i18n.locale}/about/governance`,
     });

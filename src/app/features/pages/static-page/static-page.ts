@@ -4,7 +4,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { map } from 'rxjs';
 import { I18nService } from '../../../core/i18n';
 import { PagesData } from '../../../core/pages.data';
-import { SeoService } from '../../../core/seo.service';
+import { SeoService, SITE_TITLE } from '../../../core/seo.service';
 
 export interface StaticPageRouteData {
   slug: string;
@@ -52,7 +52,7 @@ export class StaticPage {
       if (!page) return;
       const title = this.i18n.pick(page.titleAr, page.titleEn);
       this.seo.set({
-        title: `${title} — ${this.i18n.pick('تعلم', 'ta3lom')}`,
+        title: `${title} — ${SITE_TITLE}`,
         description: this.i18n.pick(page.metaDescAr ?? title, page.metaDescEn),
         canonical: `https://ta3lom.sa/${this.i18n.locale}${this.router.url}`,
       });

@@ -3,7 +3,7 @@ import { ActivatedRoute } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { map } from 'rxjs';
 import { I18nService } from '../../../core/i18n';
-import { SeoService } from '../../../core/seo.service';
+import { SeoService, SITE_TITLE } from '../../../core/seo.service';
 import { ProgramsData, ProgramAttachment } from '../programs.data';
 import { Chip } from '../../../shared/ui/chip/chip';
 import { Image } from '../../../shared/ui/image/image';
@@ -79,7 +79,7 @@ export class ProgramDetail {
   ): void {
     const title = this.i18n.pick(titleAr, titleEn);
     this.seo.set({
-      title: `${title} — ${this.i18n.pick('تعلم', 'ta3lom')}`,
+      title: `${title} — ${SITE_TITLE}`,
       description: this.i18n.pick(summaryAr ?? title, summaryEn),
       canonical: `https://ta3lom.sa/${this.i18n.locale}/programs/${this.slug()}`,
       image: image ?? undefined,

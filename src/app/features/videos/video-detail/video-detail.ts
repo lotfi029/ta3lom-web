@@ -3,7 +3,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { map } from 'rxjs';
 import { I18nService } from '../../../core/i18n';
-import { SeoService } from '../../../core/seo.service';
+import { SeoService, SITE_TITLE } from '../../../core/seo.service';
 import { VideosData, VideoItem } from '../videos.data';
 import { Chip } from '../../../shared/ui/chip/chip';
 import { Image } from '../../../shared/ui/image/image';
@@ -64,7 +64,7 @@ export class VideoDetail {
       if (!video) return;
       const title = this.label(video.titleAr, video.titleEn);
       this.seo.set({
-        title: `${title} — ${this.i18n.pick('تعلم', 'ta3lom')}`,
+        title: `${title} — ${SITE_TITLE}`,
         description: this.label(video.descAr, video.descEn) || title,
         canonical: `https://ta3lom.sa/${this.i18n.locale}/videos/${video.id}`,
         image: this.thumbnailUrl(video),

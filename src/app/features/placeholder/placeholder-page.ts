@@ -3,7 +3,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { map } from 'rxjs';
 import { I18nService } from '../../core/i18n';
-import { SeoService } from '../../core/seo.service';
+import { SeoService, SITE_TITLE } from '../../core/seo.service';
 
 export interface PlaceholderRouteData {
   titleAr: string;
@@ -52,7 +52,7 @@ export class PlaceholderPage {
   constructor() {
     const canonical = `https://ta3lom.sa/${this.i18n.locale}${this.router.url}`;
     this.seo.set({
-      title: `${this.title()} — ${this.i18n.pick('تعلم', 'ta3lom')}`,
+      title: `${this.title()} — ${SITE_TITLE}`,
       description: this.description(),
       canonical,
     });

@@ -19,7 +19,15 @@ export interface SeoData {
 }
 
 const JSON_LD_ID = 'ta-seo-json-ld';
-const SITE_NAME_AR = 'جمعية التعلم الإلكتروني';
+
+/**
+ * The association's name as it appears in the browser tab: Arabic in both locales, because a
+ * name is not translated in a title bar. Every route composes '<page> — SITE_TITLE'; the home
+ * page uses it alone.
+ */
+export const SITE_TITLE = 'جمعية التعلم الإلكتروني';
+
+const SITE_NAME_AR = SITE_TITLE;
 const SITE_NAME_EN = 'E-Learning Association';
 
 /**

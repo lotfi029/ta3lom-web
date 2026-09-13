@@ -3,7 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { map } from 'rxjs';
 import { I18nService } from '../../../core/i18n';
-import { SeoService } from '../../../core/seo.service';
+import { SeoService, SITE_TITLE } from '../../../core/seo.service';
 import { FilterChipOption, FilterChips } from '../../../shared/ui/filter-chips/filter-chips';
 import { Image } from '../../../shared/ui/image/image';
 import { PageHead } from '../../../shared/ui/page-head/page-head';
@@ -73,7 +73,7 @@ export class Websites {
     effect(() => this.data.category.set(this.queryCategory()));
 
     this.seo.set({
-      title: `${this.title} — ${this.i18n.pick('تعلم', 'ta3lom')}`,
+      title: `${this.title} — ${SITE_TITLE}`,
       description: this.lede,
       canonical: `https://ta3lom.sa/${this.i18n.locale}/about/websites`,
     });

@@ -29,7 +29,8 @@ test.describe('prerendered HTML contains real content with JavaScript disabled',
     expect(response?.status()).toBe(200);
 
     await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
-    await expect(page).toHaveTitle(/E-Learning Association/);
+    // The association's Arabic name is the tab title in the English build too, by request.
+    await expect(page).toHaveTitle(/جمعية التعلم الإلكتروني/);
 
     const h1 = page.locator('h1');
     await expect(h1).toHaveCount(1);
@@ -44,7 +45,7 @@ test.describe('prerendered HTML contains real content with JavaScript disabled',
     expect(response?.status()).toBe(200);
 
     await expect(page.locator('h1')).toHaveText('نجوم العلوم');
-    await expect(page).toHaveTitle('نجوم العلوم — تعلم');
+    await expect(page).toHaveTitle('نجوم العلوم — جمعية التعلم الإلكتروني');
   });
 
   test('en post detail page renders the API-sourced title in the static HTML', async ({ page }) => {

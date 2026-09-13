@@ -1,7 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { I18nService } from '../../core/i18n';
-import { SeoService } from '../../core/seo.service';
+import { SeoService, SITE_TITLE } from '../../core/seo.service';
 import { Button } from '../../shared/ui/button/button';
 import { Card } from '../../shared/ui/card/card';
 import { Chip } from '../../shared/ui/chip/chip';
@@ -197,10 +197,9 @@ export class Home {
 
   constructor() {
     this.seo.set({
-      title: this.i18n.pick(
-        'تعلم — جمعية التعلم الإلكتروني',
-        'ta3lom — E-Learning Association',
-      ),
+      // The home page is the association's name alone; every other route appends it after the
+      // page name. Arabic in both locales — see SITE_TITLE.
+      title: SITE_TITLE,
       description: this.lede,
       canonical: `https://ta3lom.sa/${this.i18n.locale}`,
       jsonLd: {

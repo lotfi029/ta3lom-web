@@ -1,7 +1,7 @@
 import { Component, computed, inject } from '@angular/core';
 import { I18nService } from '../../../core/i18n';
 import { PagesData } from '../../../core/pages.data';
-import { SeoService } from '../../../core/seo.service';
+import { SeoService, SITE_TITLE } from '../../../core/seo.service';
 import { AboutData, AboutItemKind } from '../about.data';
 import { AboutSubnav } from '../about-subnav';
 import { Button } from '../../../shared/ui/button/button';
@@ -80,7 +80,7 @@ export class Identity {
 
   constructor() {
     this.seo.set({
-      title: `${this.title} — ${this.i18n.pick('تعلم', 'ta3lom')}`,
+      title: `${this.title} — ${SITE_TITLE}`,
       description: this.i18n.pick(
         'الرؤية والرسالة والقيم والأهداف.',
         'Vision, mission, values and objectives.',

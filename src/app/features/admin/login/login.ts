@@ -3,7 +3,7 @@ import { Router } from '@angular/router';
 import { FormField, FormRoot, email as emailValidator, form, required, submit } from '@angular/forms/signals';
 import { AuthService } from '../../../core/auth.service';
 import { I18nService } from '../../../core/i18n';
-import { SeoService } from '../../../core/seo.service';
+import { SeoService, SITE_TITLE } from '../../../core/seo.service';
 import { Button } from '../../../shared/ui/button/button';
 
 interface LoginModel {
@@ -56,7 +56,7 @@ export class Login {
   });
 
   constructor() {
-    this.seo.setAdminTitle(`${this.title} — ${this.i18n.pick('تعلم', 'ta3lom')}`);
+    this.seo.setAdminTitle(`${this.title} — ${SITE_TITLE}`);
     // A bookmarked /admin/login while already signed in (in-memory token still set, e.g. an
     // in-tab back-navigation) lands on the overview instead of a redundant login form.
     if (this.auth.isAuthenticated()) {

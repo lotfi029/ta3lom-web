@@ -3,7 +3,7 @@ import { ActivatedRoute } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { map } from 'rxjs';
 import { I18nService } from '../../../core/i18n';
-import { SeoService } from '../../../core/seo.service';
+import { SeoService, SITE_TITLE } from '../../../core/seo.service';
 import { PageHead } from '../../../shared/ui/page-head/page-head';
 import { Image } from '../../../shared/ui/image/image';
 import { Reveal } from '../../../shared/util/reveal.directive';
@@ -83,7 +83,7 @@ export class PartnerDetail {
       const partner = this.resource.value();
       if (!partner) return;
       this.seo.set({
-        title: `${this.name()} — ${this.i18n.pick('تعلم', 'ta3lom')}`,
+        title: `${this.name()} — ${SITE_TITLE}`,
         description:
           this.brief() || this.i18n.pick('من شركاء جمعية التعلم الإلكتروني.', "One of the E-Learning Association's partners."),
         canonical: `https://ta3lom.sa/${this.i18n.locale}/partners/${partner.id}`,
