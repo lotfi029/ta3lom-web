@@ -16,12 +16,17 @@ web-repo-specific checklist.
 ## One-time setup (per environment)
 
 1. **hPanel → Add Website → Deploy Web App → Import Git Repository.**
-   - Repository: this one (`ta3lom-web`), branch `main`.
+   - Repository: this one (`ta3lom-web`), branch `master` (the repo's default branch — there is
+     no `main`).
    - Domain: `ta3lom.sa` (production) or a staging subdomain.
    - Framework: **Angular**. Hostinger lists Angular as a front-end-only framework — there is
      no Node process to configure for this site, unlike `ta3lom-api`.
-   - Node version: **24** (the active LTS line — 18/20/22 are also offered but 24 is what this
-     project targets).
+   - Node version: **24**. Hostinger's "24" is **v24.6.0**, which is *below* Angular 22's floor
+     of `^24.15.0` — the Angular CLI refuses to start on it. `scripts/relax-ng-node-gate.mjs`
+     is what makes this selection work, via the `postinstall`/`prebuild` hooks in
+     `package.json`; see "The Node version gate" below before changing either. Selecting 18, 20
+     or 22 will fail regardless — no Node version Hostinger offers satisfies Angular 22
+     unaided.
    - Build command: **`npm run build`** — not `npm run build:ci`. That script is CI-only: it
      forces the `ci` Angular configuration, which swaps in `environment.ci.ts` (`apiUrl:
      'http://localhost:3000'`, pointed at `scripts/stub-api.mjs`, which is what makes the
@@ -85,20 +90,27 @@ web-repo-specific checklist.
 Push to `master`. **`.github/workflows/deploy.yml` builds and publishes** — Hostinger's own
 Git build is not used and cannot be.
 
-> ⚠️ **Hostinger cannot build this repo.** Angular 22 requires Node
-> `^22.22.3 || ^24.15.0 || >=26`. Hostinger offers 18/20/22/24, where "22" is **v22.18.0** and
-> "24" is **v24.6.0** — both below the floor. `@angular/cli/bin/ng.js` exits 3 rather than
-> warning, and there is no environment escape hatch, so every push produced a red
-> "Build failed" row in hPanel → Deployments while the site sat on Hostinger's placeholder page.
-> Verified against the real account on 13 Sept 2026.
+> ⚠️ **Hostinger's own Git build does not satisfy Angular's Node floor on its own.** Angular 22
+> requires `^22.22.3 || ^24.15.0 || >=26`. Hostinger offers 18/20/22/24, where "22" is
+> **v22.18.0** and "24" is **v24.6.0** — both below it. `@angular/cli/bin/ng.js` exits 3 rather
+> than warning, and there is no flag or environment variable to bypass it, so every push
+> produced a red "Build failed" row in hPanel → Deployments while the site sat on Hostinger's
+> placeholder page. Verified against the real account on 13 Sept 2026.
 >
-> This costs nothing, because the output is prerendered static HTML (ADR-002 — "Hostinger,
-> static files, no server process"): building on the host was never necessary. The workflow
-> builds on a Node version we control, then uploads the result and calls Hostinger's
-> "Deploy static site archive" endpoint via `scripts/deploy-hostinger.mjs`.
+> Two things address this, and **both are in the repo**:
 >
-> **Disconnect the GitHub integration on the `ta3lom.sa` website in hPanel**, or every push
-> keeps adding a failing deployment row beside the Actions run that actually worked.
+> 1. **This workflow** builds on a Node version we control and ships the result — the output is
+>    prerendered static HTML (ADR-002 — "Hostinger, static files, no server process"), so
+>    building on the host bought nothing anyway. It uploads the archive and calls Hostinger's
+>    "Deploy static site archive" endpoint via `scripts/deploy-hostinger.mjs`. **This is the
+>    supported path.**
+> 2. **`scripts/relax-ng-node-gate.mjs`**, wired into `postinstall` and `prebuild`, lets
+>    hPanel's own build succeed on v24.6.0 — see "The Node version gate" below. It is the
+>    fallback, not the primary path.
+>
+> Pick one. If you rely on the workflow, **disconnect the GitHub integration on the `ta3lom.sa`
+> website in hPanel**, or every push keeps adding a deployment row beside the Actions run that
+> actually published.
 
 What the workflow needs:
 
@@ -170,13 +182,77 @@ at build time. Deploy and verify `ta3lom-api` first (confirm `https://api.ta3lom
 responds — see `ta3lom-api/DEPLOY.md`) before retrying this build. If `API_URL` is set correctly
 but the build still fails with `fetch failed`, the API side is the thing to check, not this repo.
 
-**`npm warn EBADENGINE` during install, `current: { node: 'v22.18.0', ... }`:** Hostinger's
-"22.x" Node selection resolved to `22.18.0`, below the `^22.22.3` several Angular 22 packages
-actually require (`@angular/build`, `@angular/cli`, etc. all warn about this). It didn't fail
-the build here — npm installs past an engine warning — but it's not what this project targets
-(Node 24, per the one-time setup section above) and a future dependency bump could turn this
-into a hard failure. Switch the Node version dropdown to **24.x** rather than living with the
-warning.
+**Build fails with:**
+```
+> ta3lom@0.0.0 build
+> ng build && node scripts/postbuild.mjs && node scripts/check-bundle-budget.mjs
+
+Node.js version v24.6.0 detected.
+The Angular CLI requires a minimum Node.js version of v22.22.3 or v24.15.0 or v26.0.0.
+ERROR: Failed to build the application
+```
+The Node version gate — see the section below. The dozens of `npm warn EBADENGINE` blocks
+printed above this are **the same root cause reported harmlessly**: npm does not enforce
+`engines` unless `engine-strict=true`, so the install succeeds and those lines are noise. The
+single line above is the whole failure, and it happens before any compilation.
+
+If this appears *despite* `relax-ng-node-gate.mjs` being wired in, the patch did not run. Look
+in the build log for a line starting `relax-ng-node-gate:`. No such line and the running Node
+is v24.6.0 means the hooks are missing from `package.json`, the installer ran with
+`--ignore-scripts`, or the running version is not in the script's `VERIFIED` list.
+
+**Do not** run `npm audit fix --force` in response to the `2 moderate severity vulnerabilities`
+line at the end of install. Those are dev-dependency advisories unrelated to the failure, and
+`--force` will bump Angular across major versions.
+
+---
+
+## The Node version gate
+
+Angular 22 hardcodes its supported range as a string constant in
+`@angular/cli/src/utilities/node-version.js`:
+
+```js
+const SUPPORTED_NODE_VERSIONS = '^22.22.3 || ^24.15.0 || >=26.0.0';
+```
+
+`@angular/cli/bin/ng.js` reads `process.versions.node` against it and sets `process.exitCode = 3`
+— an error, not a warning. There is no flag, environment variable or `.npmrc` setting that
+bypasses it.
+
+`scripts/relax-ng-node-gate.mjs` **appends one measured version** to that constant. It does not
+disable the check: the version must be listed in the script's own `VERIFIED` array, which today
+holds `24.6.0` and nothing else, so any Node this project has not been built and diffed on still
+fails loudly. Read that file's header for the evidence behind the entry — the full production
+build was run under a real v24.6.0 with the gate bypassed and compared against v24.19.0: all 226
+JS/CSS/asset files byte-identical, prerendered HTML identical once inlined-`<style>` and
+transfer-state key ordering is normalised.
+
+It is wired into `package.json` twice, deliberately:
+
+```json
+"postinstall": "node scripts/relax-ng-node-gate.mjs",
+"prebuild": "node scripts/relax-ng-node-gate.mjs && node scripts/routes.mjs",
+```
+
+- `postinstall` is the correct hook — `node_modules` is freshly written by every install and
+  needs re-patching each time.
+- `prebuild` repeats it because a `prebuild` step is *observably* executed in Hostinger's build
+  log, whereas an installer invoked with `--ignore-scripts` would silently skip `postinstall`.
+  The repeat is free: the script exits immediately if the range already lists the version, and
+  is inert on any Node not in `VERIFIED`.
+
+Either hook is safe to run anywhere. On a developer machine or in CI on a supported Node, the
+script exits 0 without reading or writing anything, and prints nothing.
+
+**To vouch for another Node version** (Hostinger changing what "24" resolves to, for instance):
+build under it, diff the output as the header describes, then add it to `VERIFIED`. Do not add a
+version that has not been diffed, and do not replace the mechanism with a blanket bypass.
+
+**Note this is a patch to a third-party package's internals.** An Angular patch release can move
+or reformat that constant; the script is fail-safe by construction (any surprise logs and exits
+0) so it will never break `npm install`, but the build will then fail with Angular's own message
+again. That fragility is why `.github/workflows/deploy.yml` remains the supported path.
 
 ---
 
