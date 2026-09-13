@@ -50,33 +50,57 @@ const size = statSync(archivePath).size;
 console.log(`deploy-hostinger: ${name}, ${size} bytes -> ${DOMAIN}`);
 
 // 1. A short-lived upload URL for this account's public_html, with its own credentials.
-const upload = await hostinger('/files/upload-urls', {
-  method: 'POST',
-  body: JSON.stringify({ username: USERNAME, domain: DOMAIN }),
-});
-const { url, auth_key: authKey, rest_auth_key: restKey } = upload.data ?? upload;
-if (!url) fail('upload URL response did not contain a url.');
+/**
+ * Upload the archive, retrying the WHOLE exchange from a fresh upload URL.
+ *
+ * Observed on a real run: the create returned 201 and the very next PATCH returned 404, then the
+ * identical sequence with a newly issued URL succeeded. These credentials are short-lived and
+ * scoped per request, so the only reliable recovery is to start over rather than re-PATCH against
+ * a URL the server has already forgotten.
+ *
+ * Note the PATCH goes to the SAME url the create used, not to the `Location` header the create
+ * returns: that Location omits the `/rest` path segment the base URL carries, and following it
+ * gets a 403. Verified against both forms.
+ */
+async function uploadArchive() {
+  const attempts = 3;
+  for (let attempt = 1; attempt <= attempts; attempt++) {
+    const upload = await hostinger('/files/upload-urls', {
+      method: 'POST',
+      body: JSON.stringify({ username: USERNAME, domain: DOMAIN }),
+    });
+    const { url, auth_key: authKey, rest_auth_key: restKey } = upload.data ?? upload;
+    if (!url) fail('upload URL response did not contain a url.');
 
-// 2. TUS 1.0.0: create, then send the bytes. `override=true` so a re-run replaces the archive
-//    rather than erroring on a name that already exists.
-const tusHeaders = { 'X-Auth': authKey, 'X-Auth-Rest': restKey, 'Tus-Resumable': '1.0.0' };
-const target = `${url}/${encodeURIComponent(name)}?override=true`;
+    // `override=true` so a re-run replaces the archive rather than erroring on a name in use.
+    const tusHeaders = { 'X-Auth': authKey, 'X-Auth-Rest': restKey, 'Tus-Resumable': '1.0.0' };
+    const target = `${url}/${encodeURIComponent(name)}?override=true`;
 
-const created = await fetch(target, {
-  method: 'POST',
-  headers: { ...tusHeaders, 'Upload-Length': String(size), 'Upload-Offset': '0' },
-});
-if (created.status !== 201) fail(`TUS create -> HTTP ${created.status} (expected 201)`);
+    const created = await fetch(target, {
+      method: 'POST',
+      headers: { ...tusHeaders, 'Upload-Length': String(size), 'Upload-Offset': '0' },
+    });
+    if (created.status === 201) {
+      const sent = await fetch(target, {
+        method: 'PATCH',
+        headers: { ...tusHeaders, 'Content-Type': 'application/offset+octet-stream', 'Upload-Offset': '0' },
+        body: bytes,
+      });
+      const offset = Number(sent.headers.get('upload-offset'));
+      if (sent.status === 204 && offset === size) return;
+      console.error(
+        `deploy-hostinger: attempt ${attempt}/${attempts} — PATCH HTTP ${sent.status}, offset ${offset} of ${size}`,
+      );
+    } else {
+      console.error(`deploy-hostinger: attempt ${attempt}/${attempts} — create HTTP ${created.status}`);
+    }
 
-const sent = await fetch(target, {
-  method: 'PATCH',
-  headers: { ...tusHeaders, 'Content-Type': 'application/offset+octet-stream', 'Upload-Offset': '0' },
-  body: bytes,
-});
-if (sent.status !== 204) fail(`TUS upload -> HTTP ${sent.status} (expected 204)`);
+    if (attempt < attempts) await new Promise((r) => setTimeout(r, 3000 * attempt));
+  }
+  fail(`upload failed after ${attempts} attempts.`);
+}
 
-const offset = Number(sent.headers.get('upload-offset'));
-if (offset !== size) fail(`upload incomplete: server has ${offset} of ${size} bytes.`);
+await uploadArchive();
 console.log('deploy-hostinger: upload complete');
 
 // 3. Publish. This REPLACES the web root — which is the point, but it is also why the workflow
