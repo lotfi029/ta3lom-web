@@ -53,8 +53,24 @@ RewriteCond %{HTTP:Accept-Language} ^en [NC]
 RewriteRule ^$ /en/ [R=302,L]
 RewriteRule ^$ /ar/ [R=302,L]
 
-# --- 3. Everything else: let the two locale subfolders serve themselves ----------------
-# No further rewriting — /ar/... and /en/... are real prerendered files on disk.
+# --- 3. Client-rendered admin -> the locale's index.html -------------------------------
+#
+# app.routes.server.ts renders `admin/**` with RenderMode.Client, deliberately: authGuard calls
+# AuthService.silentRefresh(), a network call that must never run at build time. So the build
+# produces NO /ar/admin/... files, and without this rule the host answers 404 for every admin
+# URL — opening the panel, deep-linking to a screen, or just reloading the page inside it.
+#
+# Scoped to /admin rather than a blanket SPA fallback on purpose. Every other route IS a real
+# prerendered file on disk, and a catch-all would answer 200-with-index.html for genuine typos
+# and missing assets, which is worse for crawlers than an honest 404. The two conditions keep
+# real files and directories serving themselves.
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^(ar|en)/admin(/.*)?$ /$1/index.html [L]
+
+# --- 4. Everything else: let the two locale subfolders serve themselves ----------------
+# No further rewriting — every remaining /ar/... and /en/... path is a real prerendered file
+# on disk. The admin tree above is the one exception, and the only one.
 
 # ---------------------------------------------------------------------------------------
 # KNOWN GAPS — not fixable from this repo, listed here rather than silently passed over.
