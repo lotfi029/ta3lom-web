@@ -36,7 +36,12 @@
             ],
             "styles": [
               "src/styles/tokens.css",
-              "src/styles/base.css"
+              "src/styles/base.css",
+              {
+                "input": "node_modules/@toast-ui/editor/dist/toastui-editor.css",
+                "bundleName": "toastui-editor",
+                "inject": false
+              }
             ],
             "server": "src/main.server.ts",
             "outputMode": "static",

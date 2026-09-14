@@ -134,6 +134,17 @@ Under zoneless change detection, a third-party editor's change events must be ma
 signal in the wrapper. A wrapper that assigns to a plain field produces an editor whose preview
 never updates, and it will look like the library's fault.
 
+**Do not import the editor's stylesheet from TypeScript.** `import '@toast-ui/editor/dist/
+toastui-editor.css'` works under `ng serve` and silently does not in a build:
+`@angular/build:application` bundles it into `main-<hash>.css`, and `index.html` links only the
+`styles` bundle — so the file ships as an orphan nothing loads, and the editor renders with no CSS
+of its own. It is instead a named `inject: false` entry in `angular.json`'s `styles`, fetched by
+the component on first mount and awaited before the editor is constructed (Toast UI measures its
+toolbar once, so mounting against unstyled buttons mismeasures it). Non-injected is deliberate: the
+stylesheet is 105 KB **gzipped** — its icon sprite is a base64 PNG, which does not compress —
+against a whole public site whose initial transfer is 135 KB. `scripts/check-bundle-budget.mjs`
+fails the build if that bundle goes missing or becomes injected; neither is visible in dev.
+
 ### ★ `ta-attachments-panel`
 
 ```ts
