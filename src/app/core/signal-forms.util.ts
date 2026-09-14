@@ -1,14 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import type { FieldTree, TreeValidationResult } from '@angular/forms/signals';
+import { ApiErrorBody, localizedCodeMessage } from './api-error-message';
 import { I18nService } from './i18n';
-
-interface ApiErrorBody {
-  code?: string;
-  message?: string;
-  fields?: Record<string, string>;
-  references?: { entity: string; id: string; titleAr: string; relation: string }[];
-  assets?: { id: string; originalName: string }[];
-}
 
 /**
  * Maps the API's standard `{code, message, fields}` 400 error envelope (see
@@ -39,49 +32,22 @@ export function mapSubmissionError<T>(
       if (localized) return { kind: 'server', message: localized };
     }
     if (error.status === 400 && body?.fields) {
-      const byKey = fieldTree as unknown as Record<string, FieldTree<unknown>>;
-      return Object.entries(body.fields).map(([key, message]) => ({
-        kind: 'server',
-        message,
-        fieldTree: byKey[key],
-      }));
+      // A key the form model doesn't have a field for — bodyAr/bodyEn on posts and programs are
+      // the known case, kept out of the Signal Forms model deliberately (MarkdownEditor's
+      // [(value)] two-way binds a plain WritableSignal, not a FieldTree) — used to attach to
+      // `byKey[key] === undefined` and render nowhere at all (M2, admin-dashboard-code-review.md):
+      // the save would fail with no on-screen indication whatsoever. Falling back to a root-level
+      // entry (no `fieldTree`) means the page-level banner renders SOMETHING instead of silence,
+      // for this field and any future one with the same gap.
+      const byKey = fieldTree as unknown as Record<string, FieldTree<unknown> | undefined>;
+      return Object.entries(body.fields).map(([key, message]) => {
+        const target = byKey[key];
+        return target ? { kind: 'server', message, fieldTree: target } : { kind: 'server', message };
+      });
     }
     if (error.status === 429) {
       return { kind: 'server', message: rateLimitMessage };
     }
   }
   return { kind: 'server', message: genericMessage };
-}
-
-/** The domain codes named in the Part 3 spec: THUMBNAIL_REQUIRED, FILE_REQUIRED,
- *  ALT_TEXT_REQUIRED, CATEGORY_SCOPE_MISMATCH, REORDER_INCOMPLETE, INVALID_YOUTUBE_ID, IN_USE,
- *  LAST_ADMIN. Returns null for anything else so the caller falls through to `fields`/generic. */
-function localizedCodeMessage(body: ApiErrorBody, i18n: I18nService): string | null {
-  switch (body.code) {
-    case 'THUMBNAIL_REQUIRED':
-      return i18n.pick('لا يمكن النشر بلا صورة مصغّرة.', 'Cannot publish without a thumbnail.');
-    case 'FILE_REQUIRED':
-      return i18n.pick('لا يمكن النشر بلا ملف.', 'Cannot publish without a file.');
-    case 'ALT_TEXT_REQUIRED': {
-      const names = (body.assets ?? []).map((a) => a.originalName).join('، ');
-      return i18n.pick(
-        `لا يمكن النشر — الصور التالية بلا نص بديل بالعربية: ${names || '—'}.`,
-        `Cannot publish — these images have no Arabic alt text: ${names || '—'}.`,
-      );
-    }
-    case 'CATEGORY_SCOPE_MISMATCH':
-      return i18n.pick('هذا التصنيف لا يطابق نطاق هذه الشاشة.', 'This category does not match this screen’s scope.');
-    case 'REORDER_INCOMPLETE':
-      return i18n.pick('يجب إرسال كل العناصر عند إعادة الترتيب.', 'Reordering must include every item in the group.');
-    case 'INVALID_YOUTUBE_ID':
-      return i18n.pick('رابط يوتيوب غير صالح.', 'That is not a valid YouTube link.');
-    case 'IN_USE': {
-      const count = (body.references ?? []).length;
-      return i18n.pick(`مستخدم في ${count} عنصر — أعد تصنيف هذه العناصر أولاً.`, `In use by ${count} item(s) — reassign them first.`);
-    }
-    case 'LAST_ADMIN':
-      return i18n.pick('لا يمكن إزالة آخر مشرف في النظام.', 'The last remaining admin cannot be removed.');
-    default:
-      return null;
-  }
 }

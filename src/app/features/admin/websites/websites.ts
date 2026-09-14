@@ -6,12 +6,15 @@ import { AssetRef } from '../../../core/admin-media.data';
 import { I18nService } from '../../../core/i18n';
 import { SeoService } from '../../../core/seo.service';
 import { mapSubmissionError } from '../../../core/signal-forms.util';
+import { ToastService } from '../../../core/toast.service';
+import { createDeleteFlow } from '../../../core/delete-flow';
 import { AdminPageHeader } from '../../../shared/ui/admin-page-header/admin-page-header';
 import { Button } from '../../../shared/ui/button/button';
 import { Dialog } from '../../../shared/ui/dialog/dialog';
 import { MediaPickerService } from '../../../shared/ui/media-picker/media-picker.service';
-import { MarkdownEditor } from '../../../shared/ui/markdown-editor/markdown-editor';
+import { MAX_CHARS, MarkdownEditor } from '../../../shared/ui/markdown-editor/markdown-editor';
 import { ReorderList } from '../../../shared/ui/reorder-list/reorder-list';
+import { ResourceState } from '../../../shared/ui/resource-state/resource-state';
 import { scrollToEditor } from '../../../shared/util/scroll-to-editor';
 
 interface WebsiteFormModel {
@@ -33,7 +36,7 @@ const HTTPS_URL_PATTERN = /^https:\/\/.+/;
  *  fixed list — adding a group is an admin action on /admin/categories, not a code change. */
 @Component({
   selector: 'ta-admin-websites',
-  imports: [AdminPageHeader, Button, Dialog, FormField, FormRoot, MarkdownEditor, ReorderList],
+  imports: [AdminPageHeader, Button, Dialog, FormField, FormRoot, MarkdownEditor, ReorderList, ResourceState],
   templateUrl: './websites.html',
   styleUrl: './websites.css',
 })
@@ -41,8 +44,9 @@ export class Websites {
   private readonly injector = inject(Injector);
   private readonly seo = inject(SeoService);
   private readonly picker = inject(MediaPickerService);
+  private readonly toast = inject(ToastService);
   protected readonly data = inject(AdminWebsitesData);
-  private readonly categoriesData = inject(AdminCategoriesData);
+  protected readonly categoriesData = inject(AdminCategoriesData);
   protected readonly i18n = inject(I18nService);
 
   protected readonly title = this.i18n.pick('المواقع المرتبطة', 'Linked websites');
@@ -80,8 +84,11 @@ export class Websites {
   protected readonly editingWebsite = signal<Website | null>(null);
   protected readonly saving = signal(false);
   protected readonly logo = signal<AssetRef | null>(null);
-  protected readonly deleteTarget = signal<Website | null>(null);
-  protected readonly deleting = signal(false);
+  private readonly deleteFlow = createDeleteFlow<Website>((website) => this.data.remove(website.id), this.i18n);
+  protected readonly deleteTarget = this.deleteFlow.target;
+  protected readonly deleting = this.deleteFlow.deleting;
+  protected readonly deleteError = this.deleteFlow.error;
+  protected readonly deleteReferences = this.deleteFlow.references;
 
   protected readonly model = signal<WebsiteFormModel>(this.emptyModel());
   protected readonly websiteForm = form(this.model, (f) => {
@@ -174,7 +181,19 @@ export class Websites {
     };
   }
 
+  /** bodyAr/bodyEn live outside websiteForm (MarkdownEditor's [(value)] two-way binds a plain
+   *  WritableSignal, never a FieldTree) — see posts.ts's identical guard for the full reasoning. */
+  private bodyOverLimit(): boolean {
+    return this.bodyAr().length > MAX_CHARS || this.bodyEn().length > MAX_CHARS;
+  }
+
   protected async onSubmit(): Promise<void> {
+    if (this.bodyOverLimit()) {
+      this.toast.show(
+        this.i18n.pick(`النص يتجاوز الحد الأقصى (${MAX_CHARS} حرفًا). اختصره ثم حاول مرة أخرى.`, `The text exceeds the limit (${MAX_CHARS} characters). Shorten it and try again.`),
+      );
+      return;
+    }
     this.saving.set(true);
     const ok = await submit(this.websiteForm, {
       action: async () => {
@@ -207,22 +226,14 @@ export class Websites {
   }
 
   protected requestDelete(website: Website): void {
-    this.deleteTarget.set(website);
+    this.deleteFlow.request(website);
   }
 
   protected cancelDelete(): void {
-    this.deleteTarget.set(null);
+    this.deleteFlow.cancel();
   }
 
-  protected async confirmDelete(): Promise<void> {
-    const target = this.deleteTarget();
-    if (!target) return;
-    this.deleting.set(true);
-    try {
-      await this.data.remove(target.id);
-      this.deleteTarget.set(null);
-    } finally {
-      this.deleting.set(false);
-    }
+  protected confirmDelete(): Promise<void> {
+    return this.deleteFlow.confirm();
   }
 }

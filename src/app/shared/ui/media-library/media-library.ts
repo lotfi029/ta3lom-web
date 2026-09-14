@@ -1,8 +1,9 @@
-import { Component, ElementRef, effect, inject, input, output, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, effect, inject, input, output, signal, untracked, viewChild } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { AdminMediaData, AssetKind, AssetRef, AssetReference, InUseErrorBody } from '../../../core/admin-media.data';
+import { AdminMediaData, AssetKind, AssetRef, AssetReference, AssetReferencesResponse, InUseErrorBody, MEDIA_PAGE_SIZE } from '../../../core/admin-media.data';
 import { I18nService } from '../../../core/i18n';
+import { ToastService } from '../../../core/toast.service';
 import { assetKindLabel, assetLabel } from '../../util/asset-label';
 import { validateMediaFile } from '../../util/media-validation';
 import { youtubeIdFrom } from '../../util/youtube-id';
@@ -30,7 +31,9 @@ import { Dialog } from '../dialog/dialog';
 export class MediaLibrary {
   protected readonly data = inject(AdminMediaData);
   protected readonly i18n = inject(I18nService);
+  private readonly toast = inject(ToastService);
   protected readonly Math = Math;
+  protected readonly pageSize = MEDIA_PAGE_SIZE;
 
   readonly pickerMode = input(false);
   readonly fixedKindFilter = input<AssetKind | null>(null);
@@ -45,6 +48,10 @@ export class MediaLibrary {
   protected readonly altAr = signal('');
   protected readonly altEn = signal('');
   protected readonly altSaving = signal(false);
+  /** Save is already `[disabled]` while altAr is blank, so this guard is normally unreachable —
+   *  it exists so a click that somehow gets through (a race, a future template change) shows the
+   *  requirement instead of doing nothing (the button "appears broken", M9). */
+  protected readonly altTouched = signal(false);
 
   protected readonly youtubeInput = signal('');
   protected readonly youtubeError = signal<string | null>(null);
@@ -55,13 +62,25 @@ export class MediaLibrary {
 
   constructor() {
     // The picker can be opened scoped to one kind (e.g. "pick an image" for a thumbnail) — that
-    // preset locks the underlying data filter too, not just the UI.
-    effect(() => {
+    // preset locks the underlying data filter too, not just the UI. `AdminMediaData` is
+    // `providedIn: 'root'`, shared with the standalone /admin/media screen, so overriding its
+    // filter here must be undone once the picker closes — otherwise picking a thumbnail leaves
+    // /admin/media permanently stuck on "images" (M1, admin-dashboard-code-review.md). The
+    // picker dialog renders this component behind `@if (picker.isOpen())`
+    // (media-picker-dialog.html), so Angular destroys it — and runs this cleanup — on close.
+    effect((onCleanup) => {
       const fixed = this.fixedKindFilter();
-      if (fixed) {
-        this.data.kindFilter.set(fixed);
-        this.data.page.set(1);
-      }
+      if (!fixed) return;
+
+      const previousKind = untracked(this.data.kindFilter);
+      const previousPage = untracked(this.data.page);
+      this.data.kindFilter.set(fixed);
+      this.data.page.set(1);
+
+      onCleanup(() => {
+        this.data.kindFilter.set(previousKind);
+        this.data.page.set(previousPage);
+      });
     });
   }
 
@@ -71,9 +90,13 @@ export class MediaLibrary {
     youtube: assetKindLabel('youtube', this.i18n),
   };
 
+  // M13 (admin-dashboard-code-review.md): this used to say SVG was rejected outright. It was,
+  // once — media-validation.ts and the API both accept it now (sanitised on write, ADR-008-
+  // adjacent reasoning in media.service.ts), and the extension list here had also drifted from
+  // media-validation.ts's actual IMAGE_EXTENSIONS (missing jpeg and svg).
   protected readonly dropHint = this.i18n.pick(
-    'الصور: jpg, png, webp, avif — حتى 5 م.ب · PDF — حتى 10 م.ب · ملفات SVG مرفوضة لأنها قد تحمل سكربت.',
-    'Images: jpg, png, webp, avif — up to 5 MB · PDF — up to 10 MB · SVG files are rejected: they can carry script.',
+    'الصور: jpg, jpeg, png, webp, avif, svg — حتى 5 م.ب · PDF — حتى 10 م.ب.',
+    'Images: jpg, jpeg, png, webp, avif, svg — up to 5 MB · PDF — up to 10 MB.',
   );
   protected readonly altRequiredHint = this.i18n.pick(
     'النص البديل بالعربية مطلوب — هذا ما يمنع الصور بلا وصف من الوصول إلى الموقع (المعيار F-17).',
@@ -132,6 +155,7 @@ export class MediaLibrary {
             this.pendingAltAsset.set(event.asset);
             this.altAr.set('');
             this.altEn.set('');
+            this.altTouched.set(false);
           } else if (this.pickerMode()) {
             this.picked.emit(event.asset);
           }
@@ -184,7 +208,11 @@ export class MediaLibrary {
 
   protected async saveAlt(): Promise<void> {
     const asset = this.pendingAltAsset();
-    if (!asset || !this.altAr().trim()) return;
+    if (!asset) return;
+    if (!this.altAr().trim()) {
+      this.altTouched.set(true);
+      return;
+    }
     this.altSaving.set(true);
     try {
       const updated = await this.data.updateAlt(asset.id, this.altAr().trim(), this.altEn().trim() || null);
@@ -236,13 +264,24 @@ export class MediaLibrary {
       this.pendingAltAsset.set(asset);
       this.altAr.set('');
       this.altEn.set('');
+      this.altTouched.set(false);
       return;
     }
     this.picked.emit(asset);
   }
 
   protected async requestDelete(asset: AssetRef): Promise<void> {
-    const refs = await this.data.getReferences(asset.id);
+    // Unguarded before — a failed reference check (network blip, an expired session) threw out
+    // of this handler and the delete dialog simply never appeared, with nothing telling the
+    // editor their click did anything (part of H1's pattern, applied here to a pre-flight check
+    // rather than the delete itself).
+    let refs: AssetReferencesResponse;
+    try {
+      refs = await this.data.getReferences(asset.id);
+    } catch {
+      this.toast.show(this.i18n.pick('تعذّر التحقق من استخدام هذا الملف.', 'Could not check whether this file is in use.'));
+      return;
+    }
     if (refs.total > 0) {
       this.deleteReferences.set({ asset, references: refs.references });
     } else {

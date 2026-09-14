@@ -3,9 +3,11 @@ import { AdminSubmissionsData, Submission, SubmissionKind } from '../../../core/
 import { AuthService } from '../../../core/auth.service';
 import { I18nService } from '../../../core/i18n';
 import { SeoService } from '../../../core/seo.service';
+import { createDeleteFlow } from '../../../core/delete-flow';
 import { AdminPageHeader } from '../../../shared/ui/admin-page-header/admin-page-header';
 import { Button } from '../../../shared/ui/button/button';
 import { DataTable } from '../../../shared/ui/data-table/data-table';
+import { ResourceState } from '../../../shared/ui/resource-state/resource-state';
 import { Dialog } from '../../../shared/ui/dialog/dialog';
 
 /** Filter by kind/handled, view the raw payload, mark handled. Delete is admin-only
@@ -13,7 +15,7 @@ import { Dialog } from '../../../shared/ui/dialog/dialog';
  *  button for a non-admin editor so the option is never dangled in front of someone who'd 403. */
 @Component({
   selector: 'ta-admin-submissions',
-  imports: [AdminPageHeader, Button, DataTable, Dialog],
+  imports: [AdminPageHeader, Button, DataTable, ResourceState, Dialog],
   templateUrl: './submissions.html',
   styleUrl: './submissions.css',
 })
@@ -33,8 +35,11 @@ export class Submissions {
   };
 
   protected readonly viewing = signal<Submission | null>(null);
-  protected readonly deleteTarget = signal<Submission | null>(null);
-  protected readonly deleting = signal(false);
+  private readonly deleteFlow = createDeleteFlow<Submission>((submission) => this.data.remove(submission.id), this.i18n);
+  protected readonly deleteTarget = this.deleteFlow.target;
+  protected readonly deleting = this.deleteFlow.deleting;
+  protected readonly deleteError = this.deleteFlow.error;
+  protected readonly deleteReferences = this.deleteFlow.references;
 
   protected readonly isAdmin = () => this.auth.currentEditor()?.role === 'admin';
 
@@ -48,10 +53,12 @@ export class Submissions {
 
   protected setKindFilter(value: string): void {
     this.data.kindFilter.set(value ? (value as SubmissionKind) : null);
+    this.data.page.set(1);
   }
 
   protected setHandledFilter(value: string): void {
     this.data.handledFilter.set(value === '' ? null : value === 'true');
+    this.data.page.set(1);
   }
 
   protected view(submission: Submission): void {
@@ -67,23 +74,15 @@ export class Submissions {
   }
 
   protected requestDelete(submission: Submission): void {
-    this.deleteTarget.set(submission);
+    this.deleteFlow.request(submission);
   }
 
   protected cancelDelete(): void {
-    this.deleteTarget.set(null);
+    this.deleteFlow.cancel();
   }
 
-  protected async confirmDelete(): Promise<void> {
-    const target = this.deleteTarget();
-    if (!target) return;
-    this.deleting.set(true);
-    try {
-      await this.data.remove(target.id);
-      this.deleteTarget.set(null);
-    } finally {
-      this.deleting.set(false);
-    }
+  protected confirmDelete(): Promise<void> {
+    return this.deleteFlow.confirm();
   }
 
   protected payloadEntries(submission: Submission): [string, unknown][] {

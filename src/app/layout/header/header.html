@@ -14,7 +14,11 @@
 
     <div class="acts">
       <ta-lang-switch />
-      <ta-button variant="cta" size="sm" routerLink="/" fragment="donate">{{ donateLabel }}</ta-button>
+      <!-- The real /donate route (app.routes.ts), not `/` + a #donate fragment. The fragment form
+           went to the HOME page and scrolled to its donate band, so this button never reached
+           /ar/donate — and pressed from any other page it navigated the visitor away entirely.
+           The home page's own two donate buttons already link here correctly. -->
+      <ta-button variant="cta" size="sm" routerLink="/donate">{{ donateLabel }}</ta-button>
       <button
         #burger
         type="button"

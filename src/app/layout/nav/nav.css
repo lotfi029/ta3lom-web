@@ -65,31 +65,24 @@
   transition: transform var(--dur-1);
 }
 
-/* Lower-specificity selector first, or stylelint's no-descending-specificity rejects the pair. */
-.dd:hover .car,
+/* Keyed on aria-expanded alone — the single source of truth in nav.ts. It used to also flip on
+   `.dd:hover`, which is how the caret could point "open" for a menu Escape had just closed; the
+   `.dismissed` counter-rule that patched that is gone with it. */
 .dd button[aria-expanded='true'] .car {
   transform: rotate(225deg);
 }
 
-/* Keeps the caret honest after Escape, where the menu is closed but the pointer may still be
-   inside the group. The `button` is there to match the specificity of the rule above (0,3,1) so
-   that this one, coming later, wins. */
-.dd.dismissed button .car {
-  transform: rotate(45deg);
-}
-
 /**
- * Visibility is CSS, NOT the `hidden` attribute, and that is the whole reason this works: no
- * `:hover` rule can override `hidden`, so while the menu was gated by `[hidden]` it could only
- * ever be opened by a click. The prototype's own mechanism (line 55-56) is opacity + visibility,
- * which three separate things can then unset:
- *   - :hover        — pointer users, what was asked for
- *   - :focus-within — keyboard users tabbing into the trigger or the links
- *   - .open         — the click toggle, which MUST stay: touch devices have no hover, so a
- *                     hover-only menu is unreachable on a phone.
+ * Visibility is opacity + visibility (the prototype's own mechanism, line 55-56), NOT the `hidden`
+ * attribute: `visibility` keeps the links out of the tab order while closed AND gives the
+ * transition something to animate, which `hidden` does not.
  *
- * `visibility` rather than `display` so the links stay out of the tab order while closed and the
- * transition has something to animate.
+ * `.open` is now the ONLY thing that reveals a menu. Hover and focus used to reveal it in CSS as
+ * well, via `.dd:hover .menu` and `.dd:focus-within .menu` — and because those were invisible to
+ * the click state, a clicked menu and a hovered menu could be open simultaneously, overlapping.
+ * Both are now handled in nav.ts, which writes one signal; see the class comment there. Pointer,
+ * keyboard and touch all still open the menu — the difference is that they now go through the same
+ * place, so only one can win.
  */
 .menu {
   position: absolute;
@@ -108,8 +101,6 @@
   transition: all var(--dur-2) var(--ease);
 }
 
-.dd:hover .menu,
-.dd:focus-within .menu,
 .menu.open {
   opacity: 1;
   visibility: visible;
@@ -117,15 +108,20 @@
 }
 
 /**
- * Escape. Same specificity as the reveal rules above (0,3,0) and placed after them, so it wins on
- * order — which is the only way to close a menu whose trigger still holds focus, since Escape
- * leaves focus inside `.dd` and `:focus-within` would otherwise keep it open forever. Cleared as
- * soon as the pointer or focus leaves the group (see nav.ts).
+ * Bridges the 8px gap between the trigger and its panel.
+ *
+ * `.dd` is only as tall as its button, so that gap belonged to neither element: the pointer moving
+ * straight down from a label crossed dead space, `mouseleave` fired, and the menu closed just as it
+ * was being reached. This pseudo-element is a child of `.menu`, so the whole path from button to
+ * panel now stays inside `.dd` and no leave event is generated. It is purely a hit area — nothing
+ * paints — and it exists only while the menu is open, so it can never block what is underneath.
  */
-.dd.dismissed .menu {
-  opacity: 0;
-  visibility: hidden;
-  transform: translateY(8px);
+.menu.open::before {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  bottom: 100%;
+  height: 8px;
 }
 
 @media (prefers-reduced-motion: reduce) {

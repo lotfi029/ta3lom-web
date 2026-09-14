@@ -1,13 +1,14 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { HttpErrorResponse } from '@angular/common/http';
 import { FormField, FormRoot, form, maxLength, pattern, readonly, required, submit } from '@angular/forms/signals';
 import { AdminLeadershipTypesData, CreateLeadershipTypeDto, LeadershipType } from '../../../core/admin-leadership-types.data';
+import { createDeleteFlow } from '../../../core/delete-flow';
 import { I18nService } from '../../../core/i18n';
 import { SeoService } from '../../../core/seo.service';
 import { mapSubmissionError } from '../../../core/signal-forms.util';
 import { AdminPageHeader } from '../../../shared/ui/admin-page-header/admin-page-header';
 import { Button } from '../../../shared/ui/button/button';
 import { Dialog } from '../../../shared/ui/dialog/dialog';
+import { ResourceState } from '../../../shared/ui/resource-state/resource-state';
 import { LeadershipTypeNode, LeadershipTypeTreeNode } from './leadership-type-node/leadership-type-node';
 
 interface TypeFormModel {
@@ -20,13 +21,6 @@ interface TypeFormModel {
 
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
-interface ReferenceRow {
-  entity: string;
-  id: string;
-  titleAr: string;
-  relation: string;
-}
-
 /**
  * FR-65. The tree is built client-side from the flat `parentId` list (leadership-types.service.ts
  * builds the public tree the same way). Depth (max 3) and cycle prevention are enforced
@@ -35,7 +29,7 @@ interface ReferenceRow {
  */
 @Component({
   selector: 'ta-admin-leadership-types',
-  imports: [AdminPageHeader, Button, Dialog, FormField, FormRoot, LeadershipTypeNode],
+  imports: [AdminPageHeader, Button, Dialog, FormField, FormRoot, LeadershipTypeNode, ResourceState],
   templateUrl: './leadership-types.html',
   styleUrl: './leadership-types.css',
 })
@@ -57,9 +51,11 @@ export class LeadershipTypes {
   protected readonly isCreating = signal(false);
   protected readonly createParent = signal<LeadershipType | null>(null);
   protected readonly saving = signal(false);
-  protected readonly deleteTarget = signal<LeadershipType | null>(null);
-  protected readonly deleteReferences = signal<ReferenceRow[] | null>(null);
-  protected readonly deleting = signal(false);
+  private readonly deleteFlow = createDeleteFlow<LeadershipType>((type) => this.data.remove(type.id), this.i18n);
+  protected readonly deleteTarget = this.deleteFlow.target;
+  protected readonly deleting = this.deleteFlow.deleting;
+  protected readonly deleteError = this.deleteFlow.error;
+  protected readonly deleteReferences = this.deleteFlow.references;
 
   protected readonly roots = computed<LeadershipTypeTreeNode[]>(() => {
     const items = this.data.list.value()?.items ?? [];
@@ -204,29 +200,14 @@ export class LeadershipTypes {
   }
 
   protected requestDelete(type: LeadershipType): void {
-    this.deleteTarget.set(type);
-    this.deleteReferences.set(null);
+    this.deleteFlow.request(type);
   }
 
   protected cancelDelete(): void {
-    this.deleteTarget.set(null);
-    this.deleteReferences.set(null);
+    this.deleteFlow.cancel();
   }
 
-  protected async confirmDelete(): Promise<void> {
-    const target = this.deleteTarget();
-    if (!target) return;
-    this.deleting.set(true);
-    try {
-      await this.data.remove(target.id);
-      this.deleteTarget.set(null);
-      this.deleteReferences.set(null);
-    } catch (error) {
-      if (error instanceof HttpErrorResponse && error.status === 409) {
-        this.deleteReferences.set((error.error?.references as ReferenceRow[]) ?? []);
-      }
-    } finally {
-      this.deleting.set(false);
-    }
+  protected confirmDelete(): Promise<void> {
+    return this.deleteFlow.confirm();
   }
 }

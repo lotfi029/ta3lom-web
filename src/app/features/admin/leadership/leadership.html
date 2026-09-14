@@ -158,6 +158,11 @@
   </section>
 }
 
+<ta-resource-state
+  [loading]="data.list.isLoading() || typesData.list.isLoading()"
+  [error]="!!data.list.error() || !!typesData.list.error()"
+  (retry)="data.list.reload(); typesData.list.reload()"
+>
 @for (opt of typeOptions(); track opt.type.id) {
   <section class="panel" [style.margin-inline-start.px]="opt.depth * 24">
     <div class="panel-head">
@@ -205,12 +210,16 @@
     }
   </section>
 }
+</ta-resource-state>
 
 <ta-dialog [open]="deleteTarget() !== null" labelledBy="del-member-title" (closed)="cancelDelete()">
   @if (deleteTarget(); as target) {
     <div class="modal-box">
       <h2 id="del-member-title">{{ i18n.pick('حذف العضو؟', 'Delete this member?') }}</h2>
       <p>{{ i18n.pick('سيُحذف "' + target.nameAr + '" نهائيًا. لا يمكن التراجع عن هذا الإجراء.', 'This will permanently delete "' + (target.nameEn || target.nameAr) + '". This cannot be undone.') }}</p>
+      @if (deleteError(); as message) {
+        <p class="form-banner" role="alert">{{ message }}</p>
+      }
       <div class="dialog-actions">
         <ta-button type="button" variant="ghost" size="sm" (click)="cancelDelete()">{{ i18n.pick('إلغاء', 'Cancel') }}</ta-button>
         <ta-button type="button" variant="primary" size="sm" [disabled]="deleting()" (click)="confirmDelete()">{{ i18n.pick('حذف', 'Delete') }}</ta-button>

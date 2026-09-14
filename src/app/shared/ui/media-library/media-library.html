@@ -142,10 +142,10 @@
     <button type="button" [disabled]="data.page() <= 1" (click)="data.page.set(data.page() - 1)">
       {{ i18n.pick('السابق', 'Previous') }}
     </button>
-    <span aria-live="polite">{{ data.page() }} / {{ Math.max(1, Math.ceil((data.list.value()?.total ?? 0) / 24)) }}</span>
+    <span aria-live="polite">{{ data.page() }} / {{ Math.max(1, Math.ceil((data.list.value()?.total ?? 0) / pageSize)) }}</span>
     <button
       type="button"
-      [disabled]="data.page() >= Math.max(1, Math.ceil((data.list.value()?.total ?? 0) / 24))"
+      [disabled]="data.page() >= Math.max(1, Math.ceil((data.list.value()?.total ?? 0) / pageSize))"
       (click)="data.page.set(data.page() + 1)"
     >
       {{ i18n.pick('التالي', 'Next') }}
@@ -168,7 +168,7 @@
       @if (asset.url) {
         <img class="alt-preview" [src]="asset.url" alt="" />
       }
-      <p class="field-hint" id="alt-required-hint">{{ altRequiredHint }}</p>
+      <p class="field-hint" [class.error]="altTouched() && !altAr().trim()" id="alt-required-hint">{{ altRequiredHint }}</p>
       <div class="field">
         <label for="alt-ar">{{ i18n.pick('النص البديل (عربي)', 'Alt text (Arabic)') }} <span class="req" aria-hidden="true">*</span></label>
         <input

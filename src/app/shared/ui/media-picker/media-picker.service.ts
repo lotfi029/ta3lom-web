@@ -36,6 +36,10 @@ export class MediaPickerService {
 
   resolve(asset: AssetRef | null): void {
     this.isOpen.set(false);
+    // Benign today — the next pick() always overwrites this — but leaving a stale filter set
+    // while the picker is closed is a latent trap for whatever reads `filter` next without
+    // going through pick() first.
+    this.filter.set(undefined);
     const resolve = this.resolver;
     this.resolver = undefined;
     resolve?.(asset);

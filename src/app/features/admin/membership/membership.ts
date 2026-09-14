@@ -8,6 +8,7 @@ import { Submission } from '../../../core/admin-submissions.data';
 import { AdminPageHeader } from '../../../shared/ui/admin-page-header/admin-page-header';
 import { BilingualListEditor } from '../../../shared/ui/bilingual-list-editor/bilingual-list-editor';
 import { DataTable } from '../../../shared/ui/data-table/data-table';
+import { ResourceState } from '../../../shared/ui/resource-state/resource-state';
 
 /**
  * FR-27's admin half, and the sibling of /admin/volunteers: media-membership applications with the
@@ -16,7 +17,7 @@ import { DataTable } from '../../../shared/ui/data-table/data-table';
  */
 @Component({
   selector: 'ta-admin-membership',
-  imports: [AdminPageHeader, BilingualListEditor, DataTable],
+  imports: [AdminPageHeader, BilingualListEditor, DataTable, ResourceState],
   templateUrl: './membership.html',
   styleUrl: '../volunteers/volunteers.css',
 })
@@ -61,6 +62,7 @@ export class AdminMembership {
 
   protected setHandledFilter(value: string): void {
     this.data.handledFilter.set(value === '' ? null : value === 'true');
+    this.data.page.set(1);
   }
 
   /** The button's visible text AND, per SC 2.5.3, part of its accessible name. */

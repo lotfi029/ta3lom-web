@@ -113,6 +113,34 @@
   min-height: 44px;
 }
 
+/**
+ * The focus ring belongs to the PILL, not to the input inside it.
+ *
+ * base.css gives every `input:focus-visible` a 2px ring at 2px offset. That is right for an input
+ * that looks like an input — but this one is borderless and transparent inside a white pill, so the
+ * ring was drawn around the invisible input and landed as a hard rectangle INSIDE the rounded pill:
+ * the square in the bug report. The fix is not to delete the indicator (WCAG 2.4.7, and this is the
+ * hero's primary control) but to move it onto the element a visitor actually perceives as the
+ * control, where it follows the pill's own radius.
+ *
+ * `:focus-within` rather than `:focus-visible` on the wrapper: a div is not focusable, so the ring
+ * has to come from the input's focus state. That does mean a mouse click shows it too, unlike the
+ * bare input — acceptable, and arguably better here, since the pill is a compound control whose
+ * boundary is otherwise unmarked.
+ *
+ * White, not --brand: this sits on --indigo under a teal radial glow, where --brand is ~3:1 against
+ * the background it has to separate from. White clears that comfortably in both directions — the
+ * 2px offset leaves a dark gap between the pill and the ring, so the two whites never touch.
+ */
+.search:focus-within {
+  outline: 2px solid var(--bg);
+  outline-offset: 2px;
+}
+
+.search input:focus-visible {
+  outline: none;
+}
+
 .stat-card {
   padding: var(--space-7) var(--space-6);
   background: var(--gray);

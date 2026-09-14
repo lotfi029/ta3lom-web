@@ -31,7 +31,14 @@ export interface AuditEntry {
   createdAt: string;
 }
 
-@Injectable({ providedIn: 'root' })
+// NOT providedIn: 'root' (M5, admin-dashboard-code-review.md). A root singleton's
+// constant-URL httpResources (mediaCount, publishedProgramsCount, …) fetch exactly once, ever —
+// publish a post, come back to Overview, and the count still shows whatever it was at first
+// admin load, with no reactive dependency to ever trigger a refetch. Providing this at the
+// Overview COMPONENT instead (see its own `providers: [AdminOverviewData]`) means Angular
+// constructs a fresh instance — and re-issues every request — each time the route is entered,
+// which is the granularity these KPI counts actually need.
+@Injectable()
 export class AdminOverviewData {
   private readonly http = inject(HttpClient);
   private readonly api = inject(API_URL);

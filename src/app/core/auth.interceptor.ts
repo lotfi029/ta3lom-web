@@ -1,6 +1,8 @@
 import { HttpContextToken, HttpErrorResponse, HttpInterceptorFn, HttpRequest } from '@angular/common/http';
+import { Router } from '@angular/router';
 import { inject } from '@angular/core';
 import { catchError, from, switchMap, throwError } from 'rxjs';
+import { isAdminPath } from './admin-path';
 import { AuthService } from './auth.service';
 
 /** Marks a request as already-retried, so a second 401 propagates instead of looping. */
@@ -9,7 +11,8 @@ const ALREADY_RETRIED = new HttpContextToken<boolean>(() => false);
 /** Attaches the Bearer token to /admin requests only, and retries once on 401. */
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const auth = inject(AuthService);
-  const isAdminRequest = req.url.includes('/admin');
+  const router = inject(Router);
+  const isAdminRequest = isAdminPath(req.url);
   const token = auth.accessToken();
 
   const authedReq = isAdminRequest && token ? withBearer(req, token) : req;
@@ -29,7 +32,12 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
           return next(retried);
         }),
         catchError((refreshError: unknown) => {
+          // clearSession() alone left the editor sitting on a dashboard with no valid token,
+          // every further request 401ing, until they happened to trigger a navigation the route
+          // guard would catch (M8, admin-dashboard-code-review.md). Send them to login directly
+          // instead of waiting for that.
           auth.clearSession();
+          void router.navigateByUrl('/admin/login');
           return throwError(() => refreshError);
         }),
       );

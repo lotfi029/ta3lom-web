@@ -1,4 +1,4 @@
-import { Component, ElementRef, effect, input, output, viewChild } from '@angular/core';
+import { Component, ElementRef, effect, input, model, output, viewChild } from '@angular/core';
 
 /**
  * Built on the native <dialog> element rather than a custom overlay: showModal() already
@@ -20,7 +20,19 @@ import { Component, ElementRef, effect, input, output, viewChild } from '@angula
   styleUrl: './dialog.css',
 })
 export class Dialog {
-  readonly open = input(false);
+  // model(), not input() — so onNativeClose() below can write this component's OWN copy back to
+  // false the instant the native element closes (4.12, admin-dashboard-code-review.md). Every
+  // caller still binds one-way, `[open]="expr"`, exactly as before — nothing about that syntax
+  // changes, and this does not by itself make a caller's forgotten (closed) reset harmless (the
+  // CALLER's own bound expression still has to transition back to false at some point for its
+  // next `true` to register as a change at all — an `input()` would track that identically).
+  // What it fixes is a narrower, real gap: with a plain `input()`, this component's OWN belief
+  // about whether it is open could go stale independently of the caller entirely — the effect's
+  // `!el.open` guard is read alongside `open()`, and `open()` had no way to become `false` on
+  // its own once the DOM already had (a native Escape/backdrop close does not, and cannot,
+  // notify an `input()`). A `model()` can correct itself the moment that happens, which is the
+  // one part of this that was never in the caller's hands to get right or wrong.
+  readonly open = model(false);
   /** Required, not optional — an unnamed dialog announces as nothing to a screen reader. */
   readonly labelledBy = input.required<string>();
 
@@ -73,6 +85,9 @@ export class Dialog {
 
   /** Fires for every close, whatever the cause (Escape, backdrop, programmatic). */
   protected onNativeClose(): void {
+    // Self-heal FIRST: whatever the caller's own (closed) handler does or forgets to do, this
+    // component's own model must agree with the DOM the instant the DOM changes.
+    this.open.set(false);
     this.closed.emit();
   }
 }
