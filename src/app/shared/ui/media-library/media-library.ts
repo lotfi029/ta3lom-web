@@ -60,6 +60,19 @@ export class MediaLibrary {
   protected readonly deleteReferences = signal<{ asset: AssetRef; references: AssetReference[] } | null>(null);
   protected readonly deleting = signal(false);
 
+  /**
+   * The asset awaiting confirmation. Non-null opens the confirm dialog.
+   *
+   * These two signals are mutually exclusive by construction — never both non-null — because each
+   * drives its own `<ta-dialog>`, and `ta-dialog` calls the native `showModal()`. Opening the
+   * references dialog therefore clears this one first (see the IN_USE branch of confirmDelete).
+   */
+  protected readonly deleteTarget = signal<AssetRef | null>(null);
+
+  /** Rendered inside the confirm dialog rather than as a toast: the dialog is where the editor is
+   *  looking, and it stays open on failure so the message has somewhere to live. */
+  protected readonly deleteError = signal<string | null>(null);
+
   constructor() {
     // The picker can be opened scoped to one kind (e.g. "pick an image" for a thumbnail) — that
     // preset locks the underlying data filter too, not just the UI. `AdminMediaData` is
@@ -285,22 +298,48 @@ export class MediaLibrary {
     if (refs.total > 0) {
       this.deleteReferences.set({ asset, references: refs.references });
     } else {
-      await this.confirmDelete(asset);
+      // Ask first. This used to delete on the spot, which made the single most destructive action
+      // in the dashboard a one-click one: media.service.ts deletes the row and then unlinks the
+      // file, so there is nothing left to restore. Every other admin screen confirms before
+      // deleting a row; this one destroys a file on disk and did not.
+      this.deleteError.set(null);
+      this.deleteTarget.set(asset);
     }
   }
 
-  protected async confirmDelete(asset: AssetRef): Promise<void> {
+  protected cancelDelete(): void {
+    this.deleteTarget.set(null);
+    this.deleteError.set(null);
+  }
+
+  /** Reads `deleteTarget` rather than taking the asset as an argument, so the dialog's Delete
+   *  button and this method cannot disagree about which asset is being removed. */
+  protected async confirmDelete(): Promise<void> {
+    const asset = this.deleteTarget();
+    if (!asset) return;
+
     this.deleting.set(true);
+    this.deleteError.set(null);
     try {
       await this.data.remove(asset.id);
-      this.deleteReferences.set(null);
+      this.deleteTarget.set(null);
     } catch (error) {
       // A 409 can still happen on a race (something attached it between the references check
-      // and the delete) — re-fetch and show the up-to-date list rather than a bare failure.
+      // and the delete) — swap to the references dialog with the up-to-date list. Clearing
+      // deleteTarget first keeps the two dialogs mutually exclusive (see the signal's comment).
       const body = (error as { error?: InUseErrorBody })?.error;
       if (body?.code === 'IN_USE') {
+        this.deleteTarget.set(null);
         this.deleteReferences.set({ asset, references: body.references });
+        return;
       }
+
+      // Everything else — 5xx, an expired session, a dropped connection — used to land here and
+      // do nothing at all: the spinner stopped, the dialog sat open, and the editor was told
+      // nothing (the H1 pattern from the code review). Say so, and leave the dialog open to retry.
+      this.deleteError.set(
+        this.i18n.pick('تعذّر حذف الملف. حاول مرة أخرى.', 'Could not delete the file. Please try again.'),
+      );
     } finally {
       this.deleting.set(false);
     }
