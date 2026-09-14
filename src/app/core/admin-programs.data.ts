@@ -85,8 +85,17 @@ export class AdminProgramsData {
    *  `ids.length` against the total program count, the WHOLE table — so the reorder UI needs
    *  every program regardless of `list`'s current page or category filter. R3 / 3.3
    *  (admin-dashboard-code-review.md): the backend has always supported this; nothing in the
-   *  web admin called it. */
-  readonly allForReorder = httpResource<PagedData<Program>>(() => `${this.api}/admin/programs?size=1000`);
+   *  web admin called it.
+   *
+   *  `size=100`, not the `size=1000` this originally shipped with — PageDto (ta3lom-api
+   *  common/dto/page.dto.ts) hard-caps `size` at 100 and 400s anything over it
+   *  (02-api-surface.md: "size capped at 100"), so every request here failed outright and the
+   *  reorder screen never loaded. 100 is the same ceiling every other full-set-for-reorder
+   *  resource in this file relies on (admin-partners/-leadership/-about-items/-websites/
+   *  -contact-channels/-leadership-types.data.ts), so this isn't a new assumption — reorder()
+   *  itself throws REORDER_INCOMPLETE rather than silently truncating if the real count ever
+   *  exceeds it, same as it already would for any of those. */
+  readonly allForReorder = httpResource<PagedData<Program>>(() => `${this.api}/admin/programs?size=100`);
 
   async get(id: string): Promise<Program> {
     return firstValueFrom(this.http.get<Program>(`${this.api}/admin/programs/${id}`));
