@@ -26,6 +26,25 @@ const KB = 1000; // matches Angular's own BYTES_IN_KILOBYTE convention
 const MAX_INITIAL_JS = 150 * KB;
 const MAX_INITIAL_TOTAL = 400 * KB;
 
+/**
+ * CSS the app fetches itself at runtime rather than having Angular link it: angular.json's
+ * `styles` lists it with `inject: false`, and shared/ui/markdown-editor/markdown-editor.ts
+ * appends a <link> to it when the first editor mounts. The name is duplicated there — keep
+ * the two in step.
+ *
+ * Checked because BOTH ways of getting this wrong are silent and shipped once already:
+ *
+ *   missing — the stylesheet used to be a plain `import ... .css` in the component. That works
+ *   under `ng serve` and not in a build: the CSS landed in `main-<hash>.css`, which index.html
+ *   never linked, so every release shipped an orphan file and an unstyled admin editor. Nothing
+ *   in the build said a word.
+ *
+ *   injected — flipping it back to `inject: true` would put 81 KB gzipped of editor chrome into
+ *   the render-blocking CSS of every prerendered public page. The transfer budget above would
+ *   NOT catch that: it would land near 216 kB, still inside the 400 kB ceiling.
+ */
+const ON_DEMAND_STYLESHEET = 'toastui-editor.css';
+
 function gzipSize(path) {
   return gzipSync(readFileSync(path)).length;
 }
@@ -73,6 +92,21 @@ for (const locale of locales) {
   const modulePreloads = extractLocalHrefs(html, /<link[^>]*\srel="modulepreload"[^>]*\shref="([^"]+)"/g);
   const jsFiles = [...new Set([...scriptSrcs, ...modulePreloads])].filter((f) => f.endsWith('.js'));
   const cssFiles = [...extractLocalHrefs(html, /<link[^>]*\srel="stylesheet"[^>]*\shref="([^"]+)"/g)];
+
+  if (!existsSync(join(dir, ON_DEMAND_STYLESHEET))) {
+    console.error(
+      `  ✗ [${locale}] ${ON_DEMAND_STYLESHEET} is missing from the build output — the admin Markdown ` +
+        `editor fetches it by that exact name and will render unstyled. Check angular.json's \`styles\`.`,
+    );
+    failed = true;
+  }
+  if (cssFiles.includes(ON_DEMAND_STYLESHEET)) {
+    console.error(
+      `  ✗ [${locale}] ${ON_DEMAND_STYLESHEET} is linked from index.html — it must stay \`inject: false\`, ` +
+        `so public pages do not pay for the admin editor's chrome.`,
+    );
+    failed = true;
+  }
 
   const jsGzip = jsFiles.reduce((sum, f) => sum + gzipSize(join(dir, f)), 0);
   const cssGzip = cssFiles.reduce((sum, f) => sum + gzipSize(join(dir, f)), 0);

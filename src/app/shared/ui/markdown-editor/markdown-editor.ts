@@ -11,7 +11,6 @@ import {
   viewChild,
 } from '@angular/core';
 import Editor from '@toast-ui/editor';
-import '@toast-ui/editor/dist/toastui-editor.css';
 // Toast UI only registers a locale when its i18n file is explicitly imported — passing
 // `language: 'ar'` to the constructor alone silently falls back to English (confirmed by
 // rtl-reviewer: i18n.get() has no warning/throw path for an unregistered code). Every stock
@@ -31,6 +30,52 @@ import { MediaPickerService } from '../media-picker/media-picker.service';
 export const MAX_CHARS = 60000;
 
 type ExecCommand = (command: string, payload?: Record<string, unknown>) => void;
+
+/**
+ * Toast UI's own stylesheet, loaded on first use instead of imported.
+ *
+ * It used to be a plain `import '@toast-ui/editor/dist/toastui-editor.css'` at the top of this
+ * file. That works under `ng serve` and SILENTLY DOES NOT in a production build:
+ * `@angular/build:application` bundles CSS imported from TypeScript into `main-<hash>.css` and
+ * then links only the `styles` bundle from index.html, so every build shipped that 167 KB file
+ * as an orphan no page ever loaded. The admin editor rendered with base.css's escape-hatch rules
+ * and nothing else — the toolbar fell back to `display: block`, its groups stacked into two rows,
+ * the sprite icons had no background, and sixteen of the eighteen tools sat behind "more". The
+ * failure is invisible in dev, which is why it survived several rounds of toolbar fixes.
+ *
+ * So it is now a named, NON-injected bundle (angular.json `styles`, `inject: false`), which keeps
+ * its `bundleName` unhashed and is fetched here. Non-injected matters: this stylesheet is 105 KB
+ * GZIPPED — its icon sprite is a base64 PNG data URI, which does not compress — against a whole
+ * public site whose initial transfer is 135 KB. It belongs to one admin screen and must not sit
+ * in the render-blocking CSS of every prerendered page.
+ *
+ * The href is RELATIVE on purpose: it resolves against `<base href>`, which is `/ar/` or `/en/`
+ * in a built site and `/` under `ng serve`, so one string is correct in all three.
+ */
+const STYLESHEET_HREF = 'toastui-editor.css';
+
+let stylesheetLoad: Promise<void> | undefined;
+
+/** Resolves once the stylesheet has actually applied — see `createEditor`'s own note on why the
+ *  editor may not be constructed before that happens. Shared across every instance: two editors
+ *  render side by side on the posts and programs screens. */
+function loadEditorStylesheet(): Promise<void> {
+  stylesheetLoad ??= new Promise<void>((resolve) => {
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = STYLESHEET_HREF;
+    link.addEventListener('load', () => resolve(), { once: true });
+    link.addEventListener('error', () => {
+      // Report and carry on: an unstyled editor still edits, and refusing to mount one would
+      // turn a missing file into a blank screen. Loud because the unstyled state is otherwise
+      // easy to mistake for a layout bug — which is exactly what happened before this existed.
+      console.error(`markdown-editor: ${STYLESHEET_HREF} failed to load; the editor will render unstyled.`);
+      resolve();
+    }, { once: true });
+    document.head.appendChild(link);
+  });
+  return stylesheetLoad;
+}
 
 /**
  * FR-18 / ADR-008. Toast UI Editor, per the Part 2 RTL trial (see the Part 2 commit message for
@@ -104,10 +149,18 @@ export class MarkdownEditor implements OnDestroy {
     // 80px guess instead of its real 56px — leaving six tools stranded behind "more" on a
     // toolbar with room for all eighteen. Waiting for the render to finish means the first
     // measurement is taken against the real full-width toolbar.
-    afterNextRender(() => this.createEditor());
+    afterNextRender(() => void this.createEditor());
   }
 
-  private createEditor(): void {
+  private async createEditor(): Promise<void> {
+    // AWAITED, not fire-and-forget. Toast UI measures every toolbar button once as it mounts and
+    // caches the widths forever (see the afterNextRender note above); constructing it before its
+    // own stylesheet applies means measuring unstyled buttons, which is the same defect in a
+    // different disguise — and it is what the missing stylesheet used to cause on every load.
+    await loadEditorStylesheet();
+    // The form can be cancelled while the stylesheet is in flight.
+    if (this.destroyed) return;
+
     this.editor = new Editor({
       el: this.editorHost().nativeElement,
       // 'auto', not a pixel height, and the reason is layout rather than sizing. The prototype's
