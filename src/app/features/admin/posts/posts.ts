@@ -6,12 +6,15 @@ import { AdminPostsData, CreatePostDto, Post, PostKind } from '../../../core/adm
 import { I18nService } from '../../../core/i18n';
 import { SeoService } from '../../../core/seo.service';
 import { mapSubmissionError } from '../../../core/signal-forms.util';
+import { ToastService } from '../../../core/toast.service';
+import { createDeleteFlow } from '../../../core/delete-flow';
 import { AdminPageHeader } from '../../../shared/ui/admin-page-header/admin-page-header';
 import { AttachmentsPanel } from '../../../shared/ui/attachments-panel/attachments-panel';
 import { Button } from '../../../shared/ui/button/button';
 import { DataTable } from '../../../shared/ui/data-table/data-table';
+import { ResourceState } from '../../../shared/ui/resource-state/resource-state';
 import { Dialog } from '../../../shared/ui/dialog/dialog';
-import { MarkdownEditor } from '../../../shared/ui/markdown-editor/markdown-editor';
+import { MAX_CHARS, MarkdownEditor } from '../../../shared/ui/markdown-editor/markdown-editor';
 import { MediaPickerService } from '../../../shared/ui/media-picker/media-picker.service';
 import { StatusPill, StatusPillState } from '../../../shared/ui/status-pill/status-pill';
 
@@ -38,12 +41,13 @@ const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
  */
 @Component({
   selector: 'ta-admin-posts',
-  imports: [AdminPageHeader, AttachmentsPanel, Button, DataTable, Dialog, FormField, FormRoot, MarkdownEditor, StatusPill],
+  imports: [AdminPageHeader, AttachmentsPanel, Button, DataTable, ResourceState, Dialog, FormField, FormRoot, MarkdownEditor, StatusPill],
   templateUrl: './posts.html',
   styleUrl: './posts.css',
 })
 export class Posts {
   private readonly seo = inject(SeoService);
+  private readonly toast = inject(ToastService);
   private readonly picker = inject(MediaPickerService);
   protected readonly data = inject(AdminPostsData);
   protected readonly categoriesData = inject(AdminCategoriesData);
@@ -64,11 +68,21 @@ export class Posts {
   };
 
   protected readonly editing = signal<Post | null>(null);
+  /** Deliberately NOT the same thing as `editing() !== null` (H4, admin-dashboard-code-review.md).
+   *  `editing` also becomes non-null the moment `ensureOwnerId()` auto-saves a draft mid-compose
+   *  (attaching media to a brand-new post) — locking the slug at that point would surprise an
+   *  editor who hasn't finished writing the URL, for no reason the API requires. Only an explicit
+   *  `startEdit()` on an already-published post — where the slug is baked into a real, possibly
+   *  already-shared URL — should lock it. */
+  protected readonly slugLocked = signal(false);
   protected readonly isCreating = signal(false);
   protected readonly saving = signal(false);
   protected readonly thumbnail = signal<AssetRef | null>(null);
-  protected readonly deleteTarget = signal<Post | null>(null);
-  protected readonly deleting = signal(false);
+  private readonly deleteFlow = createDeleteFlow<Post>((post) => this.data.remove(post.id), this.i18n);
+  protected readonly deleteTarget = this.deleteFlow.target;
+  protected readonly deleting = this.deleteFlow.deleting;
+  protected readonly deleteError = this.deleteFlow.error;
+  protected readonly deleteReferences = this.deleteFlow.references;
   protected readonly bodyAr = signal('');
   protected readonly bodyEn = signal('');
 
@@ -78,7 +92,7 @@ export class Posts {
     pattern(f.slug, SLUG_PATTERN, {
       message: this.i18n.pick('حروف إنجليزية صغيرة وأرقام وشرطات فقط.', 'Lowercase letters, digits and hyphens only.'),
     });
-    readonly(f.slug, { when: () => this.editing() !== null });
+    readonly(f.slug, { when: () => this.slugLocked() });
     required(f.categoryId, { message: this.i18n.pick('التصنيف مطلوب.', 'Category is required.') });
     required(f.titleAr, { message: this.i18n.pick('العنوان بالعربية مطلوب.', 'The Arabic title is required.') });
     maxLength(f.titleAr, 200, { message: this.i18n.pick('200 حرف كحد أقصى.', 'Maximum 200 characters.') });
@@ -99,14 +113,19 @@ export class Posts {
       excerptAr: '',
       excerptEn: '',
       thumbnailId: null,
-      publishedOn: new Date().toISOString().slice(0, 10),
+      // NOT toISOString().slice(0, 10) — that reads UTC, so before 03:00 Riyadh time the default
+      // published date was silently yesterday (4.11, admin-dashboard-code-review.md). 'en-CA'
+      // formats as YYYY-MM-DD, which happens to be both a real locale and exactly what
+      // <input type="date"> wants — read in the browser's own local time, which is what an
+      // editor typing a "today" date means.
+      publishedOn: new Date().toLocaleDateString('en-CA'),
       published: false,
     };
   }
 
   protected slugDescribedBy(): string | null {
     const ids: string[] = [];
-    if (this.editing()) ids.push('post-slug-hint');
+    if (this.slugLocked()) ids.push('post-slug-hint');
     if (this.postForm.slug().touched() && !this.postForm.slug().valid()) ids.push('post-slug-error');
     return ids.length > 0 ? ids.join(' ') : null;
   }
@@ -128,6 +147,7 @@ export class Posts {
   protected startCreate(): void {
     this.isCreating.set(true);
     this.editing.set(null);
+    this.slugLocked.set(false);
     this.thumbnail.set(null);
     this.model.set(this.emptyModel());
     this.bodyAr.set('');
@@ -137,6 +157,7 @@ export class Posts {
   protected startEdit(post: Post): void {
     this.isCreating.set(true);
     this.editing.set(post);
+    this.slugLocked.set(true);
     this.thumbnail.set(post.thumbnail);
     this.model.set({
       slug: post.slug,
@@ -163,6 +184,7 @@ export class Posts {
   protected cancelEdit(): void {
     this.isCreating.set(false);
     this.editing.set(null);
+    this.slugLocked.set(false);
   }
 
   protected async pickThumbnail(): Promise<void> {
@@ -177,12 +199,17 @@ export class Posts {
     this.model.set({ ...this.model(), thumbnailId: null, published: false });
   }
 
+  /** Passed to `<ta-attachments-panel>` — the panel's "Add" needs a real id to attach to, so a
+   *  brand-new post is silently saved as a draft (unpublished) once the first attachment is
+   *  actually chosen (attachments-panel.ts's own header comment has the full reasoning for why
+   *  it isn't saved any earlier than that). */
   protected ensureOwnerId = async (): Promise<string> => {
     const current = this.editing();
     if (current) return current.id;
 
     const value = this.model();
     if (!value.slug || !value.categoryId || !value.titleAr) {
+      this.toast.show(this.i18n.pick('أكمل الرابط والتصنيف والعنوان أولاً.', 'Fill in the slug, category and title first.'));
       throw new Error('post not ready to save');
     }
     const created = await this.data.create({ ...this.buildDto(value), slug: value.slug, published: false });
@@ -227,7 +254,22 @@ export class Posts {
     };
   }
 
+  /** bodyAr/bodyEn live outside postForm (MarkdownEditor's [(value)] two-way binds a plain
+   *  WritableSignal, never a FieldTree — see the component's own header comment), so the
+   *  character counter turning red was the only feedback an over-limit body ever got; the API's
+   *  400 lands on a key the form model doesn't have a field for. Checked here, before submit()
+   *  even runs, rather than relying solely on mapSubmissionError's root-level fallback for it. */
+  private bodyOverLimit(): boolean {
+    return this.bodyAr().length > MAX_CHARS || this.bodyEn().length > MAX_CHARS;
+  }
+
   protected async onSubmit(): Promise<void> {
+    if (this.bodyOverLimit()) {
+      this.toast.show(
+        this.i18n.pick(`النص يتجاوز الحد الأقصى (${MAX_CHARS} حرفًا). اختصره ثم حاول مرة أخرى.`, `The text exceeds the limit (${MAX_CHARS} characters). Shorten it and try again.`),
+      );
+      return;
+    }
     this.saving.set(true);
     const ok = await submit(this.postForm, {
       action: async () => {
@@ -256,22 +298,14 @@ export class Posts {
   }
 
   protected requestDelete(post: Post): void {
-    this.deleteTarget.set(post);
+    this.deleteFlow.request(post);
   }
 
   protected cancelDelete(): void {
-    this.deleteTarget.set(null);
+    this.deleteFlow.cancel();
   }
 
-  protected async confirmDelete(): Promise<void> {
-    const target = this.deleteTarget();
-    if (!target) return;
-    this.deleting.set(true);
-    try {
-      await this.data.remove(target.id);
-      this.deleteTarget.set(null);
-    } finally {
-      this.deleting.set(false);
-    }
+  protected confirmDelete(): Promise<void> {
+    return this.deleteFlow.confirm();
   }
 }

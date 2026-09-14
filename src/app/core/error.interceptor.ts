@@ -2,6 +2,7 @@ import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, throwError } from 'rxjs';
+import { isAdminPath } from './admin-path';
 import { I18nService } from './i18n';
 import { ToastService } from './toast.service';
 
@@ -18,7 +19,7 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
   const router = inject(Router);
   const toast = inject(ToastService);
   const i18n = inject(I18nService);
-  const isAdminRequest = req.url.includes('/admin');
+  const isAdminRequest = isAdminPath(req.url);
 
   return next(req).pipe(
     catchError((error: unknown) => {

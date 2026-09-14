@@ -133,44 +133,50 @@
       </ta-button>
     </div>
 
-    @if ((resourceFor(type).value()?.items.length ?? 0) === 0) {
-      <p class="state">{{ i18n.pick('لا يوجد شركاء بعد.', 'No partners yet.') }}</p>
-    } @else {
-      <ta-reorder-list [items]="resourceFor(type).value()!.items" [caption]="typeLabel(type)" (reordered)="onReorder(type, $event)">
-        <ng-template #item let-partner>
-          <div class="partner-row">
-            @if (partner.logo?.url) {
-              <img class="row-thumb" [src]="partner.logo.url" [alt]="i18n.pick(partner.logo.altAr ?? '', partner.logo.altEn)" />
-            }
-            <div class="partner-name">
-              <b>{{ partner.nameAr }}</b>
-              <span class="muted">{{ partner.nameEn || i18n.pick('لا يوجد اسم إنجليزي', 'No English name') }}</span>
+    <ta-resource-state
+      [loading]="resourceFor(type).isLoading()"
+      [error]="!!resourceFor(type).error()"
+      (retry)="resourceFor(type).reload()"
+    >
+      @if ((resourceFor(type).value()?.items.length ?? 0) === 0) {
+        <p class="state">{{ i18n.pick('لا يوجد شركاء بعد.', 'No partners yet.') }}</p>
+      } @else {
+        <ta-reorder-list [items]="resourceFor(type).value()!.items" [caption]="typeLabel(type)" (reordered)="onReorder(type, $event)">
+          <ng-template #item let-partner>
+            <div class="partner-row">
+              @if (partner.logo?.url) {
+                <img class="row-thumb" [src]="partner.logo.url" [alt]="i18n.pick(partner.logo.altAr ?? '', partner.logo.altEn)" />
+              }
+              <div class="partner-name">
+                <b>{{ partner.nameAr }}</b>
+                <span class="muted">{{ partner.nameEn || i18n.pick('لا يوجد اسم إنجليزي', 'No English name') }}</span>
+              </div>
+              @if (partner.year) {
+                <span class="mono" dir="ltr">{{ partner.year }}</span>
+              }
+              <div class="row-actions">
+                <button
+                  type="button"
+                  class="link-btn"
+                  [attr.aria-label]="i18n.pick('تعديل ' + partner.nameAr, 'Edit ' + (partner.nameEn || partner.nameAr))"
+                  (click)="startEdit(type, partner)"
+                >
+                  {{ i18n.pick('تعديل', 'Edit') }}
+                </button>
+                <button
+                  type="button"
+                  class="link-btn danger"
+                  [attr.aria-label]="i18n.pick('حذف ' + partner.nameAr, 'Delete ' + (partner.nameEn || partner.nameAr))"
+                  (click)="requestDelete(partner)"
+                >
+                  {{ i18n.pick('حذف', 'Delete') }}
+                </button>
+              </div>
             </div>
-            @if (partner.year) {
-              <span class="mono" dir="ltr">{{ partner.year }}</span>
-            }
-            <div class="row-actions">
-              <button
-                type="button"
-                class="link-btn"
-                [attr.aria-label]="i18n.pick('تعديل ' + partner.nameAr, 'Edit ' + (partner.nameEn || partner.nameAr))"
-                (click)="startEdit(type, partner)"
-              >
-                {{ i18n.pick('تعديل', 'Edit') }}
-              </button>
-              <button
-                type="button"
-                class="link-btn danger"
-                [attr.aria-label]="i18n.pick('حذف ' + partner.nameAr, 'Delete ' + (partner.nameEn || partner.nameAr))"
-                (click)="requestDelete(partner)"
-              >
-                {{ i18n.pick('حذف', 'Delete') }}
-              </button>
-            </div>
-          </div>
-        </ng-template>
-      </ta-reorder-list>
-    }
+          </ng-template>
+        </ta-reorder-list>
+      }
+    </ta-resource-state>
   </section>
 }
 
@@ -182,6 +188,9 @@
         {{ i18n.pick('سيُحذف "' + target.nameAr + '" نهائيًا. لن يُحذف الشعار المرتبط به.',
                       'This will permanently delete "' + (target.nameEn || target.nameAr) + '". Its logo asset will not be deleted.') }}
       </p>
+      @if (deleteError(); as message) {
+        <p class="form-banner" role="alert">{{ message }}</p>
+      }
       <div class="dialog-actions">
         <ta-button type="button" variant="ghost" size="sm" (click)="cancelDelete()">{{ i18n.pick('إلغاء', 'Cancel') }}</ta-button>
         <ta-button type="button" variant="primary" size="sm" [disabled]="deleting()" (click)="confirmDelete()">{{ i18n.pick('حذف', 'Delete') }}</ta-button>

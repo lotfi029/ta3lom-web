@@ -7,7 +7,7 @@
       </thead>
     }
     <tbody>
-      @for (item of data().items; track $index) {
+      @for (item of data().items; track item.id) {
         <tr>
           <ng-container [ngTemplateOutlet]="rowTemplate()" [ngTemplateOutletContext]="{ $implicit: item }" />
         </tr>

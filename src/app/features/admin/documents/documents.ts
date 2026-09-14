@@ -4,9 +4,11 @@ import { AdminDocument, AdminDocumentsData, CreateDocumentDto, DocumentSection }
 import { I18nService } from '../../../core/i18n';
 import { SeoService } from '../../../core/seo.service';
 import { mapSubmissionError } from '../../../core/signal-forms.util';
+import { createDeleteFlow } from '../../../core/delete-flow';
 import { AdminPageHeader } from '../../../shared/ui/admin-page-header/admin-page-header';
 import { Button } from '../../../shared/ui/button/button';
 import { DataTable } from '../../../shared/ui/data-table/data-table';
+import { ResourceState } from '../../../shared/ui/resource-state/resource-state';
 import { Dialog } from '../../../shared/ui/dialog/dialog';
 import { MediaPickerService } from '../../../shared/ui/media-picker/media-picker.service';
 import { StatusPill, StatusPillState } from '../../../shared/ui/status-pill/status-pill';
@@ -26,7 +28,7 @@ interface DocumentFormModel {
  *  (05-admin-shell.md's screen note). */
 @Component({
   selector: 'ta-admin-documents',
-  imports: [AdminPageHeader, Button, DataTable, Dialog, FormField, FormRoot, StatusPill],
+  imports: [AdminPageHeader, Button, DataTable, ResourceState, Dialog, FormField, FormRoot, StatusPill],
   templateUrl: './documents.html',
   styleUrl: './documents.css',
 })
@@ -57,8 +59,11 @@ export class Documents {
    *  (it renders a static "PDF" chip, not asset metadata), and the API's document DTO never
    *  returns a full AssetRef to populate one from. */
   protected readonly file = signal<string | null>(null);
-  protected readonly deleteTarget = signal<AdminDocument | null>(null);
-  protected readonly deleting = signal(false);
+  private readonly deleteFlow = createDeleteFlow<AdminDocument>((doc) => this.data.remove(doc.id), this.i18n);
+  protected readonly deleteTarget = this.deleteFlow.target;
+  protected readonly deleting = this.deleteFlow.deleting;
+  protected readonly deleteError = this.deleteFlow.error;
+  protected readonly deleteReferences = this.deleteFlow.references;
 
   protected readonly model = signal<DocumentFormModel>(this.emptyModel());
   protected readonly documentForm = form(this.model, (f) => {
@@ -173,22 +178,14 @@ export class Documents {
   }
 
   protected requestDelete(doc: AdminDocument): void {
-    this.deleteTarget.set(doc);
+    this.deleteFlow.request(doc);
   }
 
   protected cancelDelete(): void {
-    this.deleteTarget.set(null);
+    this.deleteFlow.cancel();
   }
 
-  protected async confirmDelete(): Promise<void> {
-    const target = this.deleteTarget();
-    if (!target) return;
-    this.deleting.set(true);
-    try {
-      await this.data.remove(target.id);
-      this.deleteTarget.set(null);
-    } finally {
-      this.deleting.set(false);
-    }
+  protected confirmDelete(): Promise<void> {
+    return this.deleteFlow.confirm();
   }
 }

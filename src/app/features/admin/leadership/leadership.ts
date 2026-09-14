@@ -6,11 +6,13 @@ import { AdminLeadershipTypesData, LeadershipType } from '../../../core/admin-le
 import { I18nService } from '../../../core/i18n';
 import { SeoService } from '../../../core/seo.service';
 import { mapSubmissionError } from '../../../core/signal-forms.util';
+import { createDeleteFlow } from '../../../core/delete-flow';
 import { AdminPageHeader } from '../../../shared/ui/admin-page-header/admin-page-header';
 import { Button } from '../../../shared/ui/button/button';
 import { Dialog } from '../../../shared/ui/dialog/dialog';
 import { MediaPickerService } from '../../../shared/ui/media-picker/media-picker.service';
 import { ReorderList } from '../../../shared/ui/reorder-list/reorder-list';
+import { ResourceState } from '../../../shared/ui/resource-state/resource-state';
 
 interface MemberFormModel {
   typeId: string;
@@ -44,7 +46,7 @@ interface TypeOption {
  */
 @Component({
   selector: 'ta-admin-leadership',
-  imports: [AdminPageHeader, Button, Dialog, FormField, FormRoot, ReorderList],
+  imports: [AdminPageHeader, Button, Dialog, FormField, FormRoot, ReorderList, ResourceState],
   templateUrl: './leadership.html',
   styleUrl: './leadership.css',
 })
@@ -70,8 +72,11 @@ export class Leadership {
   protected readonly createType = signal<LeadershipType | null>(null);
   protected readonly saving = signal(false);
   protected readonly photo = signal<AssetRef | null>(null);
-  protected readonly deleteTarget = signal<LeadershipMember | null>(null);
-  protected readonly deleting = signal(false);
+  private readonly deleteFlow = createDeleteFlow<LeadershipMember>((member) => this.data.remove(member.id), this.i18n);
+  protected readonly deleteTarget = this.deleteFlow.target;
+  protected readonly deleting = this.deleteFlow.deleting;
+  protected readonly deleteError = this.deleteFlow.error;
+  protected readonly deleteReferences = this.deleteFlow.references;
 
   /** Flat, depth-indented type list, in tree order — reused both for the section headings and
    *  the "type" select's options. */
@@ -233,22 +238,14 @@ export class Leadership {
   }
 
   protected requestDelete(member: LeadershipMember): void {
-    this.deleteTarget.set(member);
+    this.deleteFlow.request(member);
   }
 
   protected cancelDelete(): void {
-    this.deleteTarget.set(null);
+    this.deleteFlow.cancel();
   }
 
-  protected async confirmDelete(): Promise<void> {
-    const target = this.deleteTarget();
-    if (!target) return;
-    this.deleting.set(true);
-    try {
-      await this.data.remove(target.id);
-      this.deleteTarget.set(null);
-    } finally {
-      this.deleting.set(false);
-    }
+  protected confirmDelete(): Promise<void> {
+    return this.deleteFlow.confirm();
   }
 }

@@ -5,6 +5,7 @@ import { SeoService } from '../../../core/seo.service';
 import { ToastService } from '../../../core/toast.service';
 import { AdminPageHeader } from '../../../shared/ui/admin-page-header/admin-page-header';
 import { Button } from '../../../shared/ui/button/button';
+import { ResourceState } from '../../../shared/ui/resource-state/resource-state';
 
 /** Four fixed rows, PATCH only (05-admin-shell.md: "no create, no delete"). Each row edits
  *  inline with its own local draft state rather than a shared Signal Forms model — there is no
@@ -12,7 +13,7 @@ import { Button } from '../../../shared/ui/button/button';
  *  the machinery four independent counters would otherwise share nothing over. */
 @Component({
   selector: 'ta-admin-stats',
-  imports: [AdminPageHeader, Button],
+  imports: [AdminPageHeader, Button, ResourceState],
   templateUrl: './stats.html',
   styleUrl: './stats.css',
 })

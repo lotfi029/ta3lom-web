@@ -7,13 +7,16 @@ import { I18nService } from '../../../core/i18n';
 import { SeoService } from '../../../core/seo.service';
 import { mapSubmissionError } from '../../../core/signal-forms.util';
 import { ToastService } from '../../../core/toast.service';
+import { createDeleteFlow } from '../../../core/delete-flow';
 import { AdminPageHeader } from '../../../shared/ui/admin-page-header/admin-page-header';
 import { AttachmentsPanel } from '../../../shared/ui/attachments-panel/attachments-panel';
 import { Button } from '../../../shared/ui/button/button';
 import { DataTable } from '../../../shared/ui/data-table/data-table';
+import { ResourceState } from '../../../shared/ui/resource-state/resource-state';
 import { Dialog } from '../../../shared/ui/dialog/dialog';
-import { MarkdownEditor } from '../../../shared/ui/markdown-editor/markdown-editor';
+import { MAX_CHARS, MarkdownEditor } from '../../../shared/ui/markdown-editor/markdown-editor';
 import { MediaPickerService } from '../../../shared/ui/media-picker/media-picker.service';
+import { ReorderList } from '../../../shared/ui/reorder-list/reorder-list';
 import { StatusPill, StatusPillState } from '../../../shared/ui/status-pill/status-pill';
 
 interface ProgramFormModel {
@@ -39,7 +42,7 @@ const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
  */
 @Component({
   selector: 'ta-admin-programs',
-  imports: [AdminPageHeader, AttachmentsPanel, Button, DataTable, Dialog, FormField, FormRoot, MarkdownEditor, StatusPill],
+  imports: [AdminPageHeader, AttachmentsPanel, Button, DataTable, ResourceState, Dialog, FormField, FormRoot, MarkdownEditor, ReorderList, StatusPill],
   templateUrl: './programs.html',
   styleUrl: './programs.css',
 })
@@ -61,11 +64,19 @@ export class Programs {
   );
 
   protected readonly editing = signal<Program | null>(null);
+  /** Deliberately NOT the same thing as `editing() !== null` (H4, admin-dashboard-code-review.md)
+   *  — see posts.ts's identical field for the full reasoning. `editing` also becomes non-null
+   *  the moment `ensureOwnerId()` auto-saves a draft mid-compose; only an explicit `startEdit()`
+   *  on an already-published program should lock the slug. */
+  protected readonly slugLocked = signal(false);
   protected readonly isCreating = signal(false);
   protected readonly saving = signal(false);
   protected readonly thumbnail = signal<AssetRef | null>(null);
-  protected readonly deleteTarget = signal<Program | null>(null);
-  protected readonly deleting = signal(false);
+  private readonly deleteFlow = createDeleteFlow<Program>((program) => this.data.remove(program.id), this.i18n);
+  protected readonly deleteTarget = this.deleteFlow.target;
+  protected readonly deleting = this.deleteFlow.deleting;
+  protected readonly deleteError = this.deleteFlow.error;
+  protected readonly deleteReferences = this.deleteFlow.references;
   /** Kept out of `model`/Signal Forms — MarkdownEditor's `[(value)]` two-way binds directly to
    *  a WritableSignal, and `model().bodyAr` (a plain property read off a snapshot) is not a
    *  valid two-way binding target. */
@@ -78,7 +89,7 @@ export class Programs {
     pattern(f.slug, SLUG_PATTERN, {
       message: this.i18n.pick('حروف إنجليزية صغيرة وأرقام وشرطات فقط.', 'Lowercase letters, digits and hyphens only.'),
     });
-    readonly(f.slug, { when: () => this.editing() !== null });
+    readonly(f.slug, { when: () => this.slugLocked() });
     required(f.categoryId, { message: this.i18n.pick('التصنيف مطلوب.', 'Category is required.') });
     required(f.titleAr, { message: this.i18n.pick('العنوان بالعربية مطلوب.', 'The Arabic title is required.') });
     maxLength(f.titleAr, 200, { message: this.i18n.pick('200 حرف كحد أقصى.', 'Maximum 200 characters.') });
@@ -92,7 +103,7 @@ export class Programs {
 
   protected slugDescribedBy(): string | null {
     const ids: string[] = [];
-    if (this.editing()) ids.push('prog-slug-hint');
+    if (this.slugLocked()) ids.push('prog-slug-hint');
     if (this.programForm.slug().touched() && !this.programForm.slug().valid()) ids.push('prog-slug-error');
     return ids.length > 0 ? ids.join(' ') : null;
   }
@@ -118,6 +129,7 @@ export class Programs {
   protected startCreate(): void {
     this.isCreating.set(true);
     this.editing.set(null);
+    this.slugLocked.set(false);
     this.thumbnail.set(null);
     this.model.set(this.emptyModel());
     this.bodyAr.set('');
@@ -127,6 +139,7 @@ export class Programs {
   protected startEdit(program: Program): void {
     this.isCreating.set(true);
     this.editing.set(program);
+    this.slugLocked.set(true);
     this.thumbnail.set(program.thumbnail);
     this.model.set({
       slug: program.slug,
@@ -146,6 +159,7 @@ export class Programs {
   protected cancelEdit(): void {
     this.isCreating.set(false);
     this.editing.set(null);
+    this.slugLocked.set(false);
   }
 
   protected async pickThumbnail(): Promise<void> {
@@ -174,8 +188,9 @@ export class Programs {
   }
 
   /** Passed to `<ta-attachments-panel>` — the panel's "Add" needs a real id to attach to, so a
-   *  brand-new program is silently created as a draft (unpublished) on first attachment
-   *  interaction (05-admin-shell.md: "the 'Add' button creates a draft row immediately"). */
+   *  brand-new program is silently saved as a draft (unpublished) once the first attachment is
+   *  actually chosen (attachments-panel.ts's own header comment has the full reasoning for why
+   *  it isn't saved any earlier than that). */
   protected ensureOwnerId = async (): Promise<string> => {
     const current = this.editing();
     if (current) return current.id;
@@ -218,7 +233,19 @@ export class Programs {
     };
   }
 
+  /** bodyAr/bodyEn live outside programForm (MarkdownEditor's [(value)] two-way binds a plain
+   *  WritableSignal, never a FieldTree) — see posts.ts's identical guard for the full reasoning. */
+  private bodyOverLimit(): boolean {
+    return this.bodyAr().length > MAX_CHARS || this.bodyEn().length > MAX_CHARS;
+  }
+
   protected async onSubmit(): Promise<void> {
+    if (this.bodyOverLimit()) {
+      this.toast.show(
+        this.i18n.pick(`النص يتجاوز الحد الأقصى (${MAX_CHARS} حرفًا). اختصره ثم حاول مرة أخرى.`, `The text exceeds the limit (${MAX_CHARS} characters). Shorten it and try again.`),
+      );
+      return;
+    }
     this.saving.set(true);
     const ok = await submit(this.programForm, {
       action: async () => {
@@ -246,23 +273,19 @@ export class Programs {
     if (ok) this.cancelEdit();
   }
 
+  protected async onReorder(ids: string[]): Promise<void> {
+    await this.data.reorder(ids);
+  }
+
   protected requestDelete(program: Program): void {
-    this.deleteTarget.set(program);
+    this.deleteFlow.request(program);
   }
 
   protected cancelDelete(): void {
-    this.deleteTarget.set(null);
+    this.deleteFlow.cancel();
   }
 
-  protected async confirmDelete(): Promise<void> {
-    const target = this.deleteTarget();
-    if (!target) return;
-    this.deleting.set(true);
-    try {
-      await this.data.remove(target.id);
-      this.deleteTarget.set(null);
-    } finally {
-      this.deleting.set(false);
-    }
+  protected confirmDelete(): Promise<void> {
+    return this.deleteFlow.confirm();
   }
 }

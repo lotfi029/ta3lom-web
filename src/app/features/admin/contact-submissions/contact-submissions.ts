@@ -5,6 +5,7 @@ import { AdminContactSubmissionsData } from '../../../core/admin-contact-submiss
 import { Submission } from '../../../core/admin-submissions.data';
 import { AdminPageHeader } from '../../../shared/ui/admin-page-header/admin-page-header';
 import { DataTable } from '../../../shared/ui/data-table/data-table';
+import { ResourceState } from '../../../shared/ui/resource-state/resource-state';
 
 /**
  * FR-25's admin half. The third per-kind view beside /admin/volunteers and /admin/membership —
@@ -14,7 +15,7 @@ import { DataTable } from '../../../shared/ui/data-table/data-table';
  */
 @Component({
   selector: 'ta-admin-contact-submissions',
-  imports: [AdminPageHeader, DataTable],
+  imports: [AdminPageHeader, DataTable, ResourceState],
   templateUrl: './contact-submissions.html',
   styleUrl: './contact-submissions.css',
 })
@@ -58,6 +59,7 @@ export class ContactSubmissions {
 
   protected setHandledFilter(value: string): void {
     this.data.handledFilter.set(value === '' ? null : value === 'true');
+    this.data.page.set(1);
   }
 
   /** The button's visible text AND, per SC 2.5.3, part of its accessible name. */

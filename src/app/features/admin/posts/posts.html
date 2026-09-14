@@ -46,7 +46,7 @@
           [attr.aria-invalid]="postForm.slug().touched() && !postForm.slug().valid()"
           [attr.aria-describedby]="slugDescribedBy()"
         />
-        @if (editing()) {
+        @if (slugLocked()) {
           <p class="field-hint" id="post-slug-hint">{{ i18n.pick('لا يمكن تغيير الرابط بعد الإنشاء.', 'The slug cannot be changed after creation.') }}</p>
         }
         <ul class="field-errors" id="post-slug-error" aria-live="polite">
@@ -181,7 +181,10 @@
   </section>
 }
 
-<ta-data-table [data]="data.list.value() ?? { items: [], total: 0, page: 1, size: 50 }" [caption]="title" [emptyMessage]="i18n.pick('لا توجد منشورات بعد.', 'No posts yet.')">
+<ta-resource-state [loading]="data.list.isLoading()" [error]="!!data.list.error()" (retry)="data.list.reload()">
+  <ta-data-table [data]="data.list.value() ?? { items: [], total: 0, page: 1, size: 50 }" [caption]="title" [emptyMessage]="i18n.pick('لا توجد منشورات بعد.', 'No posts yet.')"
+    (pageChange)="data.page.set($event)"
+  >
   <ng-template #header>
     <tr>
       <th class="visually-hidden">{{ i18n.pick('الصورة', 'Image') }}</th>
@@ -222,6 +225,7 @@
     </td>
   </ng-template>
 </ta-data-table>
+</ta-resource-state>
 
 <ta-dialog [open]="deleteTarget() !== null" labelledBy="del-post-title" (closed)="cancelDelete()">
   @if (deleteTarget(); as target) {
@@ -231,6 +235,9 @@
         {{ i18n.pick('سيُحذف "' + target.titleAr + '" نهائيًا. لا يمكن التراجع عن هذا الإجراء.',
                       'This will permanently delete "' + (target.titleEn || target.titleAr) + '". This cannot be undone.') }}
       </p>
+      @if (deleteError(); as message) {
+        <p class="form-banner" role="alert">{{ message }}</p>
+      }
       <div class="dialog-actions">
         <ta-button type="button" variant="ghost" size="sm" (click)="cancelDelete()">{{ i18n.pick('إلغاء', 'Cancel') }}</ta-button>
         <ta-button type="button" variant="primary" size="sm" [disabled]="deleting()" (click)="confirmDelete()">{{ i18n.pick('حذف', 'Delete') }}</ta-button>

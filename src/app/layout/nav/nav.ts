@@ -1,7 +1,14 @@
-import { Component, ElementRef, HostListener, inject, signal } from '@angular/core';
+import { Component, ElementRef, HostListener, OnDestroy, inject, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { I18nService } from '../../core/i18n';
 import { NavGroup, buildNavGroups } from '../nav-data';
+
+/**
+ * Grace period before a menu closes on pointer-out. Without it, the diagonal path from a trigger
+ * down to the far side of its own menu leaves the group for a few frames and the menu vanishes
+ * mid-reach. 120ms covers that movement while a deliberate move away still feels immediate.
+ */
+const CLOSE_DELAY_MS = 120;
 
 /**
  * The "About"/"Media"/"Get involved" dropdowns use a hand-built disclosure pattern
@@ -9,6 +16,21 @@ import { NavGroup, buildNavGroups } from '../nav-data';
  * menu primitive — the WAI-ARIA Authoring Practices reserve `role="menu"` for command
  * menus (an app's File/Edit menu), not site navigation; using it here would be the
  * documented anti-pattern, not the accessible choice.
+ *
+ * WHY THERE IS EXACTLY ONE SIGNAL
+ * This previously tracked four (`openId`, `hoverId`, `focusId`, `dismissedId`) because opening was
+ * split across two mechanisms that could not see each other: CSS `:hover`/`:focus-within` revealed
+ * a menu on its own, while a click toggled a `.open` class, and the extra signals existed to
+ * reconcile what `aria-expanded` should then claim. Two mechanisms meant TWO MENUS COULD BE OPEN AT
+ * ONCE — click one group, move the pointer over another, and both panels rendered, overlapping and
+ * clipping each other's labels. `dismissedId` was a further patch for a problem the split created:
+ * after Escape, focus is still inside the group, so `:focus-within` held the menu open and only a
+ * class overriding the CSS could shut it.
+ *
+ * One signal removes all of that by construction. Hover, focus and click write the same value, so
+ * opening a second group necessarily closes the first; `aria-expanded` is simply whether this group
+ * is that value, so what is announced can no longer disagree with what is drawn; and Escape is a
+ * plain `set(null)` with nothing left to override.
  */
 @Component({
   selector: 'ta-nav',
@@ -16,86 +38,85 @@ import { NavGroup, buildNavGroups } from '../nav-data';
   templateUrl: './nav.html',
   styleUrl: './nav.css',
 })
-export class Nav {
+export class Nav implements OnDestroy {
   private readonly i18n = inject(I18nService);
   private readonly elementRef = inject(ElementRef<HTMLElement>);
 
   protected readonly groups: NavGroup[] = buildNavGroups(this.i18n);
-  protected readonly openId = signal<string | null>(null);
 
-  /**
-   * Hover and focus-within reveal the menu in CSS alone, so `openId` (the click state) is not the
-   * whole truth about what is on screen. These mirror the pointer and focus state purely so
-   * `aria-expanded` can report what a sighted user can actually see — announcing "collapsed" for a
-   * menu that is visibly open is a WCAG 4.1.2 failure, and a keyboard + screen-reader user hits it
-   * every time they Tab onto a trigger.
-   */
-  protected readonly hoverId = signal<string | null>(null);
-  protected readonly focusId = signal<string | null>(null);
+  /** The one open group, whatever opened it. Never more than one. */
+  private readonly activeId = signal<string | null>(null);
 
-  /**
-   * Escape has to beat `:hover`/`:focus-within`, and no signal can do that on its own — after
-   * Escape focus is still on the trigger, which is inside `.dd`, so `:focus-within` would hold the
-   * menu open. This drives a `.dismissed` class that overrides the reveal rules in CSS.
-   */
-  protected readonly dismissedId = signal<string | null>(null);
+  private closeTimer?: ReturnType<typeof setTimeout>;
 
-  /** What the user can actually see — the value `aria-expanded` has to carry. */
+  /** Drives both the `.open` class and `aria-expanded`, so what is announced is what is drawn. */
   protected expanded(id: string): boolean {
-    if (this.dismissedId() === id) return false;
-    return this.openId() === id || this.hoverId() === id || this.focusId() === id;
+    return this.activeId() === id;
+  }
+
+  private open(id: string): void {
+    clearTimeout(this.closeTimer);
+    this.activeId.set(id);
+  }
+
+  private scheduleClose(): void {
+    clearTimeout(this.closeTimer);
+    this.closeTimer = setTimeout(() => this.activeId.set(null), CLOSE_DELAY_MS);
+  }
+
+  protected closeNow(): void {
+    clearTimeout(this.closeTimer);
+    this.activeId.set(null);
   }
 
   protected onEnter(id: string): void {
-    this.hoverId.set(id);
-    // Escape must not be a one-way door: deliberately pointing at the group again reopens it.
-    // Cleared on entry rather than only on exit because the pointer is often already outside the
-    // group when Escape is pressed, in which case no mouseleave is ever coming.
-    if (this.dismissedId() === id) this.dismissedId.set(null);
+    this.open(id);
   }
 
-  protected onLeave(id: string): void {
-    if (this.hoverId() === id) this.hoverId.set(null);
-    if (this.dismissedId() === id) this.dismissedId.set(null);
+  /** Scheduled, not immediate — see CLOSE_DELAY_MS. Entering another group cancels this timer, so
+   *  moving along the nav swaps menus rather than flickering through a closed state. */
+  protected onLeave(): void {
+    this.scheduleClose();
   }
 
   protected onFocusIn(id: string): void {
-    this.focusId.set(id);
+    this.open(id);
+  }
+
+  protected toggle(id: string): void {
+    clearTimeout(this.closeTimer);
+    this.activeId.update((current) => (current === id ? null : id));
+  }
+
+  /** Closes once focus leaves the group entirely (e.g. Tab past the last link). */
+  protected onFocusOut(event: FocusEvent, container: HTMLElement): void {
+    const next = event.relatedTarget as Node | null;
+    if (next && container.contains(next)) return;
+    this.closeNow();
+  }
+
+  /**
+   * Escape: return focus to the trigger, then close.
+   *
+   * The order is load-bearing. `focus()` dispatches `focusin` SYNCHRONOUSLY, and that event bubbles
+   * to `.dd` — so closing first and focusing second would run `onFocusIn` afterwards and reopen the
+   * menu Escape had just shut, whenever focus was on one of the links rather than the trigger
+   * itself. Focusing first lets that reopen happen and then overwrites it, which needs no
+   * suppression flag and leaves no window where the state is wrong.
+   */
+  protected closeAndFocus(trigger: HTMLButtonElement): void {
+    trigger.focus();
+    this.closeNow();
   }
 
   @HostListener('document:click', ['$event'])
   protected onDocumentClick(event: MouseEvent): void {
-    if (this.openId() && !this.elementRef.nativeElement.contains(event.target as Node)) {
-      this.openId.set(null);
+    if (this.activeId() && !this.elementRef.nativeElement.contains(event.target as Node)) {
+      this.closeNow();
     }
   }
 
-  protected toggle(id: string): void {
-    this.dismissedId.set(null);
-    this.openId.update((current) => (current === id ? null : id));
-  }
-
-  protected close(): void {
-    this.openId.set(null);
-  }
-
-  /** Closes the group once focus moves somewhere outside it (e.g. Tab past the last link). */
-  protected onFocusOut(id: string, event: FocusEvent, container: HTMLElement): void {
-    const next = event.relatedTarget as Node | null;
-    if (next && container.contains(next)) return;
-    if (this.openId() === id) this.openId.set(null);
-    if (this.focusId() === id) this.focusId.set(null);
-    if (this.dismissedId() === id) this.dismissedId.set(null);
-  }
-
-  /**
-   * Unconditional, deliberately: the old guard only fired when the menu had been opened by a
-   * CLICK, so tabbing onto a trigger — which opens the menu through `:focus-within` — and pressing
-   * Escape did nothing at all.
-   */
-  protected closeAndFocus(id: string, trigger: HTMLButtonElement): void {
-    this.dismissedId.set(id);
-    if (this.openId() === id) this.openId.set(null);
-    trigger.focus();
+  ngOnDestroy(): void {
+    clearTimeout(this.closeTimer);
   }
 }

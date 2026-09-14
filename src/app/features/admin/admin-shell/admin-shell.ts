@@ -45,7 +45,17 @@ export class AdminShell {
   }
 
   protected async onSignOut(): Promise<void> {
-    await this.auth.logout();
+    // auth.service.ts's logout() rethrows if the API call fails, after already clearing the
+    // local session in its own `finally` — so a failed POST /auth/logout (offline, an already-
+    // expired session) used to strand the editor here: signed out locally, still looking at the
+    // dashboard, every subsequent request 401ing (M3, admin-dashboard-code-review.md). The local
+    // session being gone is what actually matters; navigate regardless of whether the server
+    // heard about it.
+    try {
+      await this.auth.logout();
+    } catch {
+      // already cleared locally by auth.service.ts's own finally
+    }
     await this.router.navigateByUrl('/admin/login');
   }
 }

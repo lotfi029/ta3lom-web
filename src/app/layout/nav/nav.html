@@ -5,12 +5,11 @@
         #dd
         class="dd"
         tabindex="-1"
-        [class.dismissed]="dismissedId() === group.id"
         (mouseenter)="onEnter(group.id)"
-        (mouseleave)="onLeave(group.id)"
+        (mouseleave)="onLeave()"
         (focusin)="onFocusIn(group.id)"
-        (keydown.escape)="closeAndFocus(group.id, trigger)"
-        (focusout)="onFocusOut(group.id, $event, dd)"
+        (keydown.escape)="closeAndFocus(trigger)"
+        (focusout)="onFocusOut($event, dd)"
       >
         <button
           #trigger
@@ -21,12 +20,13 @@
         >
           {{ group.label }}<span class="car"></span>
         </button>
-        <!-- `.open` class, NOT [hidden]: the menu also opens on hover and focus-within, and no
-             CSS rule can override the hidden attribute. See the note in nav.css. `aria-expanded`
-             reports all three paths, not just the click — see expanded() in nav.ts. -->
-        <div class="menu" [id]="group.id" [class.open]="openId() === group.id">
+        <!-- One class for one state. Hover, focus and click all resolve through expanded(), so
+             this cannot disagree with aria-expanded above and no second menu can be open at the
+             same time. Not [hidden]: the panel animates, and `visibility` in nav.css is what keeps
+             the links out of the tab order while closed. -->
+        <div class="menu" [id]="group.id" [class.open]="expanded(group.id)">
           @for (link of group.links; track link.path) {
-            <a [routerLink]="link.path" routerLinkActive="on" (click)="close()">{{ link.label }}</a>
+            <a [routerLink]="link.path" routerLinkActive="on" (click)="closeNow()">{{ link.label }}</a>
           }
         </div>
       </div>

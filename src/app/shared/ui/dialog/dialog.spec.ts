@@ -1,5 +1,6 @@
 import { Component, provideZonelessChangeDetection, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { describe, expect, it } from 'vitest';
 import { Dialog } from './dialog';
 
@@ -163,5 +164,55 @@ describe('Dialog', () => {
     fixture.detectChanges();
 
     expect(dialogEl.open).toBe(false);
+  });
+});
+
+/**
+ * 4.12 (admin-dashboard-code-review.md): `open` used to be a plain `input()`. After a native
+ * close (Escape, backdrop), `el.open` was false but `open()` stayed whatever the caller's own
+ * (closed) handler last set it to — and if a caller forgot to reset it there, `open()` stayed
+ * `true` forever while the dialog sat closed. The next `showModal()` attempt silently did
+ * nothing, because the effect's own guard (`!el.open`) read as already satisfied: `open()` was
+ * already `true`, so setting it to `true` again produced no signal change and the effect never
+ * re-ran. Converting `open` to a `model()` that self-resets in `onNativeClose()` fixes this from
+ * the INSIDE, independent of whatever the caller's own (closed) handler does.
+ */
+@Component({
+  selector: 'ta-test-host-forgetful',
+  imports: [Dialog],
+  template: `
+    <ta-dialog [open]="open()" labelledBy="dlg-title-2">
+      <h2 id="dlg-title-2">Title</h2>
+    </ta-dialog>
+  `,
+})
+class ForgetfulTestHost {
+  // Deliberately no (closed) handler — this is the bug: a caller that never resets its own flag.
+  readonly open = signal(false);
+}
+
+describe('Dialog — self-heals when a caller forgets to reset `open` on close (4.12)', () => {
+  it("the dialog's own copy of `open` becomes false on a native close, even though the host's never does", () => {
+    TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection()] });
+    const fixture = TestBed.createComponent(ForgetfulTestHost);
+    fixture.detectChanges();
+    const dialogEl: HTMLDialogElement = fixture.nativeElement.querySelector('dialog');
+    const dialogDebugEl = fixture.debugElement.query(By.directive(Dialog));
+
+    fixture.componentInstance.open.set(true);
+    fixture.detectChanges();
+    expect(dialogEl.open).toBe(true);
+
+    dialogEl.close(); // simulates Escape — the host's (missing) (closed) handler does nothing.
+    fixture.detectChanges();
+
+    // The host's own flag is exactly the stale value the bug describes — nothing ever resets it.
+    expect(fixture.componentInstance.open()).toBe(true);
+    // But Dialog's OWN copy is no longer stuck agreeing with it: onNativeClose() wrote it back
+    // to false directly, matching what `el.open` already says. With a plain `input()`, this
+    // would still read `true` here — whatever the host's one-way binding last pushed, and
+    // nothing else could ever have changed it — which is exactly the value the effect's own
+    // `!el.open` guard reads to decide whether the NEXT `open` write should call `showModal()`.
+    expect(dialogDebugEl.componentInstance.open()).toBe(false);
   });
 });

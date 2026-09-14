@@ -101,6 +101,7 @@
 }
 
 <div class="panel">
+  <ta-resource-state [loading]="data.list.isLoading()" [error]="!!data.list.error()" (retry)="data.list.reload()">
   @if (roots().length === 0) {
     <p class="state">{{ i18n.pick('لا توجد أنواع بعد.', 'No types yet.') }}</p>
   } @else {
@@ -123,6 +124,7 @@
       }
     </ol>
   }
+  </ta-resource-state>
 </div>
 
 <ta-dialog [open]="deleteTarget() !== null" labelledBy="del-type-title" (closed)="cancelDelete()">
@@ -142,6 +144,9 @@
       } @else {
         <h2 id="del-type-title">{{ i18n.pick('حذف النوع؟', 'Delete this type?') }}</h2>
         <p>{{ i18n.pick('سيُحذف "' + target.nameAr + '" نهائيًا. لا يمكن التراجع عن هذا الإجراء.', 'This will permanently delete "' + (target.nameEn || target.nameAr) + '". This cannot be undone.') }}</p>
+        @if (deleteError(); as message) {
+          <p class="form-banner" role="alert">{{ message }}</p>
+        }
         <div class="dialog-actions">
           <ta-button type="button" variant="ghost" size="sm" (click)="cancelDelete()">{{ i18n.pick('إلغاء', 'Cancel') }}</ta-button>
           <ta-button type="button" variant="primary" size="sm" [disabled]="deleting()" (click)="confirmDelete()">{{ i18n.pick('حذف', 'Delete') }}</ta-button>

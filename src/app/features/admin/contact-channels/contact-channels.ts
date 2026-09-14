@@ -9,12 +9,14 @@ import {
 import { I18nService } from '../../../core/i18n';
 import { SeoService } from '../../../core/seo.service';
 import { mapSubmissionError } from '../../../core/signal-forms.util';
+import { createDeleteFlow } from '../../../core/delete-flow';
 import { AdminPageHeader } from '../../../shared/ui/admin-page-header/admin-page-header';
 import { Button } from '../../../shared/ui/button/button';
 import { Dialog } from '../../../shared/ui/dialog/dialog';
 import { Icon } from '../../../shared/ui/icon/icon';
 import { ICON_NAMES, IconName, isIconName } from '../../../shared/ui/icon/icon.data';
 import { ReorderList } from '../../../shared/ui/reorder-list/reorder-list';
+import { ResourceState } from '../../../shared/ui/resource-state/resource-state';
 import { scrollToEditor } from '../../../shared/util/scroll-to-editor';
 
 interface ChannelFormModel {
@@ -55,7 +57,7 @@ function channelUrlError(type: ContactChannelType, url: string): string | null {
  *  checkable without leaving the screen. */
 @Component({
   selector: 'ta-admin-contact-channels',
-  imports: [AdminPageHeader, Button, Dialog, FormField, FormRoot, Icon, ReorderList],
+  imports: [AdminPageHeader, Button, Dialog, FormField, FormRoot, Icon, ReorderList, ResourceState],
   templateUrl: './contact-channels.html',
   styleUrl: './contact-channels.css',
 })
@@ -99,8 +101,11 @@ export class ContactChannels {
   protected readonly editingChannel = signal<ContactChannel | null>(null);
   protected readonly editing = signal(false);
   protected readonly saving = signal(false);
-  protected readonly deleteTarget = signal<ContactChannel | null>(null);
-  protected readonly deleting = signal(false);
+  private readonly deleteFlow = createDeleteFlow<ContactChannel>((channel) => this.data.remove(channel.id), this.i18n);
+  protected readonly deleteTarget = this.deleteFlow.target;
+  protected readonly deleting = this.deleteFlow.deleting;
+  protected readonly deleteError = this.deleteFlow.error;
+  protected readonly deleteReferences = this.deleteFlow.references;
 
   protected readonly model = signal<ChannelFormModel>(this.emptyModel());
   protected readonly channelForm = form(this.model, (f) => {
@@ -291,22 +296,14 @@ export class ContactChannels {
   }
 
   protected requestDelete(channel: ContactChannel): void {
-    this.deleteTarget.set(channel);
+    this.deleteFlow.request(channel);
   }
 
   protected cancelDelete(): void {
-    this.deleteTarget.set(null);
+    this.deleteFlow.cancel();
   }
 
-  protected async confirmDelete(): Promise<void> {
-    const target = this.deleteTarget();
-    if (!target) return;
-    this.deleting.set(true);
-    try {
-      await this.data.remove(target.id);
-      this.deleteTarget.set(null);
-    } finally {
-      this.deleting.set(false);
-    }
+  protected confirmDelete(): Promise<void> {
+    return this.deleteFlow.confirm();
   }
 }

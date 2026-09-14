@@ -17,7 +17,13 @@ export type { PagedData };
   templateUrl: './data-table.html',
   styleUrl: './data-table.css',
 })
-export class DataTable<T> {
+// `T extends { id: string }` so `data-table.html` can `track item.id` instead of `$index`
+// (M6, admin-dashboard-code-review.md) — the same constraint `ReorderList` already has, for the
+// same reason: with reload-after-every-mutation, deleting row 2 of 30 re-keyed every row below
+// it under `track $index`, forcing Angular to re-render thumbnails and status pills in place
+// rather than just removing one, and any row-level DOM state (focus, an open menu) ended up
+// attached to the wrong record mid-update.
+export class DataTable<T extends { id: string }> {
   readonly data = input.required<PagedData<T>>();
   readonly caption = input.required<string>();
   readonly emptyMessage = input('');
@@ -26,5 +32,12 @@ export class DataTable<T> {
   readonly rowTemplate = contentChild.required<TemplateRef<{ $implicit: T }>>('row');
   readonly headerTemplate = contentChild<TemplateRef<void>>('header');
 
-  protected readonly totalPages = computed(() => Math.max(1, Math.ceil(this.data().total / this.data().size)));
+  // `size` is echoed by the API and should never be 0, but Math.ceil(n / 0) is Infinity, not an
+  // error — a caller's fallback envelope with size:0 (or the API changing shape) would otherwise
+  // render "5 / Infinity" instead of failing loudly. size <= 0 falls back to `total` itself, so
+  // the pager still shows something coherent (one giant page) rather than a broken number.
+  protected readonly totalPages = computed(() => {
+    const { total, size } = this.data();
+    return Math.max(1, Math.ceil(total / (size > 0 ? size : Math.max(total, 1))));
+  });
 }
