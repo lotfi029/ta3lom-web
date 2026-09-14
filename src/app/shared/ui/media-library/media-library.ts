@@ -1,5 +1,6 @@
 import { Component, ElementRef, effect, inject, input, output, signal, untracked, viewChild } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import { AdminMediaData, AssetKind, AssetRef, AssetReference, AssetReferencesResponse, InUseErrorBody, MEDIA_PAGE_SIZE } from '../../../core/admin-media.data';
 import { I18nService } from '../../../core/i18n';
 import { ToastService } from '../../../core/toast.service';
@@ -160,13 +161,49 @@ export class MediaLibrary {
           }
         }
       },
-      error: () => {
+      error: (error: unknown) => {
         this.uploadProgress.set(null);
-        this.uploadError.set(
-          this.i18n.pick('تعذّر رفع الملف. حاول مرة أخرى.', 'Could not upload the file. Please try again.'),
-        );
+        this.uploadError.set(this.uploadErrorMessage(error));
       },
     });
+  }
+
+  /**
+   * A 4xx here means the client's OWN file is the problem — rejected type/size (FILE_REJECTED)
+   * or a request that somehow carried no file at all (VALIDATION_FAILED) — retrying the SAME
+   * file cannot help, but a different one might. A 5xx, and STORAGE_UNAVAILABLE specifically
+   * (media.service.ts's storageFailure — a filesystem write that failed, almost always
+   * UPLOAD_DIR pointing somewhere unwritable after a redeploy), means the SERVER is broken and
+   * no amount of retrying from here will fix it. Collapsing both into one "try again" message
+   * (the previous behaviour) sent an editor into a retry loop against a server that could not
+   * possibly succeed.
+   */
+  private uploadErrorMessage(error: unknown): string {
+    if (error instanceof HttpErrorResponse) {
+      const code = (error.error as { code?: string } | null)?.code;
+      if (error.status < 500) {
+        if (code === 'FILE_REJECTED') {
+          return this.i18n.pick(
+            'هذا الملف مرفوض — تحقّق من نوعه وحجمه، ثم جرّب ملفًا آخر.',
+            'This file was rejected — check its type and size, then try a different file.',
+          );
+        }
+        return this.i18n.pick(
+          'تعذّر رفع هذا الملف. تحقّق منه ثم حاول مرة أخرى.',
+          'Could not upload this file. Check it, then try again.',
+        );
+      }
+      if (code === 'STORAGE_UNAVAILABLE') {
+        return this.i18n.pick(
+          'تعذّر حفظ الملف على الخادم. لن تفيد إعادة المحاولة — تواصل مع الدعم الفني.',
+          'The server could not save the file. Retrying will not help — please contact support.',
+        );
+      }
+    }
+    return this.i18n.pick(
+      'حدث خطأ غير متوقع أثناء الرفع. حاول مرة أخرى لاحقًا.',
+      'Something went wrong during the upload. Please try again later.',
+    );
   }
 
   protected async saveAlt(): Promise<void> {
