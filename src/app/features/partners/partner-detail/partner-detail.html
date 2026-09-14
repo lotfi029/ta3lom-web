@@ -1,6 +1,6 @@
-@if (resource.isLoading()) {
+@if (!resource.hasValue() && resource.isLoading()) {
   <div class="wrap page"><p class="state">…</p></div>
-} @else if (resource.error()) {
+} @else if (!resource.hasValue() && resource.error()) {
   <!-- The API 404s an unpublished partner as well as a missing one, deliberately — a draft must
        not be distinguishable by id — so one message covers both. -->
   <div class="wrap page"><p class="state">{{ notFound }}</p></div>

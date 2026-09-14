@@ -1,6 +1,7 @@
 import { Component, computed, inject } from '@angular/core';
 import { I18nService } from '../../../core/i18n';
 import { PagesData } from '../../../core/pages.data';
+import { refreshAfterHydration } from '../../../core/refresh-after-hydration';
 import { SeoService, SITE_TITLE } from '../../../core/seo.service';
 import { AboutData, AboutItemKind } from '../about.data';
 import { AboutSubnav } from '../about-subnav';
@@ -79,6 +80,11 @@ export class Identity {
   );
 
   constructor() {
+    // `pageData` is created fresh here (PagesData.bySlug is a per-call factory, not a service
+    // field), so it needs the same post-hydration reload the shared AboutData resources get in
+    // about.data.ts's own constructor — see refresh-after-hydration.ts.
+    refreshAfterHydration(this.pageData);
+
     this.seo.set({
       title: `${this.title} — ${SITE_TITLE}`,
       description: this.i18n.pick(

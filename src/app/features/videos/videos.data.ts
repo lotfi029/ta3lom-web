@@ -1,6 +1,7 @@
 import { httpResource } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { API_URL } from '../../core/api.token';
+import { refreshAfterHydration } from '../../core/refresh-after-hydration';
 import { PagedData } from '../../core/paged-data';
 
 export interface AssetRef {
@@ -48,6 +49,10 @@ export class VideosData {
     const category = this.category();
     return `${this.api}/videos?size=100${category === 'all' ? '' : `&category=${category}`}`;
   });
+
+  constructor() {
+    refreshAfterHydration(this.categories, this.list);
+  }
 
   /** One video by id — videos are the only content type without a slug (MODULES.md), so the id
    *  is the detail route's key. An unpublished video 404s here, exactly as if it did not exist. */

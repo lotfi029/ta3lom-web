@@ -4,6 +4,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { map } from 'rxjs';
 import { I18nService } from '../../../core/i18n';
 import { PagesData } from '../../../core/pages.data';
+import { refreshAfterHydration } from '../../../core/refresh-after-hydration';
 import { SeoService, SITE_TITLE } from '../../../core/seo.service';
 
 export interface StaticPageRouteData {
@@ -47,6 +48,11 @@ export class StaticPage {
   });
 
   constructor() {
+    // This route is prerendered per-slug (ADR-002) — one seeded page, one static build-time
+    // snapshot — so it needs the same post-hydration reload as every other detail page; see
+    // refresh-after-hydration.ts.
+    refreshAfterHydration(this.data);
+
     effect(() => {
       const page = this.data.value();
       if (!page) return;

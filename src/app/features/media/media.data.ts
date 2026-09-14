@@ -1,6 +1,7 @@
 import { httpResource } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { API_URL } from '../../core/api.token';
+import { refreshAfterHydration } from '../../core/refresh-after-hydration';
 import { PagedData } from '../../core/paged-data';
 
 export interface AssetRef {
@@ -100,6 +101,10 @@ export class MediaData {
   });
 
   readonly pressDocs = httpResource<PagedData<DocumentItem>>(() => `${this.api}/documents?section=press&size=100`);
+
+  constructor() {
+    refreshAfterHydration(this.categories, this.news, this.articles, this.pressDocs);
+  }
 
   postDetail(slug: () => string) {
     return httpResource<PostDetail>(() => `${this.api}/posts/${slug()}`);

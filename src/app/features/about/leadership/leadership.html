@@ -3,9 +3,9 @@
 
 <section>
   <div class="wrap">
-    @if (data.leadershipStructure.isLoading()) {
+    @if (!data.leadershipStructure.hasValue() && data.leadershipStructure.isLoading()) {
       <p class="state">…</p>
-    } @else if (data.leadershipStructure.error()) {
+    } @else if (!data.leadershipStructure.hasValue() && data.leadershipStructure.error()) {
       <p class="state">{{ i18n.pick('تعذر تحميل الهيكل التنظيمي.', 'Could not load the org structure.') }}</p>
     } @else if ((data.leadershipStructure.value()?.length ?? 0) === 0) {
       <p class="state">{{ emptyMessage }}</p>

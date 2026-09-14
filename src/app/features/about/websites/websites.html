@@ -3,7 +3,7 @@
 
 <section>
   <div class="wrap">
-    @if (!data.categories.isLoading() && !data.categories.error() && categoryOptions().length > 0) {
+    @if ((data.categories.hasValue() || (!data.categories.isLoading() && !data.categories.error())) && categoryOptions().length > 0) {
       <ta-filter-chips
         [options]="categoryOptions()"
         [active]="data.category()"
@@ -13,9 +13,9 @@
       />
     }
 
-    @if (data.list.isLoading()) {
+    @if (!data.list.hasValue() && data.list.isLoading()) {
       <p class="state">{{ loadingMessage }}</p>
-    } @else if (data.list.error()) {
+    } @else if (!data.list.hasValue() && data.list.error()) {
       <p class="state">{{ errorMessage }}</p>
     } @else if (websites().length === 0) {
       <p class="state">{{ emptyMessage }}</p>

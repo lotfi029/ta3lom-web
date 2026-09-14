@@ -2,6 +2,7 @@ import { HttpClient, httpResource } from '@angular/common/http';
 import { Injectable, computed, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { API_URL } from './api.token';
+import { refreshAfterHydration } from './refresh-after-hydration';
 import { BilingualItem, readBilingualItems } from './bilingual-item';
 
 /**
@@ -35,6 +36,10 @@ export class SettingsData {
     const value = entry && 'value' in entry ? entry.value : undefined;
     return typeof value === 'string' && value.trim() ? value : null;
   });
+
+  constructor() {
+    refreshAfterHydration(this.settings);
+  }
 
   /** One editable bilingual list, e.g. `volunteer.areas` or `membership.benefits`. */
   items(key: string): BilingualItem[] {

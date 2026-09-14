@@ -1,6 +1,7 @@
 import { httpResource } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { API_URL } from '../../core/api.token';
+import { refreshAfterHydration } from '../../core/refresh-after-hydration';
 import { Locale, pick } from '../../core/i18n';
 import { PagedData } from '../../core/paged-data';
 
@@ -107,6 +108,18 @@ export class AboutData {
   readonly aboutItems = httpResource<PagedData<AboutItem>>(() => `${this.api}/about/items?size=100`);
 
   readonly leadershipStructure = httpResource<LeadershipTypeNode[]>(() => `${this.api}/leadership/structure`);
+
+  constructor() {
+    refreshAfterHydration(
+      this.governanceDocs,
+      this.reportsDocs,
+      this.assemblyDocs,
+      this.settings,
+      this.stats,
+      this.aboutItems,
+      this.leadershipStructure,
+    );
+  }
 
   documentFileUrl(id: string): string {
     return `${this.api}/documents/${id}/file`;

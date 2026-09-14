@@ -4,6 +4,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { map } from 'rxjs';
 import { I18nService } from '../../../core/i18n';
 import { SeoService, SITE_TITLE } from '../../../core/seo.service';
+import { refreshAfterHydration } from '../../../core/refresh-after-hydration';
 import { VideosData, VideoItem } from '../videos.data';
 import { Chip } from '../../../shared/ui/chip/chip';
 import { Image } from '../../../shared/ui/image/image';
@@ -57,6 +58,12 @@ export class VideoDetail {
   });
 
   constructor() {
+    // This route is prerendered per-id (ADR-002), so a direct link or hard refresh lands on the
+    // same stale-transfer-cache problem `refresh-after-hydration.ts` documents for the list
+    // resources — a build-time snapshot of this one video, replayed on hydration instead of
+    // refetched.
+    refreshAfterHydration(this.data);
+
     // SEO depends on the fetched video, so it runs as an effect rather than once in the
     // constructor — same reasoning as program-detail.ts.
     effect(() => {

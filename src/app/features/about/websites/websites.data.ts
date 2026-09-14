@@ -1,6 +1,7 @@
 import { httpResource } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { API_URL } from '../../../core/api.token';
+import { refreshAfterHydration } from '../../../core/refresh-after-hydration';
 import { PagedData } from '../../../core/paged-data';
 
 /** Just enough of the category to render a chip and a card badge. */
@@ -42,4 +43,8 @@ export class WebsitesData {
     const category = this.category();
     return `${this.api}/websites?size=100${category === 'all' ? '' : `&category=${category}`}`;
   });
+
+  constructor() {
+    refreshAfterHydration(this.categories, this.list);
+  }
 }

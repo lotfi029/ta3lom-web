@@ -3,9 +3,9 @@
 
 <section>
   <div class="wrap">
-    @if (data.aboutItems.isLoading()) {
+    @if (!data.aboutItems.hasValue() && data.aboutItems.isLoading()) {
       <p class="state">…</p>
-    } @else if (data.aboutItems.error()) {
+    } @else if (!data.aboutItems.hasValue() && data.aboutItems.error()) {
       <p class="state">{{ i18n.pick('تعذر تحميل المحتوى.', 'Could not load content.') }}</p>
     } @else if (!pageBody() && !hasAnyItems()) {
       <p class="state">{{ emptyMessage }}</p>

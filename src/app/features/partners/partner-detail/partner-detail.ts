@@ -4,6 +4,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { map } from 'rxjs';
 import { I18nService } from '../../../core/i18n';
 import { SeoService, SITE_TITLE } from '../../../core/seo.service';
+import { refreshAfterHydration } from '../../../core/refresh-after-hydration';
 import { PageHead } from '../../../shared/ui/page-head/page-head';
 import { Image } from '../../../shared/ui/image/image';
 import { Reveal } from '../../../shared/util/reveal.directive';
@@ -77,6 +78,12 @@ export class PartnerDetail {
   protected readonly monogram = computed(() => avatarInitial(this.name()));
 
   constructor() {
+    // This route is prerendered per-id (ADR-002), so a direct link or hard refresh lands on the
+    // same stale-transfer-cache problem `refresh-after-hydration.ts` documents for the list
+    // resources — a build-time snapshot of this one partner, replayed on hydration instead of
+    // refetched.
+    refreshAfterHydration(this.resource);
+
     // An effect, not a one-shot call: the name comes from the fetched partner, which is still in
     // flight at construction. Same reasoning as video-detail.ts and program-detail.ts.
     effect(() => {
