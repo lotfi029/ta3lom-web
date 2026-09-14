@@ -1,5 +1,6 @@
 import { HttpErrorResponse, HttpRequest, HttpResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
 import { describe, expect, it, vi } from 'vitest';
 import { of, throwError } from 'rxjs';
 import { authInterceptor } from './auth.interceptor';
@@ -12,9 +13,17 @@ import { AuthService } from './auth.service';
  */
 describe('authInterceptor', () => {
   function setup(authServiceStub: Partial<AuthService>) {
+    // M8, admin-dashboard-code-review.md: a failed refresh now navigates to /admin/login (see
+    // below), so every test needs a Router double — a real Router with no routes configured
+    // rejects navigateByUrl and leaves an unhandled rejection.
+    const navigateByUrl = vi.fn(() => Promise.resolve(true));
     TestBed.configureTestingModule({
-      providers: [{ provide: AuthService, useValue: authServiceStub }],
+      providers: [
+        { provide: AuthService, useValue: authServiceStub },
+        { provide: Router, useValue: { navigateByUrl } },
+      ],
     });
+    return { navigateByUrl };
   }
 
   it('attaches the bearer token to /admin requests when one is present', async () => {
@@ -72,11 +81,11 @@ describe('authInterceptor', () => {
     expect(result.status).toBe(200);
   });
 
-  it('when refresh itself 401s, clears the session, retries exactly once and does not loop', async () => {
+  it('when refresh itself 401s, clears the session, navigates to login, retries exactly once and does not loop', async () => {
     let calls = 0;
     const clearSession = vi.fn();
     const refresh = vi.fn(() => Promise.reject(new HttpErrorResponse({ status: 401 })));
-    setup({ accessToken: () => 'stale-token', refresh, clearSession } as unknown as AuthService);
+    const { navigateByUrl } = setup({ accessToken: () => 'stale-token', refresh, clearSession } as unknown as AuthService);
 
     const req = new HttpRequest('GET', '/admin/programs');
     const next = vi.fn(() => {
@@ -95,6 +104,10 @@ describe('authInterceptor', () => {
     expect(calls).toBe(1);
     expect(refresh).toHaveBeenCalledTimes(1);
     expect(clearSession).toHaveBeenCalledTimes(1);
+    // M8: previously nothing redirected here — the editor was left on the dashboard with no
+    // valid token, every further request 401ing, until they happened to trigger a navigation
+    // the route guard would catch.
+    expect(navigateByUrl).toHaveBeenCalledWith('/admin/login');
     expect(error).toBeInstanceOf(HttpErrorResponse);
   });
 

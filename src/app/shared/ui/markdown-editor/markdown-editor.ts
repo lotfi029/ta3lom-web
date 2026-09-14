@@ -21,7 +21,14 @@ import '@toast-ui/editor/dist/i18n/ar';
 import { I18nService } from '../../../core/i18n';
 import { MediaPickerService } from '../media-picker/media-picker.service';
 
-const MAX_CHARS = 60000; // ta3lom-api's bodyAr/bodyEn @MaxLength(60000)
+// ta3lom-api's bodyAr/bodyEn @MaxLength(60000). Exported so every screen that holds its own
+// bodyAr/bodyEn signal outside the Signal Forms model (MarkdownEditor's [(value)] two-way binds
+// a plain WritableSignal, never a FieldTree) can block submit before the API ever sees an
+// over-limit body — the character counter alone was decorative (R4.1,
+// admin-dashboard-code-review.md): it turned red past this point and nothing else happened, so a
+// long article failed to save with no on-screen reason at all once M2's mapSubmissionError gap
+// (now fixed) is also accounted for.
+export const MAX_CHARS = 60000;
 
 type ExecCommand = (command: string, payload?: Record<string, unknown>) => void;
 

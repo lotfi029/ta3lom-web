@@ -18,6 +18,9 @@ import { AdminOverviewData } from './overview.data';
   imports: [Button, AdminPageHeader],
   templateUrl: './overview.html',
   styleUrl: './overview.css',
+  // Component-scoped, not root (see overview.data.ts's header comment) — a fresh
+  // AdminOverviewData, and fresh KPI requests, every time this route is entered.
+  providers: [AdminOverviewData],
 })
 export class Overview {
   private readonly seo = inject(SeoService);

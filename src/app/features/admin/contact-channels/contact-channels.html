@@ -125,6 +125,7 @@
       <ta-button type="button" variant="lite" size="sm" (click)="startCreate()">+ {{ i18n.pick('إضافة قناة', 'Add channel') }}</ta-button>
     </div>
 
+    <ta-resource-state [loading]="data.list.isLoading()" [error]="!!data.list.error()" (retry)="data.list.reload()">
     @if (channels().length === 0) {
       <p class="state">{{ i18n.pick('لا توجد قنوات بعد.', 'No channels yet.') }}</p>
     } @else {
@@ -163,6 +164,7 @@
         </ng-template>
       </ta-reorder-list>
     }
+    </ta-resource-state>
   </section>
 
   <aside class="panel preview">
@@ -203,6 +205,9 @@
       <p>
         {{ i18n.pick('سيُحذف "' + target.labelAr + '" نهائيًا.', 'This will permanently delete "' + (target.labelEn || target.labelAr) + '".') }}
       </p>
+      @if (deleteError(); as message) {
+        <p class="form-banner" role="alert">{{ message }}</p>
+      }
       <div class="dialog-actions">
         <ta-button type="button" variant="ghost" size="sm" (click)="cancelDelete()">{{ i18n.pick('إلغاء', 'Cancel') }}</ta-button>
         <ta-button type="button" variant="primary" size="sm" [disabled]="deleting()" (click)="confirmDelete()">{{ i18n.pick('حذف', 'Delete') }}</ta-button>

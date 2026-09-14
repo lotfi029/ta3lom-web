@@ -6,6 +6,11 @@ import { PagedData } from './paged-data';
 
 export type AssetKind = 'image' | 'pdf' | 'youtube';
 
+/** The single source of truth for the media library's page size — media-library.html computes
+ *  its own page count (it doesn't use the shared `ta-data-table`, since a table can't render an
+ *  image grid) and used to duplicate this same `24` as a separate literal in two places. */
+export const MEDIA_PAGE_SIZE = 24;
+
 export interface AssetRef {
   id: string;
   kind: AssetKind;
@@ -56,7 +61,7 @@ export class AdminMediaData {
   readonly page = signal(1);
 
   readonly list = httpResource<PagedData<AssetRef>>(() => {
-    const params = new URLSearchParams({ page: String(this.page()), size: '24' });
+    const params = new URLSearchParams({ page: String(this.page()), size: String(MEDIA_PAGE_SIZE) });
     if (this.kindFilter()) params.set('kind', this.kindFilter()!);
     if (this.missingAltOnly()) params.set('missingAlt', 'true');
     return `${this.api}/admin/media?${params.toString()}`;

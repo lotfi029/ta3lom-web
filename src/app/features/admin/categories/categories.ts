@@ -10,10 +10,12 @@ import {
 import { I18nService } from '../../../core/i18n';
 import { SeoService } from '../../../core/seo.service';
 import { mapSubmissionError } from '../../../core/signal-forms.util';
+import { ToastService } from '../../../core/toast.service';
 import { AdminPageHeader } from '../../../shared/ui/admin-page-header/admin-page-header';
 import { Button } from '../../../shared/ui/button/button';
 import { Dialog } from '../../../shared/ui/dialog/dialog';
 import { ReorderList } from '../../../shared/ui/reorder-list/reorder-list';
+import { ResourceState } from '../../../shared/ui/resource-state/resource-state';
 import { CATEGORY_COLORS } from '../../../shared/util/category-colors';
 import { scrollToEditor } from '../../../shared/util/scroll-to-editor';
 
@@ -37,13 +39,14 @@ const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
  */
 @Component({
   selector: 'ta-admin-categories',
-  imports: [AdminPageHeader, Button, Dialog, ReorderList, FormRoot, FormField],
+  imports: [AdminPageHeader, Button, Dialog, ReorderList, ResourceState, FormRoot, FormField],
   templateUrl: './categories.html',
   styleUrl: './categories.css',
 })
 export class Categories {
   private readonly injector = inject(Injector);
   private readonly seo = inject(SeoService);
+  private readonly toast = inject(ToastService);
   protected readonly data = inject(AdminCategoriesData);
   protected readonly i18n = inject(I18nService);
 
@@ -202,6 +205,12 @@ export class Categories {
     } catch (error) {
       if (isConflict(error)) {
         this.deleteBlockedBy.set({ category, count: error.error.references.length });
+      } else {
+        // No confirm dialog on this screen (see the comment above) — nowhere for a message to
+        // sit and stay open, so a toast is the right fallback here, same as programs.ts's
+        // precondition-failure toast. Previously swallowed silently: the button did nothing,
+        // with no sign the click was even received (H1, admin-dashboard-code-review.md).
+        this.toast.show(this.i18n.pick('تعذّر الحذف. حاول مرة أخرى.', 'Could not delete. Please try again.'));
       }
     }
   }

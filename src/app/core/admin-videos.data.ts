@@ -54,6 +54,14 @@ export class AdminVideosData {
     return `${this.api}/admin/videos?${params.toString()}`;
   });
 
+  /** Reordering is global, not scoped by category — videos.service.ts's `reorder()` checks
+   *  `ids.length` against `prisma.video.count()`, the WHOLE table — so the reorder UI needs
+   *  every video regardless of `list`'s current page or category filter. R3 / 3.3
+   *  (admin-dashboard-code-review.md): the backend has always supported this; nothing in the
+   *  web admin called it, which is why a newly added video could never reach the home page's
+   *  strip without editing `sort` directly in the database. */
+  readonly allForReorder = httpResource<PagedData<Video>>(() => `${this.api}/admin/videos?size=1000`);
+
   async create(dto: CreateVideoDto): Promise<Video> {
     const video = await firstValueFrom(this.http.post<Video>(`${this.api}/admin/videos`, dto));
     this.list.reload();
@@ -68,6 +76,12 @@ export class AdminVideosData {
 
   async remove(id: string): Promise<void> {
     await firstValueFrom(this.http.delete<void>(`${this.api}/admin/videos/${id}`));
+    this.list.reload();
+  }
+
+  async reorder(ids: string[]): Promise<void> {
+    await firstValueFrom(this.http.patch<void>(`${this.api}/admin/videos/reorder`, { ids }));
+    this.allForReorder.reload();
     this.list.reload();
   }
 }

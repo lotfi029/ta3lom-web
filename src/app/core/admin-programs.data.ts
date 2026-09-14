@@ -81,6 +81,13 @@ export class AdminProgramsData {
     return `${this.api}/admin/programs?${params.toString()}`;
   });
 
+  /** Reordering is global, not scoped by category — programs.service.ts's `reorder()` checks
+   *  `ids.length` against the total program count, the WHOLE table — so the reorder UI needs
+   *  every program regardless of `list`'s current page or category filter. R3 / 3.3
+   *  (admin-dashboard-code-review.md): the backend has always supported this; nothing in the
+   *  web admin called it. */
+  readonly allForReorder = httpResource<PagedData<Program>>(() => `${this.api}/admin/programs?size=1000`);
+
   async get(id: string): Promise<Program> {
     return firstValueFrom(this.http.get<Program>(`${this.api}/admin/programs/${id}`));
   }
@@ -99,6 +106,12 @@ export class AdminProgramsData {
 
   async remove(id: string): Promise<void> {
     await firstValueFrom(this.http.delete<void>(`${this.api}/admin/programs/${id}`));
+    this.list.reload();
+  }
+
+  async reorder(ids: string[]): Promise<void> {
+    await firstValueFrom(this.http.patch<void>(`${this.api}/admin/programs/reorder`, { ids }));
+    this.allForReorder.reload();
     this.list.reload();
   }
 }

@@ -109,47 +109,53 @@
       </ta-button>
     </div>
 
-    @if ((resourceFor(scope).value()?.items.length ?? 0) === 0) {
-      <p class="state">{{ i18n.pick('لا توجد تصنيفات بعد.', 'No categories yet.') }}</p>
-    } @else {
-      <ta-reorder-list
-        [items]="resourceFor(scope).value()!.items"
-        [caption]="scopeLabels[scope]"
-        (reordered)="onReorder(scope, $event)"
-      >
-        <ng-template #item let-category>
-          <div class="cat-row">
-            <div class="cat-name">
-              <b>{{ category.nameAr }}</b>
-              <span class="muted">{{ category.nameEn || i18n.pick('لا يوجد اسم إنجليزي', 'No English name') }}</span>
+    <ta-resource-state
+      [loading]="resourceFor(scope).isLoading()"
+      [error]="!!resourceFor(scope).error()"
+      (retry)="resourceFor(scope).reload()"
+    >
+      @if ((resourceFor(scope).value()?.items.length ?? 0) === 0) {
+        <p class="state">{{ i18n.pick('لا توجد تصنيفات بعد.', 'No categories yet.') }}</p>
+      } @else {
+        <ta-reorder-list
+          [items]="resourceFor(scope).value()!.items"
+          [caption]="scopeLabels[scope]"
+          (reordered)="onReorder(scope, $event)"
+        >
+          <ng-template #item let-category>
+            <div class="cat-row">
+              <div class="cat-name">
+                <b>{{ category.nameAr }}</b>
+                <span class="muted">{{ category.nameEn || i18n.pick('لا يوجد اسم إنجليزي', 'No English name') }}</span>
+              </div>
+              <span class="mono slug">{{ category.slug }}</span>
+              <span class="usage" [id]="'usage-' + category.id">{{ category.usageCount }} {{ i18n.pick('استخدام', 'in use') }}</span>
+              <span class="swatch-preview" [style.background]="category.color"></span>
+              <div class="row-actions">
+                <button
+                  type="button"
+                  class="link-btn"
+                  [attr.aria-label]="i18n.pick('تعديل ' + category.nameAr, 'Edit ' + (category.nameEn || category.nameAr))"
+                  (click)="startEdit(scope, category)"
+                >
+                  {{ i18n.pick('تعديل', 'Edit') }}
+                </button>
+                <button
+                  type="button"
+                  class="link-btn danger"
+                  [disabled]="category.usageCount > 0"
+                  [attr.aria-describedby]="category.usageCount > 0 ? 'usage-' + category.id : null"
+                  [attr.aria-label]="i18n.pick('حذف ' + category.nameAr, 'Delete ' + (category.nameEn || category.nameAr))"
+                  (click)="requestDelete(category)"
+                >
+                  {{ i18n.pick('حذف', 'Delete') }}
+                </button>
+              </div>
             </div>
-            <span class="mono slug">{{ category.slug }}</span>
-            <span class="usage" [id]="'usage-' + category.id">{{ category.usageCount }} {{ i18n.pick('استخدام', 'in use') }}</span>
-            <span class="swatch-preview" [style.background]="category.color"></span>
-            <div class="row-actions">
-              <button
-                type="button"
-                class="link-btn"
-                [attr.aria-label]="i18n.pick('تعديل ' + category.nameAr, 'Edit ' + (category.nameEn || category.nameAr))"
-                (click)="startEdit(scope, category)"
-              >
-                {{ i18n.pick('تعديل', 'Edit') }}
-              </button>
-              <button
-                type="button"
-                class="link-btn danger"
-                [disabled]="category.usageCount > 0"
-                [attr.aria-describedby]="category.usageCount > 0 ? 'usage-' + category.id : null"
-                [attr.aria-label]="i18n.pick('حذف ' + category.nameAr, 'Delete ' + (category.nameEn || category.nameAr))"
-                (click)="requestDelete(category)"
-              >
-                {{ i18n.pick('حذف', 'Delete') }}
-              </button>
-            </div>
-          </div>
-        </ng-template>
-      </ta-reorder-list>
-    }
+          </ng-template>
+        </ta-reorder-list>
+      }
+    </ta-resource-state>
   </section>
 }
 

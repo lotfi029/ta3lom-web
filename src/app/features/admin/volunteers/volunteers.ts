@@ -8,6 +8,7 @@ import { Submission } from '../../../core/admin-submissions.data';
 import { AdminPageHeader } from '../../../shared/ui/admin-page-header/admin-page-header';
 import { BilingualListEditor } from '../../../shared/ui/bilingual-list-editor/bilingual-list-editor';
 import { DataTable } from '../../../shared/ui/data-table/data-table';
+import { ResourceState } from '../../../shared/ui/resource-state/resource-state';
 
 /**
  * FR-26's other half. /admin/submissions lists every form; this screen is the volunteer view —
@@ -17,7 +18,7 @@ import { DataTable } from '../../../shared/ui/data-table/data-table';
  */
 @Component({
   selector: 'ta-admin-volunteers',
-  imports: [AdminPageHeader, BilingualListEditor, DataTable],
+  imports: [AdminPageHeader, BilingualListEditor, DataTable, ResourceState],
   templateUrl: './volunteers.html',
   styleUrl: './volunteers.css',
 })
@@ -64,6 +65,7 @@ export class Volunteers {
 
   protected setHandledFilter(value: string): void {
     this.data.handledFilter.set(value === '' ? null : value === 'true');
+    this.data.page.set(1);
   }
 
   /** The button's visible text AND, per SC 2.5.3, part of its accessible name. */

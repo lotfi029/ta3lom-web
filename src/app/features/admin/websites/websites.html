@@ -131,6 +131,11 @@
   </p>
 }
 
+<ta-resource-state
+  [loading]="data.list.isLoading() || categoriesData.websiteCategories.isLoading()"
+  [error]="!!data.list.error() || !!categoriesData.websiteCategories.error()"
+  (retry)="data.list.reload(); categoriesData.websiteCategories.reload()"
+>
 @for (group of groups(); track group.category?.id ?? 'none') {
   <section class="panel">
     <div class="panel-head">
@@ -182,6 +187,7 @@
     }
   </section>
 }
+</ta-resource-state>
 
 <ta-dialog [open]="deleteTarget() !== null" labelledBy="del-site-title" (closed)="cancelDelete()">
   @if (deleteTarget(); as target) {
@@ -191,6 +197,9 @@
         {{ i18n.pick('سيُحذف "' + target.nameAr + '" نهائيًا. لن يُحذف الشعار المرتبط به.',
                       'This will permanently delete "' + (target.nameEn || target.nameAr) + '". Its logo asset will not be deleted.') }}
       </p>
+      @if (deleteError(); as message) {
+        <p class="form-banner" role="alert">{{ message }}</p>
+      }
       <div class="dialog-actions">
         <ta-button type="button" variant="ghost" size="sm" (click)="cancelDelete()">{{ i18n.pick('إلغاء', 'Cancel') }}</ta-button>
         <ta-button type="button" variant="primary" size="sm" [disabled]="deleting()" (click)="confirmDelete()">{{ i18n.pick('حذف', 'Delete') }}</ta-button>

@@ -5,12 +5,15 @@ import { AssetRef } from '../../../core/admin-media.data';
 import { I18nService } from '../../../core/i18n';
 import { SeoService } from '../../../core/seo.service';
 import { mapSubmissionError } from '../../../core/signal-forms.util';
+import { ToastService } from '../../../core/toast.service';
+import { createDeleteFlow } from '../../../core/delete-flow';
 import { AdminPageHeader } from '../../../shared/ui/admin-page-header/admin-page-header';
 import { Button } from '../../../shared/ui/button/button';
 import { Dialog } from '../../../shared/ui/dialog/dialog';
 import { MediaPickerService } from '../../../shared/ui/media-picker/media-picker.service';
-import { MarkdownEditor } from '../../../shared/ui/markdown-editor/markdown-editor';
+import { MAX_CHARS, MarkdownEditor } from '../../../shared/ui/markdown-editor/markdown-editor';
 import { ReorderList } from '../../../shared/ui/reorder-list/reorder-list';
+import { ResourceState } from '../../../shared/ui/resource-state/resource-state';
 import { scrollToEditor } from '../../../shared/util/scroll-to-editor';
 
 interface PartnerFormModel {
@@ -34,7 +37,7 @@ const HTTPS_URL_PATTERN = /^https:\/\/.+/;
  *  per 05-admin-shell.md's screen note) — validated as a 4-digit string, not a number/date. */
 @Component({
   selector: 'ta-admin-partners',
-  imports: [AdminPageHeader, Button, Dialog, FormField, FormRoot, MarkdownEditor, ReorderList],
+  imports: [AdminPageHeader, Button, Dialog, FormField, FormRoot, MarkdownEditor, ReorderList, ResourceState],
   templateUrl: './partners.html',
   styleUrl: './partners.css',
 })
@@ -42,6 +45,7 @@ export class Partners {
   private readonly injector = inject(Injector);
   private readonly seo = inject(SeoService);
   private readonly picker = inject(MediaPickerService);
+  private readonly toast = inject(ToastService);
   protected readonly data = inject(AdminPartnersData);
   protected readonly i18n = inject(I18nService);
 
@@ -72,8 +76,11 @@ export class Partners {
   protected readonly editingPartner = signal<Partner | null>(null);
   protected readonly saving = signal(false);
   protected readonly logo = signal<AssetRef | null>(null);
-  protected readonly deleteTarget = signal<Partner | null>(null);
-  protected readonly deleting = signal(false);
+  private readonly deleteFlow = createDeleteFlow<Partner>((partner) => this.data.remove(partner.id), this.i18n);
+  protected readonly deleteTarget = this.deleteFlow.target;
+  protected readonly deleting = this.deleteFlow.deleting;
+  protected readonly deleteError = this.deleteFlow.error;
+  protected readonly deleteReferences = this.deleteFlow.references;
 
   protected readonly model = signal<PartnerFormModel>(this.emptyModel());
   protected readonly partnerForm = form(this.model, (f) => {
@@ -167,9 +174,21 @@ export class Partners {
     };
   }
 
+  /** bodyAr/bodyEn live outside partnerForm (MarkdownEditor's [(value)] two-way binds a plain
+   *  WritableSignal, never a FieldTree) — see posts.ts's identical guard for the full reasoning. */
+  private bodyOverLimit(): boolean {
+    return this.bodyAr().length > MAX_CHARS || this.bodyEn().length > MAX_CHARS;
+  }
+
   protected async onSubmit(): Promise<void> {
     const type = this.editingType();
     if (!type) return;
+    if (this.bodyOverLimit()) {
+      this.toast.show(
+        this.i18n.pick(`النص يتجاوز الحد الأقصى (${MAX_CHARS} حرفًا). اختصره ثم حاول مرة أخرى.`, `The text exceeds the limit (${MAX_CHARS} characters). Shorten it and try again.`),
+      );
+      return;
+    }
     this.saving.set(true);
     const ok = await submit(this.partnerForm, {
       action: async () => {
@@ -204,22 +223,14 @@ export class Partners {
   }
 
   protected requestDelete(partner: Partner): void {
-    this.deleteTarget.set(partner);
+    this.deleteFlow.request(partner);
   }
 
   protected cancelDelete(): void {
-    this.deleteTarget.set(null);
+    this.deleteFlow.cancel();
   }
 
-  protected async confirmDelete(): Promise<void> {
-    const target = this.deleteTarget();
-    if (!target) return;
-    this.deleting.set(true);
-    try {
-      await this.data.remove(target.id);
-      this.deleteTarget.set(null);
-    } finally {
-      this.deleting.set(false);
-    }
+  protected confirmDelete(): Promise<void> {
+    return this.deleteFlow.confirm();
   }
 }

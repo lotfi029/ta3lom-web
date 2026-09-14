@@ -148,10 +148,15 @@ Rules: the same asset cannot be attached twice to one owner — the API returns 
 should not offer it in the first place. Removing detaches; it never deletes the underlying asset.
 Order is `sort`, sent to the API as a full ordered id array.
 
-While an item is being created it has no id, so attachments are held in the draft and posted
-after the entity exists. The simpler alternative — save the entity first, then attach — is what
-the prototype does and what the implementation should do too: the "Add" button creates a draft
-row immediately, so an id always exists.
+While an item is being created it has no id, so the draft entity is saved (if it hasn't been
+already) only once an asset is actually chosen — the picker opens first, and cancelling it
+creates nothing. An earlier version of this document said the opposite: that the "Add" button
+should create the draft row immediately, before the picker even opens, "so an id always exists".
+That was implemented, and it was a bug (H4, the code-review remediation) — click "Add", open the
+picker, change your mind, hit Cancel, and a real empty draft was already posted and stayed behind
+forever, since cancelling the edit only resets the screen's local signals. For an item that
+already exists, saving the draft is a no-op that returns the existing id either way; this only
+changes behaviour for a brand-new, not-yet-saved item.
 
 ---
 

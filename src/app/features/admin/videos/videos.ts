@@ -6,12 +6,15 @@ import { AdminVideosData, CreateVideoDto, Video } from '../../../core/admin-vide
 import { I18nService } from '../../../core/i18n';
 import { SeoService } from '../../../core/seo.service';
 import { mapSubmissionError } from '../../../core/signal-forms.util';
+import { createDeleteFlow } from '../../../core/delete-flow';
 import { youtubeIdFrom } from '../../../shared/util/youtube-id';
 import { AdminPageHeader } from '../../../shared/ui/admin-page-header/admin-page-header';
 import { Button } from '../../../shared/ui/button/button';
 import { DataTable } from '../../../shared/ui/data-table/data-table';
+import { ResourceState } from '../../../shared/ui/resource-state/resource-state';
 import { Dialog } from '../../../shared/ui/dialog/dialog';
 import { MediaPickerService } from '../../../shared/ui/media-picker/media-picker.service';
+import { ReorderList } from '../../../shared/ui/reorder-list/reorder-list';
 import { StatusPill, StatusPillState } from '../../../shared/ui/status-pill/status-pill';
 
 interface VideoFormModel {
@@ -31,7 +34,7 @@ const DURATION_PATTERN = /^\d{1,2}:\d{2}$/;
 
 @Component({
   selector: 'ta-admin-videos',
-  imports: [AdminPageHeader, Button, DataTable, Dialog, FormField, FormRoot, StatusPill],
+  imports: [AdminPageHeader, Button, DataTable, ResourceState, Dialog, FormField, FormRoot, ReorderList, StatusPill],
   templateUrl: './videos.html',
   styleUrl: './videos.css',
 })
@@ -52,8 +55,11 @@ export class Videos {
   protected readonly isCreating = signal(false);
   protected readonly saving = signal(false);
   protected readonly thumbnail = signal<AssetRef | null>(null);
-  protected readonly deleteTarget = signal<Video | null>(null);
-  protected readonly deleting = signal(false);
+  private readonly deleteFlow = createDeleteFlow<Video>((video) => this.data.remove(video.id), this.i18n);
+  protected readonly deleteTarget = this.deleteFlow.target;
+  protected readonly deleting = this.deleteFlow.deleting;
+  protected readonly deleteError = this.deleteFlow.error;
+  protected readonly deleteReferences = this.deleteFlow.references;
   protected readonly youtubeError = signal<string | null>(null);
 
   protected readonly model = signal<VideoFormModel>(this.emptyModel());
@@ -189,23 +195,19 @@ export class Videos {
     if (ok) this.cancelEdit();
   }
 
+  protected async onReorder(ids: string[]): Promise<void> {
+    await this.data.reorder(ids);
+  }
+
   protected requestDelete(video: Video): void {
-    this.deleteTarget.set(video);
+    this.deleteFlow.request(video);
   }
 
   protected cancelDelete(): void {
-    this.deleteTarget.set(null);
+    this.deleteFlow.cancel();
   }
 
-  protected async confirmDelete(): Promise<void> {
-    const target = this.deleteTarget();
-    if (!target) return;
-    this.deleting.set(true);
-    try {
-      await this.data.remove(target.id);
-      this.deleteTarget.set(null);
-    } finally {
-      this.deleting.set(false);
-    }
+  protected confirmDelete(): Promise<void> {
+    return this.deleteFlow.confirm();
   }
 }

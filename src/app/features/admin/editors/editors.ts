@@ -5,9 +5,11 @@ import { AuthService } from '../../../core/auth.service';
 import { I18nService } from '../../../core/i18n';
 import { SeoService } from '../../../core/seo.service';
 import { mapSubmissionError } from '../../../core/signal-forms.util';
+import { createDeleteFlow } from '../../../core/delete-flow';
 import { AdminPageHeader } from '../../../shared/ui/admin-page-header/admin-page-header';
 import { Button } from '../../../shared/ui/button/button';
 import { DataTable } from '../../../shared/ui/data-table/data-table';
+import { ResourceState } from '../../../shared/ui/resource-state/resource-state';
 import { Dialog } from '../../../shared/ui/dialog/dialog';
 
 interface EditorFormModel {
@@ -28,7 +30,7 @@ interface EditorFormModel {
  */
 @Component({
   selector: 'ta-admin-editors',
-  imports: [AdminPageHeader, Button, DataTable, Dialog, FormField, FormRoot],
+  imports: [AdminPageHeader, Button, DataTable, ResourceState, Dialog, FormField, FormRoot],
   templateUrl: './editors.html',
   styleUrl: './editors.css',
 })
@@ -52,8 +54,11 @@ export class Editors {
   protected readonly editing = signal<Editor | null>(null);
   protected readonly isCreating = signal(false);
   protected readonly saving = signal(false);
-  protected readonly deleteTarget = signal<Editor | null>(null);
-  protected readonly deleting = signal(false);
+  private readonly deleteFlow = createDeleteFlow<Editor>((editor) => this.data.remove(editor.id), this.i18n);
+  protected readonly deleteTarget = this.deleteFlow.target;
+  protected readonly deleting = this.deleteFlow.deleting;
+  protected readonly deleteError = this.deleteFlow.error;
+  protected readonly deleteReferences = this.deleteFlow.references;
 
   private readonly currentEditorId = computed(() => this.auth.currentEditor()?.id ?? null);
   private readonly adminCount = computed(() => (this.data.list.value()?.items ?? []).filter((e) => e.role === 'admin').length);
@@ -168,22 +173,14 @@ export class Editors {
   }
 
   protected requestDelete(editor: Editor): void {
-    this.deleteTarget.set(editor);
+    this.deleteFlow.request(editor);
   }
 
   protected cancelDelete(): void {
-    this.deleteTarget.set(null);
+    this.deleteFlow.cancel();
   }
 
-  protected async confirmDelete(): Promise<void> {
-    const target = this.deleteTarget();
-    if (!target) return;
-    this.deleting.set(true);
-    try {
-      await this.data.remove(target.id);
-      this.deleteTarget.set(null);
-    } finally {
-      this.deleting.set(false);
-    }
+  protected confirmDelete(): Promise<void> {
+    return this.deleteFlow.confirm();
   }
 }

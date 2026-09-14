@@ -1,8 +1,9 @@
 <ta-admin-page-header [heading]="title" [description]="lede" />
 
 <div class="panel">
+  <ta-resource-state [loading]="data.list.isLoading()" [error]="!!data.list.error()" (retry)="data.list.reload()">
   @if ((data.list.value()?.items.length ?? 0) === 0) {
-    <p class="state">{{ i18n.pick('جارٍ التحميل…', 'Loading…') }}</p>
+    <p class="state">{{ i18n.pick('لا توجد إحصائيات بعد.', 'No statistics yet.') }}</p>
   } @else {
     <ul class="stat-list">
       @for (stat of data.list.value()!.items; track stat.key) {
@@ -58,4 +59,5 @@
       }
     </ul>
   }
+  </ta-resource-state>
 </div>

@@ -93,20 +93,23 @@
 <section class="panel">
   <h2>{{ i18n.pick('الصفحات', 'Pages') }}</h2>
 
-  @for (page of pagesData.list.value()?.items ?? []; track page.id) {
-    <div class="page-row">
-      <div class="page-name">
-        <b>{{ pageLabel(page) }}</b>
-        <span class="mono slug" dir="ltr">/{{ page.slug }}</span>
+  <ta-resource-state [loading]="pagesData.list.isLoading()" [error]="!!pagesData.list.error()" (retry)="pagesData.list.reload()">
+    @for (page of pagesData.list.value()?.items ?? []; track page.id) {
+      <div class="page-row">
+        <div class="page-name">
+          <b>{{ pageLabel(page) }}</b>
+          <span class="mono slug" dir="ltr">/{{ page.slug }}</span>
+        </div>
+        <button type="button" class="link-btn" [attr.aria-label]="i18n.pick('تعديل ' + pageLabel(page), 'Edit ' + pageLabel(page))" (click)="startEditPage(page)">
+          {{ i18n.pick('تعديل', 'Edit') }}
+        </button>
       </div>
-      <button type="button" class="link-btn" [attr.aria-label]="i18n.pick('تعديل ' + pageLabel(page), 'Edit ' + pageLabel(page))" (click)="startEditPage(page)">
-        {{ i18n.pick('تعديل', 'Edit') }}
-      </button>
-    </div>
 
-  }
+    }
+  </ta-resource-state>
 </section>
 
+<ta-resource-state [loading]="itemsData.list.isLoading()" [error]="!!itemsData.list.error()" (retry)="itemsData.list.reload()">
 @for (kind of kinds; track kind) {
   <section class="panel">
     <div class="panel-head">
@@ -155,12 +158,16 @@
     }
   </section>
 }
+</ta-resource-state>
 
 <ta-dialog [open]="deleteTarget() !== null" labelledBy="del-item-title" (closed)="cancelDelete()">
   @if (deleteTarget(); as target) {
     <div class="modal-box">
       <h2 id="del-item-title">{{ i18n.pick('حذف البند؟', 'Delete this item?') }}</h2>
       <p>{{ i18n.pick('سيُحذف "' + target.titleAr + '" نهائيًا. لا يمكن التراجع عن هذا الإجراء.', 'This will permanently delete "' + (target.titleEn || target.titleAr) + '". This cannot be undone.') }}</p>
+      @if (deleteError(); as message) {
+        <p class="form-banner" role="alert">{{ message }}</p>
+      }
       <div class="dialog-actions">
         <ta-button type="button" variant="ghost" size="sm" (click)="cancelDelete()">{{ i18n.pick('إلغاء', 'Cancel') }}</ta-button>
         <ta-button type="button" variant="primary" size="sm" [disabled]="deleting()" (click)="confirmDelete()">{{ i18n.pick('حذف', 'Delete') }}</ta-button>

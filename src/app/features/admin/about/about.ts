@@ -5,11 +5,14 @@ import { AdminPage, AdminPagesData } from '../../../core/admin-pages.data';
 import { I18nService } from '../../../core/i18n';
 import { SeoService } from '../../../core/seo.service';
 import { mapSubmissionError } from '../../../core/signal-forms.util';
+import { ToastService } from '../../../core/toast.service';
+import { createDeleteFlow } from '../../../core/delete-flow';
 import { AdminPageHeader } from '../../../shared/ui/admin-page-header/admin-page-header';
 import { Button } from '../../../shared/ui/button/button';
 import { Dialog } from '../../../shared/ui/dialog/dialog';
-import { MarkdownEditor } from '../../../shared/ui/markdown-editor/markdown-editor';
+import { MAX_CHARS, MarkdownEditor } from '../../../shared/ui/markdown-editor/markdown-editor';
 import { ReorderList } from '../../../shared/ui/reorder-list/reorder-list';
+import { ResourceState } from '../../../shared/ui/resource-state/resource-state';
 import { scrollToEditor } from '../../../shared/util/scroll-to-editor';
 
 interface ItemFormModel {
@@ -30,13 +33,14 @@ interface ItemFormModel {
  */
 @Component({
   selector: 'ta-admin-about',
-  imports: [AdminPageHeader, Button, Dialog, FormField, FormRoot, MarkdownEditor, ReorderList],
+  imports: [AdminPageHeader, Button, Dialog, FormField, FormRoot, MarkdownEditor, ReorderList, ResourceState],
   templateUrl: './about.html',
   styleUrl: './about.css',
 })
 export class About {
   private readonly injector = inject(Injector);
   private readonly seo = inject(SeoService);
+  private readonly toast = inject(ToastService);
   protected readonly pagesData = inject(AdminPagesData);
   protected readonly itemsData = inject(AdminAboutItemsData);
   protected readonly i18n = inject(I18nService);
@@ -84,6 +88,16 @@ export class About {
   protected async savePage(): Promise<void> {
     const page = this.editingPage();
     if (!page) return;
+    // pageBodyAr/pageBodyEn are plain signals (MarkdownEditor's [(value)], not a FieldTree) and
+    // this flow has no Signal Forms banner to fall back onto at all — an over-limit save here
+    // failed with literally no error path (R4.1, admin-dashboard-code-review.md), worse than the
+    // Signal-Forms screens that at least have mapSubmissionError's root-level fallback.
+    if (this.pageBodyAr().length > MAX_CHARS || this.pageBodyEn().length > MAX_CHARS) {
+      this.toast.show(
+        this.i18n.pick(`النص يتجاوز الحد الأقصى (${MAX_CHARS} حرفًا). اختصره ثم حاول مرة أخرى.`, `The text exceeds the limit (${MAX_CHARS} characters). Shorten it and try again.`),
+      );
+      return;
+    }
     this.pageSaving.set(true);
     try {
       await this.pagesData.update(page.id, {
@@ -95,6 +109,10 @@ export class About {
         metaDescEn: this.pageMetaDescEn() || undefined,
       });
       this.editingPage.set(null);
+    } catch {
+      // Was a bare try/finally — the same shape H1 found on eleven delete flows, here on a save
+      // instead: a failure left the form open with no message and the spinner simply stopped.
+      this.toast.show(this.i18n.pick('تعذّر حفظ الصفحة. حاول مرة أخرى.', 'Could not save the page. Please try again.'));
     } finally {
       this.pageSaving.set(false);
     }
@@ -104,8 +122,11 @@ export class About {
   protected readonly editingKind = signal<AboutItemKind | null>(null);
   protected readonly editingItem = signal<AboutItem | null>(null);
   protected readonly itemSaving = signal(false);
-  protected readonly deleteTarget = signal<AboutItem | null>(null);
-  protected readonly deleting = signal(false);
+  private readonly deleteFlow = createDeleteFlow<AboutItem>((item) => this.itemsData.remove(item.id), this.i18n);
+  protected readonly deleteTarget = this.deleteFlow.target;
+  protected readonly deleting = this.deleteFlow.deleting;
+  protected readonly deleteError = this.deleteFlow.error;
+  protected readonly deleteReferences = this.deleteFlow.references;
 
   protected readonly model = signal<ItemFormModel>(this.emptyModel());
   protected readonly itemForm = form(this.model, (f) => {
@@ -231,22 +252,14 @@ export class About {
   }
 
   protected requestDelete(item: AboutItem): void {
-    this.deleteTarget.set(item);
+    this.deleteFlow.request(item);
   }
 
   protected cancelDelete(): void {
-    this.deleteTarget.set(null);
+    this.deleteFlow.cancel();
   }
 
-  protected async confirmDelete(): Promise<void> {
-    const target = this.deleteTarget();
-    if (!target) return;
-    this.deleting.set(true);
-    try {
-      await this.itemsData.remove(target.id);
-      this.deleteTarget.set(null);
-    } finally {
-      this.deleting.set(false);
-    }
+  protected confirmDelete(): Promise<void> {
+    return this.deleteFlow.confirm();
   }
 }

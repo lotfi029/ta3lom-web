@@ -62,14 +62,15 @@ export class AdminPostsData {
   private readonly http = inject(HttpClient);
   private readonly api = inject(API_URL);
 
-  readonly categoryFilter = signal<string | null>(null);
-  readonly kindFilter = signal<PostKind | null>(null);
   readonly page = signal(1);
 
+  // Category/kind filter signals used to live here but nothing ever set them — posts.html has no
+  // filter chips (unlike programs/videos/media, this table shows both kinds together with a
+  // `kind` column instead of a separate page per kind), so `category`/`kind` query params were
+  // dead capability, never reachable from the UI. Removed rather than left as an unused surface;
+  // add them back, with filter chips, if this screen ever needs to filter its own list.
   readonly list = httpResource<PagedData<Post>>(() => {
     const params = new URLSearchParams({ page: String(this.page()), size: '50' });
-    if (this.categoryFilter()) params.set('category', this.categoryFilter()!);
-    if (this.kindFilter()) params.set('kind', this.kindFilter()!);
     return `${this.api}/admin/posts?${params.toString()}`;
   });
 
