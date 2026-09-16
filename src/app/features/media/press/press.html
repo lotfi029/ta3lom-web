@@ -12,7 +12,11 @@
 
   <section class="contact-section">
     <h2>{{ contactHeading }}</h2>
-    @if (directChannels().length === 0) {
+    @if (contactChannels.list.isLoading()) {
+      <p class="state">…</p>
+    } @else if (contactChannels.list.error()) {
+      <p class="state">{{ contactLoadError }}</p>
+    } @else if (directChannels().length === 0) {
       <p class="state">{{ contactUnavailable }}</p>
     } @else {
       <ul class="contact-list">

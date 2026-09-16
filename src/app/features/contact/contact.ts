@@ -42,7 +42,7 @@ export class Contact {
   protected readonly i18n = inject(I18nService);
   private readonly seo = inject(SeoService);
   private readonly data = inject(ContactData);
-  private readonly contactChannels = inject(ContactChannelsData);
+  protected readonly contactChannels = inject(ContactChannelsData);
   private readonly settings = inject(SettingsData);
 
   protected readonly title = this.i18n.pick('تواصل معنا', 'Contact us');
@@ -83,6 +83,10 @@ export class Contact {
   protected readonly channelsUnavailable = this.i18n.pick(
     'معلومات التواصل غير متاحة حاليًا.',
     'Contact information is currently unavailable.',
+  );
+  protected readonly channelsLoadError = this.i18n.pick(
+    'تعذر تحميل معلومات التواصل.',
+    'Could not load contact information.',
   );
 
   protected readonly messageTypes: { value: MessageType; label: string }[] = [

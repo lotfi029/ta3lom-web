@@ -14,7 +14,7 @@
         <button
           #trigger
           type="button"
-          (click)="toggle(group.id)"
+          (click)="open(group.id)"
           [attr.aria-expanded]="expanded(group.id)"
           [attr.aria-controls]="group.id"
         >

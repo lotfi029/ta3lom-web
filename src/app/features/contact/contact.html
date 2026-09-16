@@ -137,7 +137,11 @@
 
       <aside class="aside" taReveal>
         <h2 class="visually-hidden">{{ channelsHeading }}</h2>
-        @if (directChannels().length === 0) {
+        @if (contactChannels.list.isLoading()) {
+          <p class="state">…</p>
+        } @else if (contactChannels.list.error()) {
+          <p class="state">{{ channelsLoadError }}</p>
+        } @else if (directChannels().length === 0) {
           <p class="state">{{ channelsUnavailable }}</p>
         } @else {
           <!-- A description list, as the prototype has it: the channel label describes its value.

@@ -15,7 +15,7 @@ import { DocList, DocListItem } from '../../../shared/ui/doc-list/doc-list';
 export class Press {
   protected readonly i18n = inject(I18nService);
   protected readonly data = inject(MediaData);
-  private readonly contactChannels = inject(ContactChannelsData);
+  protected readonly contactChannels = inject(ContactChannelsData);
   private readonly seo = inject(SeoService);
 
   protected readonly title = this.i18n.pick('الملف الصحفي', 'Press kit');
@@ -29,6 +29,10 @@ export class Press {
   protected readonly contactUnavailable = this.i18n.pick(
     'معلومات التواصل غير متاحة حاليًا.',
     'Contact information is currently unavailable.',
+  );
+  protected readonly contactLoadError = this.i18n.pick(
+    'تعذر تحميل معلومات التواصل.',
+    'Could not load contact information.',
   );
 
   protected readonly docs = computed<DocListItem[]>(() =>

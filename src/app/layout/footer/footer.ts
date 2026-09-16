@@ -14,7 +14,7 @@ import { IconName, isIconName } from '../../shared/ui/icon/icon.data';
 })
 export class Footer {
   private readonly i18n = inject(I18nService);
-  private readonly contactChannels = inject(ContactChannelsData);
+  protected readonly contactChannels = inject(ContactChannelsData);
 
   protected readonly logoAlt = this.i18n.pick('شعار جمعية التعلم الإلكتروني', 'E-Learning Association logo');
   protected readonly about = this.i18n.pick(
@@ -59,6 +59,10 @@ export class Footer {
   protected readonly contactUnavailable = this.i18n.pick(
     'معلومات التواصل غير متاحة حاليًا.',
     'Contact information is currently unavailable.',
+  );
+  protected readonly contactLoadError = this.i18n.pick(
+    'تعذر تحميل معلومات التواصل.',
+    'Could not load contact information.',
   );
 
   /** Null for an unrecognised key, so a platform the icon set has not caught up with falls through

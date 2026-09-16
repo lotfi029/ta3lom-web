@@ -10,7 +10,7 @@ import {
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideRouter } from '@angular/router';
 import { routes } from './app.routes';
-import { provideClientHydration } from '@angular/platform-browser';
+import { provideClientHydration, withNoHttpTransferCache } from '@angular/platform-browser';
 import { authInterceptor } from './core/auth.interceptor';
 import { errorInterceptor } from './core/error.interceptor';
 import { I18nService } from './core/i18n';
@@ -23,7 +23,11 @@ export const appConfig: ApplicationConfig = {
     provideZonelessChangeDetection(),
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes),
-    provideClientHydration(),
+    // Without this, Angular serializes every build-time httpResource() response into an
+    // ng-state script and the hydrated client reuses it instead of refetching — silently
+    // contradicting docs/architecture/02-routing-and-rendering.md's "the hydrated app then
+    // refetches" guarantee. See e2e/transfer-cache.spec.ts for the regression test.
+    provideClientHydration(withNoHttpTransferCache()),
     // errorInterceptor first so it sees the response last (Angular unwinds interceptors
     // in reverse order), after authInterceptor has already had its one 401-retry attempt.
     provideHttpClient(withInterceptors([errorInterceptor, authInterceptor])),

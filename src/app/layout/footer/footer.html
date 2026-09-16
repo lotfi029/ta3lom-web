@@ -16,7 +16,7 @@
         <a routerLink="/videos">{{ videosLabel }}</a>
         <a routerLink="/media/news">{{ mediaLabel }}</a>
         <a routerLink="/partners">{{ partnersLabel }}</a>
-        <a [routerLink]="['/']" fragment="donate">{{ donateLabel }}</a>
+        <a routerLink="/donate">{{ donateLabel }}</a>
       </div>
 
       <div>
@@ -30,7 +30,11 @@
 
       <div>
         <h4>{{ contactLabel }}</h4>
-        @if (hasContactInfo()) {
+        @if (contactChannels.list.isLoading()) {
+          <p class="empty">…</p>
+        } @else if (contactChannels.list.error()) {
+          <p class="empty">{{ contactLoadError }}</p>
+        } @else if (hasContactInfo()) {
           @for (channel of directChannels(); track channel.id) {
             @if (channel.url) {
               <a [href]="channel.url" class="mono" dir="ltr">{{ channel.value }}</a>
