@@ -131,14 +131,16 @@
   gap: var(--space-3);
 }
 
-.tile {
+/* asset-tile, not tile: base.css's global .tile (16:9 + overflow: hidden, for public posters)
+   was clipping this grid's caption and Delete/Alt-text row. Keep the whole family renamed. */
+.asset-tile {
   border-radius: var(--r);
   overflow: hidden;
   background: var(--gray);
   position: relative;
 }
 
-.tile-main {
+.asset-tile-main {
   /* Shared by the <button> (picker mode) and <figure> (library mode, non-interactive) cases —
      figure's default browser margin is reset here too. */
   display: block;
@@ -152,15 +154,15 @@
   position: relative;
 }
 
-.tile-main:disabled {
+.asset-tile-main:disabled {
   cursor: default;
 }
 
-.tile.selectable .tile-main {
+.asset-tile.selectable .asset-tile-main {
   cursor: pointer;
 }
 
-.tile.selectable .tile-main:hover {
+.asset-tile.selectable .asset-tile-main:hover {
   border-color: var(--brand);
 }
 
@@ -216,7 +218,7 @@
   color: var(--bg);
 }
 
-.tile-actions {
+.asset-tile-actions {
   display: flex;
   gap: var(--space-3);
   padding: var(--space-2) var(--space-3);

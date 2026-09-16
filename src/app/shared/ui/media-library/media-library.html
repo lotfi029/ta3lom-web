@@ -84,7 +84,7 @@
 } @else {
   <div class="grid">
     @for (asset of data.list.value()!.items; track asset.id) {
-      <div class="tile" [class.selectable]="pickerMode()">
+      <div class="asset-tile" [class.selectable]="pickerMode()">
         <ng-template #tileContent>
           <span class="badge kind">{{ kindLabels[asset.kind] }}</span>
           @if (asset.kind === 'image' && !asset.altAr?.trim()) {
@@ -110,16 +110,16 @@
              reader — in library mode (not pickerMode) these tiles are static, non-interactive
              thumbnails, so they render as a plain figure instead. -->
         @if (pickerMode()) {
-          <button type="button" class="tile-main" (click)="onTileClick(asset)" [attr.aria-label]="assetLabel(asset)">
+          <button type="button" class="asset-tile-main" (click)="onTileClick(asset)" [attr.aria-label]="assetLabel(asset)">
             <ng-container [ngTemplateOutlet]="tileContent" />
           </button>
         } @else {
-          <figure class="tile-main" [attr.aria-label]="assetLabel(asset)">
+          <figure class="asset-tile-main" [attr.aria-label]="assetLabel(asset)">
             <ng-container [ngTemplateOutlet]="tileContent" />
           </figure>
         }
         @if (!pickerMode()) {
-          <div class="tile-actions">
+          <div class="asset-tile-actions">
             @if (asset.kind === 'image') {
               <button
                 type="button"
