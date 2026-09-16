@@ -38,8 +38,8 @@ export class Home {
   protected readonly leadStart = this.i18n.pick('فكرتك تتعلّم.', 'Your idea, learning.');
   protected readonly leadAccent = this.i18n.pick('بكل بساطة.', 'Made simple.');
   protected readonly lede = this.i18n.pick(
-    'منصة واحدة تبسّط المواد التعليمية لكل طالب وأسرة ومعلّم، وتستثمر التقنية الحديثة في إيصال المعرفة — من أول خطوة حتى إتقان المهارة.',
-    'One platform that simplifies learning for every student, family and teacher — using modern technology to deliver knowledge from the first step to mastery.',
+    'جمعية تعليمية ملتزمة بتحسين التعليم وتمكين كل فرد من تحقيق إمكانياته الكاملة. نعمل على توفير الفرص التعليمية للجميع، بغض النظر عن الخلفية أو الظروف الاجتماعية. نحن نؤمن بقيم العدالة والتعاون والاحترام والابتكار. من خلال برامجنا ومبادراتنا، نسعى لبناء مجتمع متعلم ومزدهر.',
+    'An educational association committed to improving education and empowering every individual to reach their full potential. We work to provide educational opportunities for everyone, regardless of background or social circumstances. We believe in justice, collaboration, respect and innovation. Through our programs and initiatives, we strive to build an educated, thriving community.',
   );
   protected readonly cta1 = this.i18n.pick('استكشف البرامج', 'Explore programs');
   protected readonly cta2 = this.i18n.pick('من نحن', 'About us');
@@ -65,7 +65,13 @@ export class Home {
   ];
 
   protected readonly statsLabel = this.i18n.pick('أثرنا بالأرقام', 'Our impact in numbers');
-  protected readonly statsTitle = this.i18n.pick('منذ التأسيس وحتى نهاية 2024', 'From founding through end of 2024');
+  /** Year only, computed from the visitor's own clock — no hardcoded year to go stale each
+   *  January (see footer.ts's `year` for the same pattern). */
+  protected readonly currentYear = new Date().getFullYear();
+  protected readonly statsTitle = this.i18n.pick(
+    `منذ التأسيس.. أثرٌ مستمر حتى ${this.currentYear}`,
+    `A continuing impact since our founding, through ${this.currentYear}`,
+  );
   protected readonly beneficiariesWord = this.i18n.pick('مستفيد', 'beneficiaries');
 
   protected readonly programsLabel = this.i18n.pick('البرامج', 'Programs');
