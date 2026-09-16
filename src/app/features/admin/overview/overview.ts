@@ -57,6 +57,10 @@ export class Overview {
   protected readonly neverBuiltLabel = this.i18n.pick('لم يُطلب أي تحديث بعد.', 'No rebuild has been requested yet.');
   protected readonly stateRunningLabel = this.i18n.pick('قيد التنفيذ على الأرجح', 'Likely still running');
   protected readonly stateIdleLabel = this.i18n.pick('على الأرجح اكتمل', 'Likely settled');
+  protected readonly statePendingLabel = this.i18n.pick(
+    'بانتظار الجدولة التلقائية',
+    'Queued for the next automatic rebuild',
+  );
 
   protected readonly rebuildThrottleMessage = this.i18n.pick(
     'تم تجاوز عدد طلبات إعادة البناء المسموح به. حاول لاحقًا.',

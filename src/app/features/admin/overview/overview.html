@@ -51,7 +51,9 @@
 
     <span class="mono last-build" [attr.aria-live]="justRequested() ? 'polite' : null">
       @if (data.rebuildStatus.value(); as status) {
-        @if (status.lastBuildAt) {
+        @if (status.state === 'pending') {
+          {{ statePendingLabel }}
+        } @else if (status.lastBuildAt) {
           {{ lastRequestedLabel }}: {{ formatBuildTime(status.lastBuildAt) }}
           ·
           {{ status.state === 'running' ? stateRunningLabel : stateIdleLabel }}

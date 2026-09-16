@@ -72,6 +72,54 @@ RewriteRule ^(ar|en)/admin(/.*)?$ /$1/index.html [L]
 # No further rewriting — every remaining /ar/... and /en/... path is a real prerendered file
 # on disk. The admin tree above is the one exception, and the only one.
 
+# --- 5. Compression and caching ---------------------------------------------------------
+#
+# Every <IfModule> below fails SILENTLY if the module isn't loaded — that's Apache's own
+# behavior, not a choice made here. If Hostinger doesn't have mod_expires/mod_headers/
+# mod_deflate enabled, these blocks are simply skipped and nothing breaks, but nothing
+# improves either. Verify with `curl -I` against the live host after deploy; this file's
+# syntax can only be checked locally, not whether these headers actually appear.
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/css text/plain text/xml
+  AddOutputFilterByType DEFLATE application/javascript application/json application/xml
+  AddOutputFilterByType DEFLATE image/svg+xml
+</IfModule>
+
+<IfModule mod_expires.c>
+  ExpiresActive On
+
+  # Angular's build output fingerprints every JS/CSS filename with a content hash
+  # (angular.json's outputHashing: "all"), so the same URL never changes content —
+  # safe to cache for a year.
+  ExpiresByType application/javascript "access plus 1 year"
+  ExpiresByType text/css "access plus 1 year"
+
+  # Images and fonts are NOT fingerprinted (media-library uploads keep their original
+  # filename), so a replaced file at the same URL must not be stuck behind a long cache.
+  ExpiresByType image/png "access plus 30 days"
+  ExpiresByType image/jpeg "access plus 30 days"
+  ExpiresByType image/webp "access plus 30 days"
+  ExpiresByType image/svg+xml "access plus 30 days"
+  ExpiresByType image/x-icon "access plus 30 days"
+  ExpiresByType font/woff2 "access plus 30 days"
+
+  # Prerendered HTML is a build-time snapshot (ADR-002) — it must revalidate on every
+  # visit, or a returning visitor's browser cache freezes published content in place.
+  ExpiresByType text/html "access plus 0 seconds"
+</IfModule>
+
+<IfModule mod_headers.c>
+  <FilesMatch "\.(js|css)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+  <FilesMatch "\.(png|jpe?g|webp|svg|ico|woff2)$">
+    Header set Cache-Control "public, max-age=2592000"
+  </FilesMatch>
+  <FilesMatch "\.html$">
+    Header set Cache-Control "public, max-age=0, must-revalidate"
+  </FilesMatch>
+</IfModule>
+
 # ---------------------------------------------------------------------------------------
 # KNOWN GAPS — not fixable from this repo, listed here rather than silently passed over.
 #

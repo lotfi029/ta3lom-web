@@ -11,10 +11,14 @@ import { PagedData } from '../../../core/paged-data';
  * to know whether the build actually succeeded. `state` is a heuristic ("running" for ten
  * minutes after a dispatch, then "idle"), not a real status. The overview screen's copy must
  * say "requested", never "successful" — see overview.html.
+ *
+ * 'pending' is new (Phase 3): an admin write marked the site dirty and the debounced scheduler
+ * hasn't dispatched a rebuild for it yet — the state an editor actually wants to know ("is MY
+ * change queued?"), distinct from 'running' (a dispatch already went out) and 'idle' (settled).
  */
 export interface RebuildStatus {
   lastBuildAt: string | null;
-  state: 'idle' | 'running';
+  state: 'idle' | 'pending' | 'running';
   /** False when the API has no GITHUB_DISPATCH_TOKEN/REPO — every dispatch would 503, so the
    *  screen disables the control rather than offering a button that can only fail. Optional so
    *  an older API that predates the flag degrades to "assume configured" rather than disabling

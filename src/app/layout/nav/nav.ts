@@ -54,7 +54,14 @@ export class Nav implements OnDestroy {
     return this.activeId() === id;
   }
 
-  private open(id: string): void {
+  /**
+   * Idempotent open, not a flip. A real pointer click always fires `mouseenter` (which already
+   * opens the group) before the `click` event itself — so a toggle here would close what the
+   * hover just opened, and every mouse click on a trigger would flicker the panel open then
+   * immediately shut. Closing stays exclusively the job of hover-out, Escape, outside-click and
+   * focus-out; a click can only open or no-op.
+   */
+  protected open(id: string): void {
     clearTimeout(this.closeTimer);
     this.activeId.set(id);
   }
@@ -81,11 +88,6 @@ export class Nav implements OnDestroy {
 
   protected onFocusIn(id: string): void {
     this.open(id);
-  }
-
-  protected toggle(id: string): void {
-    clearTimeout(this.closeTimer);
-    this.activeId.update((current) => (current === id ? null : id));
   }
 
   /** Closes once focus leaves the group entirely (e.g. Tab past the last link). */

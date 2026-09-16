@@ -92,6 +92,51 @@ async function fetchSlugs(path) {
   return body.items.map((item) => item.slug);
 }
 
+/** Reads `.total` off the standard { items, total, page, size } envelope — used by NEVER_EMPTY
+ *  below, which only cares about the count, not the items themselves. */
+async function countOf(path) {
+  const res = await fetch(`${API_URL}${path}`);
+  if (!res.ok) {
+    throw new Error(`${path} -> HTTP ${res.status}`);
+  }
+  const body = await res.json();
+  return body.total;
+}
+
+/** GET /leadership/structure returns an array of category nodes (board, staff, ...), each with
+ *  its own `members` array and nested `children` — not the paged envelope countOf() reads, so this
+ *  sums members across the whole tree instead. */
+async function fetchLeadershipMemberCount() {
+  const res = await fetch(`${API_URL}/leadership/structure`);
+  if (!res.ok) {
+    throw new Error(`/leadership/structure -> HTTP ${res.status}`);
+  }
+  const nodes = await res.json();
+  const count = (list) => list.reduce((sum, node) => sum + node.members.length + count(node.children ?? []), 0);
+  return count(nodes);
+}
+
+/**
+ * Collections that must never be empty on a successful build. The fetches in main() below only
+ * fail on a network error or a non-OK HTTP status — a `200` with zero items is a valid response as
+ * far as they're concerned, and until now nothing checked further. That is exactly how the live
+ * site went empty before: a build ran while every collection legitimately returned `200` with
+ * `items: []`, and every page faithfully rendered "nothing here yet" — which then got published as
+ * the source of truth.
+ *
+ * Scoped to collections with real published content as of this writing (confirmed against the
+ * live API) — news, articles, partners and press documents are still genuinely empty, so adding
+ * them here today would fail every build. Add an entry once real content exists for it; this
+ * array is deliberately the one place to edit, not logic scattered through the file.
+ */
+const NEVER_EMPTY = [
+  { name: 'programs', check: () => countOf('/programs?size=1') },
+  { name: 'videos', check: () => countOf('/videos?size=1') },
+  { name: 'leadership members', check: () => fetchLeadershipMemberCount() },
+  { name: 'reports documents', check: () => countOf('/documents?section=reports&size=1') },
+];
+const MIN_COUNT = 1;
+
 function localePath(locale, route) {
   return `/${locale}${route === '/' ? '' : route}`;
 }
@@ -176,6 +221,28 @@ async function main() {
     console.error(`routes.mjs: could not reach the API at ${API_URL} to build the route list.`);
     console.error(err instanceof Error ? err.message : err);
     console.error('A silent partial prerender is worse than no build — failing loudly (ADR-002).');
+    process.exitCode = 1;
+    return;
+  }
+
+  try {
+    for (const { name, check } of NEVER_EMPTY) {
+      const count = await check();
+      if (count < MIN_COUNT) {
+        console.error(
+          `routes.mjs: refusing to build — "${name}" has ${count} published item(s), minimum is ${MIN_COUNT}.`,
+        );
+        console.error(
+          'A build that silently publishes an empty collection is worse than a failed build ' +
+            '(this is literally how the live site went empty before).',
+        );
+        process.exitCode = 1;
+        return;
+      }
+    }
+  } catch (err) {
+    console.error(`routes.mjs: could not verify published-content counts against ${API_URL}.`);
+    console.error(err instanceof Error ? err.message : err);
     process.exitCode = 1;
     return;
   }
