@@ -99,21 +99,36 @@ function clickButton(fixture: ComponentFixture<MediaLibrary>, text: string): voi
   fixture.detectChanges();
 }
 
+/** Clicks the tile itself — the whole-tile "View" affordance, not a separate button. */
+function clickTile(fixture: ComponentFixture<MediaLibrary>): void {
+  const el = fixture.nativeElement as HTMLElement;
+  const tile = el.querySelector<HTMLButtonElement>('.asset-tile-main');
+  if (!tile) throw new Error('No .asset-tile-main button found');
+  tile.click();
+  fixture.detectChanges();
+}
+
 describe('MediaLibrary — asset tile actions', () => {
-  it('renders View, Alt text and Delete buttons for an image, in library mode', () => {
+  it('renders only Alt text and Delete in the action row for an image, in library mode', () => {
     const { el } = setup([IMAGE_ASSET]);
 
     const buttons = Array.from(el.querySelectorAll('.asset-tile-actions button')).map((b) => b.textContent?.trim());
-    expect(buttons).toContain('عرض');
-    expect(buttons).toContain('النص البديل');
-    expect(buttons).toContain('حذف');
+    expect(buttons).toEqual(['النص البديل', 'حذف']);
   });
 
-  it('renders View and Delete, but not Alt text, for a non-image asset', () => {
+  it('renders only Delete in the action row for a non-image asset', () => {
     const { el } = setup([PDF_ASSET]);
 
     const buttons = Array.from(el.querySelectorAll('.asset-tile-actions button')).map((b) => b.textContent?.trim());
-    expect(buttons).toEqual(['عرض', 'حذف']);
+    expect(buttons).toEqual(['حذف']);
+  });
+
+  it('renders the tile itself as a button labelled with the View action, in library mode', () => {
+    const { el } = setup([PDF_ASSET]);
+
+    const tile = el.querySelector<HTMLButtonElement>('.asset-tile-main');
+    expect(tile?.tagName).toBe('BUTTON');
+    expect(tile?.getAttribute('aria-label')).toBe('عرض PDF — report.pdf');
   });
 
   it('never uses the bare "tile" class, which collides with the global public-tile styles', () => {
@@ -134,10 +149,10 @@ describe('MediaLibrary — asset tile actions', () => {
 });
 
 describe('MediaLibrary — asset preview', () => {
-  it('opens the preview dialog on View, showing the real filename', () => {
+  it('opens the preview dialog when the tile itself is clicked, showing the real filename', () => {
     const { fixture, el } = setup([PDF_ASSET]);
 
-    clickButton(fixture, 'عرض');
+    clickTile(fixture);
 
     const dialogs = openDialogs(el);
     expect(dialogs).toHaveLength(1);
@@ -156,7 +171,7 @@ describe('MediaLibrary — asset preview', () => {
   it('closes the preview when Alt text is opened afterwards', () => {
     const { fixture, el } = setup([IMAGE_ASSET]);
 
-    clickButton(fixture, 'عرض');
+    clickTile(fixture);
     expect(openDialogs(el)).toHaveLength(1);
 
     clickButton(fixture, 'النص البديل');
@@ -169,7 +184,7 @@ describe('MediaLibrary — asset preview', () => {
   it('closes the preview when Delete is opened afterwards', async () => {
     const { fixture, el } = setup([PDF_ASSET]);
 
-    clickButton(fixture, 'عرض');
+    clickTile(fixture);
     expect(openDialogs(el)).toHaveLength(1);
 
     clickButton(fixture, 'حذف');

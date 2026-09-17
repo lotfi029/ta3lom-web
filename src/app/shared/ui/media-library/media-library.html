@@ -84,7 +84,7 @@
 } @else {
   <div class="grid">
     @for (asset of data.list.value()!.items; track asset.id) {
-      <div class="asset-tile" [class.selectable]="pickerMode()">
+      <div class="asset-tile">
         <ng-template #tileContent>
           <span class="badge kind">{{ kindLabels[asset.kind] }}</span>
           @if (asset.kind === 'image' && !asset.altAr?.trim()) {
@@ -110,23 +110,26 @@
           }
         </ng-template>
 
-        <!-- A permanently-disabled <button> announces as unavailable/broken to a screen
-             reader — in library mode (not pickerMode) these tiles are static, non-interactive
-             thumbnails, so they render as a plain figure instead. -->
+        <!-- Both modes render a real, interactive button now — picker mode selects the asset
+             (or opens the alt dialog first, via onTileClick), library mode opens the read-only
+             preview directly via openPreview. Each aria-label names the action, not just the
+             asset, since clicking the tile now does something either way. -->
         @if (pickerMode()) {
           <button type="button" class="asset-tile-main" (click)="onTileClick(asset)" [attr.aria-label]="assetLabel(asset)">
             <ng-container [ngTemplateOutlet]="tileContent" />
           </button>
         } @else {
-          <figure class="asset-tile-main" [attr.aria-label]="assetLabel(asset)">
+          <button
+            type="button"
+            class="asset-tile-main"
+            (click)="openPreview(asset)"
+            [attr.aria-label]="i18n.pick('عرض ' + assetLabel(asset), 'View ' + assetLabel(asset))"
+          >
             <ng-container [ngTemplateOutlet]="tileContent" />
-          </figure>
+          </button>
         }
         @if (!pickerMode()) {
           <div class="asset-tile-actions">
-            <button type="button" class="link-btn" (click)="openPreview(asset)">
-              {{ i18n.pick('عرض', 'View') }}
-            </button>
             @if (asset.kind === 'image') {
               <button
                 type="button"

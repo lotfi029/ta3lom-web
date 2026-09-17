@@ -1446,7 +1446,7 @@ export interface components {
             /** @description Reset failedCount and lockedUntil — unblocks a locked-out editor */
             unlock?: boolean;
         };
-        AssetRefDto: {
+        AdminAssetDto: {
             id: string;
             /** @enum {string} */
             kind: "image" | "pdf" | "youtube";
@@ -1456,6 +1456,12 @@ export interface components {
             altEn: string | null;
             width: number | null;
             height: number | null;
+            mime: string | null;
+            originalName: string | null;
+            sizeBytes: number | null;
+            uploadedBy: string | null;
+            /** Format: date-time */
+            createdAt: string;
         };
         CreateYoutubeAssetDto: {
             /** @description 11-character YouTube video id, not a URL */
@@ -1621,6 +1627,17 @@ export interface components {
             /** Format: uuid */
             assetId?: string | null;
             published?: boolean;
+        };
+        AssetRefDto: {
+            id: string;
+            /** @enum {string} */
+            kind: "image" | "pdf" | "youtube";
+            url: string | null;
+            externalId: string | null;
+            altAr: string | null;
+            altEn: string | null;
+            width: number | null;
+            height: number | null;
         };
         PartnerResponseDto: {
             id: string;
@@ -2072,7 +2089,10 @@ export interface operations {
     };
     MediaController_streamFile: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Force Content-Disposition: attachment with the real filename, instead of the default inline rendering. */
+                download?: boolean;
+            };
             header?: never;
             path: {
                 id: string;
@@ -2103,7 +2123,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AssetRefDto"];
+                    "application/json": components["schemas"]["AdminAssetDto"];
                 };
             };
         };
@@ -2126,7 +2146,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AssetRefDto"];
+                    "application/json": components["schemas"]["AdminAssetDto"];
                 };
             };
         };
@@ -2174,7 +2194,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AssetRefDto"];
+                    "application/json": components["schemas"]["AdminAssetDto"];
                 };
             };
         };
