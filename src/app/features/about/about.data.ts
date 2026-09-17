@@ -4,6 +4,7 @@ import { API_URL } from '../../core/api.token';
 import { refreshAfterHydration } from '../../core/refresh-after-hydration';
 import { Locale, pick } from '../../core/i18n';
 import { PagedData } from '../../core/paged-data';
+import { formatBytes } from '../../shared/util/format-bytes';
 
 export interface AssetRef {
   id: string;
@@ -124,18 +125,6 @@ export class AboutData {
   documentFileUrl(id: string): string {
     return `${this.api}/documents/${id}/file`;
   }
-}
-
-function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  const units = ['KB', 'MB', 'GB'];
-  let value = bytes / 1024;
-  let unitIndex = 0;
-  while (value >= 1024 && unitIndex < units.length - 1) {
-    value /= 1024;
-    unitIndex++;
-  }
-  return `${value.toFixed(1)} ${units[unitIndex]}`;
 }
 
 function fileKind(originalName: string | null): string {

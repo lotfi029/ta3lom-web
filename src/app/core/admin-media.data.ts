@@ -22,6 +22,20 @@ export interface AssetRef {
   height: number | null;
 }
 
+/**
+ * What the four admin endpoints (upload, youtube, list, alt) actually return — ta3lom-api's
+ * AdminAssetDto, five columns MediaAsset always stored but AssetRefDto never exposed (that DTO
+ * is embedded by every public content module, so widening it would ripple outward for a need
+ * only this admin screen has). All five are null for `kind: 'youtube'`, exactly like `url`.
+ */
+export interface AdminAsset extends AssetRef {
+  mime: string | null;
+  originalName: string | null;
+  sizeBytes: number | null;
+  uploadedBy: string | null;
+  createdAt: string;
+}
+
 export interface AssetReference {
   entity: string;
   id: string;
@@ -43,7 +57,7 @@ export interface InUseErrorBody {
   references: AssetReference[];
 }
 
-export type UploadEvent = { kind: 'progress'; percent: number } | { kind: 'done'; asset: AssetRef };
+export type UploadEvent = { kind: 'progress'; percent: number } | { kind: 'done'; asset: AdminAsset };
 
 /**
  * shared/ui/media-library (the grid, reused by /admin/media and the picker dialog) and any
@@ -60,7 +74,7 @@ export class AdminMediaData {
   readonly missingAltOnly = signal(false);
   readonly page = signal(1);
 
-  readonly list = httpResource<PagedData<AssetRef>>(() => {
+  readonly list = httpResource<PagedData<AdminAsset>>(() => {
     const params = new URLSearchParams({ page: String(this.page()), size: String(MEDIA_PAGE_SIZE) });
     if (this.kindFilter()) params.set('kind', this.kindFilter()!);
     if (this.missingAltOnly()) params.set('missingAlt', 'true');
@@ -76,7 +90,7 @@ export class AdminMediaData {
 
     return new Observable<UploadEvent>((subscriber) => {
       const sub = this.http
-        .post<AssetRef>(`${this.api}/admin/media/upload`, formData, { reportProgress: true, observe: 'events' })
+        .post<AdminAsset>(`${this.api}/admin/media/upload`, formData, { reportProgress: true, observe: 'events' })
         .subscribe({
           next: (event) => {
             if (event.type === HttpEventType.UploadProgress && event.total) {
@@ -92,12 +106,12 @@ export class AdminMediaData {
     });
   }
 
-  async registerYoutube(externalId: string): Promise<AssetRef> {
-    return firstValueFrom(this.http.post<AssetRef>(`${this.api}/admin/media/youtube`, { externalId }));
+  async registerYoutube(externalId: string): Promise<AdminAsset> {
+    return firstValueFrom(this.http.post<AdminAsset>(`${this.api}/admin/media/youtube`, { externalId }));
   }
 
-  async updateAlt(id: string, altAr: string, altEn?: string | null): Promise<AssetRef> {
-    const asset = await firstValueFrom(this.http.patch<AssetRef>(`${this.api}/admin/media/${id}/alt`, { altAr, altEn }));
+  async updateAlt(id: string, altAr: string, altEn?: string | null): Promise<AdminAsset> {
+    const asset = await firstValueFrom(this.http.patch<AdminAsset>(`${this.api}/admin/media/${id}/alt`, { altAr, altEn }));
     this.list.reload();
     return asset;
   }
@@ -111,5 +125,12 @@ export class AdminMediaData {
   async remove(id: string): Promise<void> {
     await firstValueFrom(this.http.delete<void>(`${this.api}/admin/media/${id}`));
     this.list.reload();
+  }
+
+  /** `?download=1` forces `Content-Disposition: attachment` with the asset's real filename —
+   *  see ta3lom-api's media.controller.ts. Without it the same URL renders inline, which is
+   *  what asset.url (no query string) is for everywhere else (markdown embeds, thumbnails). */
+  fileDownloadUrl(id: string): string {
+    return `${this.api}/media/${id}/file?download=1`;
   }
 }
