@@ -1,7 +1,7 @@
 import { LOCALE_ID, provideZonelessChangeDetection, signal } from '@angular/core';
-import { TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { describe, expect, it, vi } from 'vitest';
-import { AdminMediaData, AssetRef } from '../../../core/admin-media.data';
+import { AdminAsset, AdminMediaData } from '../../../core/admin-media.data';
 import { PagedData } from '../../../core/paged-data';
 import { MediaLibrary } from './media-library';
 
@@ -16,7 +16,7 @@ import { MediaLibrary } from './media-library';
  * pins both halves: the actions are actually rendered, AND the collision-prone bare `tile` class
  * is gone, so a future edit here can't quietly reintroduce it.
  */
-const IMAGE_ASSET: AssetRef = {
+const IMAGE_ASSET: AdminAsset = {
   id: 'asset-1',
   kind: 'image',
   url: 'https://cdn.example.com/asset-1.jpg',
@@ -25,9 +25,14 @@ const IMAGE_ASSET: AssetRef = {
   altEn: 'photo',
   width: 800,
   height: 600,
+  mime: 'image/jpeg',
+  originalName: 'photo.jpg',
+  sizeBytes: 123_456,
+  uploadedBy: 'editor@ta3lom.sa',
+  createdAt: '2026-01-01T00:00:00.000Z',
 };
 
-const PDF_ASSET: AssetRef = {
+const PDF_ASSET: AdminAsset = {
   id: 'asset-2',
   kind: 'pdf',
   url: 'https://cdn.example.com/asset-2.pdf',
@@ -36,27 +41,33 @@ const PDF_ASSET: AssetRef = {
   altEn: null,
   width: null,
   height: null,
+  mime: 'application/pdf',
+  originalName: 'report.pdf',
+  sizeBytes: 654_321,
+  uploadedBy: null,
+  createdAt: '2026-01-02T00:00:00.000Z',
 };
 
-function setup(assets: AssetRef[]) {
-  const page: PagedData<AssetRef> = { items: assets, total: assets.length, page: 1, size: 24 };
-  const listValue = signal<PagedData<AssetRef> | undefined>(page);
-  const listError = signal<unknown>(undefined);
-  const listLoading = signal(false);
-
-  const adminMediaData = {
+function stubData(assets: AdminAsset[]) {
+  const page: PagedData<AdminAsset> = { items: assets, total: assets.length, page: 1, size: 24 };
+  return {
     kindFilter: signal<'image' | 'pdf' | 'youtube' | null>(null),
     missingAltOnly: signal(false),
     page: signal(1),
     list: {
-      isLoading: listLoading,
-      error: listError,
-      value: listValue,
+      isLoading: signal(false),
+      error: signal<unknown>(undefined),
+      value: signal<PagedData<AdminAsset> | undefined>(page),
       reload: vi.fn(),
     },
-    getReferences: vi.fn(),
+    getReferences: vi.fn().mockResolvedValue({ assetId: '', total: 0, references: [] }),
     remove: vi.fn(),
+    fileDownloadUrl: (id: string) => `https://api.example.test/media/${id}/file?download=1`,
   };
+}
+
+function setup(assets: AdminAsset[], pickerMode = false) {
+  const adminMediaData = stubData(assets);
 
   TestBed.configureTestingModule({
     providers: [
@@ -67,24 +78,42 @@ function setup(assets: AssetRef[]) {
   });
 
   const fixture = TestBed.createComponent(MediaLibrary);
+  if (pickerMode) fixture.componentRef.setInput('pickerMode', true);
   fixture.detectChanges();
   return { fixture, el: fixture.nativeElement as HTMLElement };
 }
 
+/** Every `<dialog>` in the fixture that currently has the native `open` attribute — including
+ *  the one inside the nested `<ta-asset-preview>`, which renders its own `ta-dialog`. */
+function openDialogs(el: HTMLElement): HTMLDialogElement[] {
+  return Array.from(el.querySelectorAll('dialog')).filter((d) => d.hasAttribute('open'));
+}
+
+function clickButton(fixture: ComponentFixture<MediaLibrary>, text: string): void {
+  const el = fixture.nativeElement as HTMLElement;
+  const button = Array.from(el.querySelectorAll<HTMLButtonElement>('.asset-tile-actions button')).find(
+    (b) => b.textContent?.trim() === text,
+  );
+  if (!button) throw new Error(`No action button with text "${text}"`);
+  button.click();
+  fixture.detectChanges();
+}
+
 describe('MediaLibrary — asset tile actions', () => {
-  it('renders a Delete button and an Alt text button for an image, in library mode', () => {
+  it('renders View, Alt text and Delete buttons for an image, in library mode', () => {
     const { el } = setup([IMAGE_ASSET]);
 
     const buttons = Array.from(el.querySelectorAll('.asset-tile-actions button')).map((b) => b.textContent?.trim());
-    expect(buttons).toContain('حذف');
+    expect(buttons).toContain('عرض');
     expect(buttons).toContain('النص البديل');
+    expect(buttons).toContain('حذف');
   });
 
-  it('renders only a Delete button for a non-image asset (no alt text to edit)', () => {
+  it('renders View and Delete, but not Alt text, for a non-image asset', () => {
     const { el } = setup([PDF_ASSET]);
 
     const buttons = Array.from(el.querySelectorAll('.asset-tile-actions button')).map((b) => b.textContent?.trim());
-    expect(buttons).toEqual(['حذف']);
+    expect(buttons).toEqual(['عرض', 'حذف']);
   });
 
   it('never uses the bare "tile" class, which collides with the global public-tile styles', () => {
@@ -98,29 +127,57 @@ describe('MediaLibrary — asset tile actions', () => {
     expect(el.querySelector('.asset-tile-actions')).not.toBeNull();
   });
 
-  it('does not render a Delete button in picker mode', () => {
-    const page: PagedData<AssetRef> = { items: [IMAGE_ASSET], total: 1, page: 1, size: 24 };
-    const adminMediaData = {
-      kindFilter: signal<'image' | 'pdf' | 'youtube' | null>(null),
-      missingAltOnly: signal(false),
-      page: signal(1),
-      list: { isLoading: signal(false), error: signal(undefined), value: signal(page), reload: vi.fn() },
-      getReferences: vi.fn(),
-      remove: vi.fn(),
-    };
+  it('does not render an action row at all in picker mode', () => {
+    const { el } = setup([IMAGE_ASSET], true);
+    expect(el.querySelector('.asset-tile-actions')).toBeNull();
+  });
+});
 
-    TestBed.configureTestingModule({
-      providers: [
-        provideZonelessChangeDetection(),
-        { provide: LOCALE_ID, useValue: 'ar' },
-        { provide: AdminMediaData, useValue: adminMediaData },
-      ],
-    });
-    const fixture = TestBed.createComponent(MediaLibrary);
-    fixture.componentRef.setInput('pickerMode', true);
+describe('MediaLibrary — asset preview', () => {
+  it('opens the preview dialog on View, showing the real filename', () => {
+    const { fixture, el } = setup([PDF_ASSET]);
+
+    clickButton(fixture, 'عرض');
+
+    const dialogs = openDialogs(el);
+    expect(dialogs).toHaveLength(1);
+    expect(dialogs[0].textContent).toContain('report.pdf');
+  });
+
+  /**
+   * The preview is a fourth dialog alongside alt/delete/references, each backed by a real
+   * `showModal()` — media-library.ts documents these as mutually exclusive by construction.
+   * Unlike a real browser, jsdom's polyfilled `<dialog>` (test-setup.ts) does not itself stop a
+   * second `showModal()` from opening while the DOM still shows a first one `open` — so this
+   * guards the app's OWN bookkeeping (openPreview clearing pendingAltAsset/deleteTarget/
+   * deleteReferences, and the Alt text / Delete triggers clearing previewAsset), not a browser
+   * guarantee.
+   */
+  it('closes the preview when Alt text is opened afterwards', () => {
+    const { fixture, el } = setup([IMAGE_ASSET]);
+
+    clickButton(fixture, 'عرض');
+    expect(openDialogs(el)).toHaveLength(1);
+
+    clickButton(fixture, 'النص البديل');
+
+    const dialogs = openDialogs(el);
+    expect(dialogs).toHaveLength(1);
+    expect(dialogs[0].textContent).toContain('النص البديل للصورة');
+  });
+
+  it('closes the preview when Delete is opened afterwards', async () => {
+    const { fixture, el } = setup([PDF_ASSET]);
+
+    clickButton(fixture, 'عرض');
+    expect(openDialogs(el)).toHaveLength(1);
+
+    clickButton(fixture, 'حذف');
+    await fixture.whenStable();
     fixture.detectChanges();
 
-    const el = fixture.nativeElement as HTMLElement;
-    expect(el.querySelector('.asset-tile-actions')).toBeNull();
+    const dialogs = openDialogs(el);
+    expect(dialogs).toHaveLength(1);
+    expect(dialogs[0].textContent).toContain('حذف هذا الملف؟');
   });
 });

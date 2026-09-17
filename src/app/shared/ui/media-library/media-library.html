@@ -101,6 +101,10 @@
           </span>
           @if (asset.altAr) {
             <span class="meta">{{ i18n.pick(asset.altAr, asset.altEn) }}</span>
+          } @else if (asset.originalName) {
+            <!-- dir="auto", not "ltr": unlike the id/externalId fallback below, an uploaded
+                 file's real name can be Arabic. -->
+            <span class="meta" dir="auto">{{ asset.originalName }}</span>
           } @else {
             <span class="meta" dir="ltr">{{ asset.externalId || asset.id.slice(0, 8) }}</span>
           }
@@ -120,11 +124,14 @@
         }
         @if (!pickerMode()) {
           <div class="asset-tile-actions">
+            <button type="button" class="link-btn" (click)="openPreview(asset)">
+              {{ i18n.pick('عرض', 'View') }}
+            </button>
             @if (asset.kind === 'image') {
               <button
                 type="button"
                 class="link-btn"
-                (click)="pendingAltAsset.set(asset); altAr.set(asset.altAr || ''); altEn.set(asset.altEn || '')"
+                (click)="previewAsset.set(null); pendingAltAsset.set(asset); altAr.set(asset.altAr || ''); altEn.set(asset.altEn || '')"
               >
                 {{ i18n.pick('النص البديل', 'Alt text') }}
               </button>
@@ -241,3 +248,5 @@
     </div>
   }
 </ta-dialog>
+
+<ta-asset-preview [asset]="previewAsset()" [downloadUrl]="previewDownloadUrl()" (closed)="closePreview()" />

@@ -38,3 +38,9 @@ export function youtubeIdFrom(input: string): string | null {
 
   return null;
 }
+
+/** The one YouTube thumbnail CDN URL used everywhere a YouTube asset needs a still image — the
+ *  media grid and (asset-preview.ts) the preview dialog. */
+export function youtubeThumbnailUrl(externalId: string): string {
+  return `https://img.youtube.com/vi/${externalId}/mqdefault.jpg`;
+}

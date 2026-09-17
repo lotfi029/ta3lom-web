@@ -1,12 +1,22 @@
-import { Component, ElementRef, effect, inject, input, output, signal, untracked, viewChild } from '@angular/core';
+import { Component, ElementRef, computed, effect, inject, input, output, signal, untracked, viewChild } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { AdminMediaData, AssetKind, AssetRef, AssetReference, AssetReferencesResponse, InUseErrorBody, MEDIA_PAGE_SIZE } from '../../../core/admin-media.data';
+import {
+  AdminAsset,
+  AdminMediaData,
+  AssetKind,
+  AssetRef,
+  AssetReference,
+  AssetReferencesResponse,
+  InUseErrorBody,
+  MEDIA_PAGE_SIZE,
+} from '../../../core/admin-media.data';
 import { I18nService } from '../../../core/i18n';
 import { ToastService } from '../../../core/toast.service';
 import { assetKindLabel, assetLabel } from '../../util/asset-label';
 import { validateMediaFile } from '../../util/media-validation';
-import { youtubeIdFrom } from '../../util/youtube-id';
+import { youtubeIdFrom, youtubeThumbnailUrl } from '../../util/youtube-id';
+import { AssetPreview } from '../asset-preview/asset-preview';
 import { Button } from '../button/button';
 import { Dialog } from '../dialog/dialog';
 
@@ -24,7 +34,7 @@ import { Dialog } from '../dialog/dialog';
  */
 @Component({
   selector: 'ta-media-library',
-  imports: [Button, Dialog, NgTemplateOutlet],
+  imports: [AssetPreview, Button, Dialog, NgTemplateOutlet],
   templateUrl: './media-library.html',
   styleUrl: './media-library.css',
 })
@@ -72,6 +82,18 @@ export class MediaLibrary {
   /** Rendered inside the confirm dialog rather than as a toast: the dialog is where the editor is
    *  looking, and it stays open on failure so the message has somewhere to live. */
   protected readonly deleteError = signal<string | null>(null);
+
+  /** Non-null opens the read-only preview dialog (ta-asset-preview) — the "عرض / View" action,
+   *  only offered in library mode. A fourth dialog alongside alt/delete/references, so it gets
+   *  the same mutual-exclusion treatment: opening it clears the other three (openPreview below),
+   *  and the alt/delete triggers clear this one, so two `ta-dialog`s — each backed by a real
+   *  `showModal()` — never end up open at once. */
+  protected readonly previewAsset = signal<AdminAsset | null>(null);
+
+  protected readonly previewDownloadUrl = computed<string | null>(() => {
+    const asset = this.previewAsset();
+    return asset ? this.data.fileDownloadUrl(asset.id) : null;
+  });
 
   constructor() {
     // The picker can be opened scoped to one kind (e.g. "pick an image" for a thumbnail) — that
@@ -283,7 +305,20 @@ export class MediaLibrary {
     this.picked.emit(asset);
   }
 
+  protected openPreview(asset: AdminAsset): void {
+    // See previewAsset's comment — keep the four dialogs mutually exclusive.
+    this.pendingAltAsset.set(null);
+    this.deleteTarget.set(null);
+    this.deleteReferences.set(null);
+    this.previewAsset.set(asset);
+  }
+
+  protected closePreview(): void {
+    this.previewAsset.set(null);
+  }
+
   protected async requestDelete(asset: AssetRef): Promise<void> {
+    this.previewAsset.set(null);
     // Unguarded before — a failed reference check (network blip, an expired session) threw out
     // of this handler and the delete dialog simply never appeared, with nothing telling the
     // editor their click did anything (part of H1's pattern, applied here to a pre-flight check
@@ -349,9 +384,7 @@ export class MediaLibrary {
     this.deleteReferences.set(null);
   }
 
-  protected youtubeThumbnail(externalId: string): string {
-    return `https://img.youtube.com/vi/${externalId}/mqdefault.jpg`;
-  }
+  protected readonly youtubeThumbnail = youtubeThumbnailUrl;
 
   /** The literal `relation` values ta3lom-api's assetReferences() returns — verified against
    *  ta3lom-api/src/common/util/ref-counter.ts's actual return statements (its ASSET_RELATIONS

@@ -105,6 +105,8 @@ function asset(overrides) {
     height: 600,
     originalName: 'sample.png',
     sizeBytes: MIN_PNG.length,
+    uploadedBy: 'admin@ta3lom.sa',
+    createdAt: now(),
     ...overrides,
   };
 }
@@ -120,7 +122,11 @@ const db = {
   media: [
     asset({ id: nid(), originalName: 'برنامج-القرآن.jpg', mime: 'image/jpeg', altAr: 'طلاب في حلقة تحفيظ القرآن الكريم', altEn: 'Students in a Qur’an memorisation circle' }),
     asset({ id: nid(), originalName: 'التقرير-السنوي-2025.pdf', kind: 'pdf', mime: 'application/pdf', altAr: null, altEn: null, width: null, height: null, sizeBytes: MIN_PDF.length }),
-    { ...asset({ id: nid(), kind: 'youtube', externalId: 'dQw4w9WgXcQ', mime: null, width: null, height: null, sizeBytes: null }) },
+    // originalName/uploadedBy explicitly nulled, matching registerYoutube() in the real API —
+    // a youtube asset is an external reference, not a file. asset()'s defaults ('sample.png',
+    // the seed admin's email) went unnoticed here for as long as assetRef() stripped both
+    // fields from every response; adminAssetRef() (below) now exposes them.
+    { ...asset({ id: nid(), kind: 'youtube', externalId: 'dQw4w9WgXcQ', mime: null, width: null, height: null, sizeBytes: null, originalName: null, uploadedBy: null }) },
   ],
 
   categories: [
@@ -313,6 +319,24 @@ function assetRef(id) {
   };
 }
 
+// The AdminAssetDto shape (ta3lom-api/src/media/dto/admin-asset.dto.ts) — the five columns
+// MediaAsset always stores but assetRef()/AssetRefDto never exposes, since that projection is
+// embedded in every public response above (program/post/video thumbnails, partner logos, …) and
+// must not leak upload provenance. Only the four admin media endpoints below return this.
+function adminAssetRef(id) {
+  const base = assetRef(id);
+  if (!base) return null;
+  const a = db.media.find((m) => m.id === id);
+  return {
+    ...base,
+    mime: a.mime ?? null,
+    originalName: a.originalName ?? null,
+    sizeBytes: a.sizeBytes ?? null,
+    uploadedBy: a.uploadedBy ?? null,
+    createdAt: a.createdAt,
+  };
+}
+
 function assertPublishable(assetIds) {
   const bad = assetIds
     .filter(Boolean)
@@ -478,10 +502,18 @@ on('GET', '/documents/:id/file', (req, res, { params }) => {
   res.end(MIN_PDF);
 });
 
-on('GET', '/media/:id/file', (req, res, { params }) => {
+on('GET', '/media/:id/file', (req, res, { params, query }) => {
   const a = db.media.find((x) => x.id === params.id);
   if (!a || a.kind === 'youtube') throw new ApiError(404, 'NOT_FOUND', 'Asset not found');
-  res.writeHead(200, { 'Content-Type': a.mime ?? 'application/octet-stream' });
+  const headers = { 'Content-Type': a.mime ?? 'application/octet-stream' };
+  // Mirrors media.controller.ts's ?download=1 — off by default so a Markdown-embedded image
+  // keeps rendering inline; the admin library's "Download" action is the one caller that sets it.
+  if (query.download === '1' || query.download === 'true') {
+    const MIME_EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/avif': 'avif', 'image/svg+xml': 'svg', 'application/pdf': 'pdf' };
+    const filename = a.originalName ?? `${a.id}${MIME_EXT[a.mime] ? `.${MIME_EXT[a.mime]}` : ''}`;
+    headers['Content-Disposition'] = `attachment; filename*=UTF-8''${encodeURIComponent(filename)}`;
+  }
+  res.writeHead(200, headers);
   res.end(a.kind === 'pdf' ? MIN_PDF : MIN_PNG);
 });
 
@@ -642,7 +674,7 @@ on('POST', '/admin/media/upload', (req, res, { body, files }) => {
   if (file.data.length > maxBytes) throw new ApiError(413, 'FILE_REJECTED', `File exceeds the ${kind} size limit`);
   const created = asset({ id: nid(), kind, mime: extMime[ext], originalName: file.filename, sizeBytes: file.data.length, altAr: null, altEn: null, width: kind === 'image' ? 800 : null, height: kind === 'image' ? 600 : null });
   db.media.unshift(created);
-  sendJson(res, 201, assetRef(created.id));
+  sendJson(res, 201, adminAssetRef(created.id));
 });
 
 on('POST', '/admin/media/youtube', (req, res, { body }) => {
@@ -650,9 +682,22 @@ on('POST', '/admin/media/youtube', (req, res, { body }) => {
   if (!/^[A-Za-z0-9_-]{11}$/.test(body?.externalId ?? '')) {
     throw new ApiError(400, 'INVALID_YOUTUBE_ID', 'Must be an 11-character YouTube id', { fields: { externalId: 'Must be an 11-character YouTube id' } });
   }
-  const created = { id: nid(), kind: 'youtube', mime: null, externalId: body.externalId, altAr: null, altEn: null, width: null, height: null, originalName: null, sizeBytes: null };
+  const created = {
+    id: nid(),
+    kind: 'youtube',
+    mime: null,
+    externalId: body.externalId,
+    altAr: null,
+    altEn: null,
+    width: null,
+    height: null,
+    originalName: null,
+    sizeBytes: null,
+    uploadedBy: null,
+    createdAt: now(),
+  };
   db.media.unshift(created);
-  sendJson(res, 201, assetRef(created.id));
+  sendJson(res, 201, adminAssetRef(created.id));
 });
 
 on('GET', '/admin/media', (req, res, { query }) => {
@@ -660,7 +705,7 @@ on('GET', '/admin/media', (req, res, { query }) => {
   let items = db.media;
   if (query.kind) items = items.filter((a) => a.kind === query.kind);
   if (query.missingAlt === 'true') items = items.filter((a) => a.kind === 'image' && !a.altAr);
-  sendJson(res, 200, paged(items.map((a) => assetRef(a.id)), query.page, query.size ?? 24));
+  sendJson(res, 200, paged(items.map((a) => adminAssetRef(a.id)), query.page, query.size ?? 24));
 });
 
 on('PATCH', '/admin/media/:id/alt', (req, res, { params, body }) => {
@@ -670,7 +715,7 @@ on('PATCH', '/admin/media/:id/alt', (req, res, { params, body }) => {
   if (!body?.altAr) throw new ApiError(400, 'VALIDATION_FAILED', 'Validation failed', { fields: { altAr: 'altAr is required' } });
   a.altAr = body.altAr;
   a.altEn = body.altEn ?? null;
-  sendJson(res, 200, assetRef(a.id));
+  sendJson(res, 200, adminAssetRef(a.id));
 });
 
 on('GET', '/admin/media/:id/references', (req, res, { params }) => {

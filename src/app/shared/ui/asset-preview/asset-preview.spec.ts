@@ -1,0 +1,121 @@
+import { LOCALE_ID, provideZonelessChangeDetection } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { describe, expect, it } from 'vitest';
+import { AdminAsset } from '../../../core/admin-media.data';
+import { AssetPreview } from './asset-preview';
+
+const BASE: AdminAsset = {
+  id: 'asset-1',
+  kind: 'image',
+  url: 'https://cdn.example.com/asset-1.jpg',
+  externalId: null,
+  altAr: 'صورة',
+  altEn: 'photo',
+  width: 800,
+  height: 600,
+  mime: 'image/jpeg',
+  originalName: 'photo.jpg',
+  sizeBytes: 123_456,
+  uploadedBy: 'editor@ta3lom.sa',
+  createdAt: '2026-01-01T00:00:00.000Z',
+};
+
+function setup(asset: AdminAsset | null, downloadUrl: string | null = null) {
+  TestBed.configureTestingModule({
+    providers: [provideZonelessChangeDetection(), { provide: LOCALE_ID, useValue: 'ar' }],
+  });
+  const fixture = TestBed.createComponent(AssetPreview);
+  fixture.componentRef.setInput('asset', asset);
+  fixture.componentRef.setInput('downloadUrl', downloadUrl);
+  fixture.detectChanges();
+  return { fixture, el: fixture.nativeElement as HTMLElement };
+}
+
+describe('AssetPreview', () => {
+  it('is closed when asset is null', () => {
+    const { el } = setup(null);
+    expect(el.querySelector('dialog')?.hasAttribute('open')).toBeFalsy();
+  });
+
+  it('renders a plain <img>, not an iframe, for an image asset', () => {
+    const { el } = setup(BASE);
+    expect(el.querySelector('.preview-image')).not.toBeNull();
+    expect(el.querySelector('iframe')).toBeNull();
+  });
+
+  it('renders an iframe for a PDF asset, trusting the server-composed url', () => {
+    const { el } = setup({ ...BASE, kind: 'pdf', mime: 'application/pdf', originalName: 'report.pdf' });
+    const iframe = el.querySelector('iframe');
+    expect(iframe).not.toBeNull();
+    expect(iframe!.getAttribute('src')).toBe('https://cdn.example.com/asset-1.jpg');
+  });
+
+  /**
+   * showModal() autofocuses the first focusable descendant. A PDF <iframe> is focusable and,
+   * once focused, is a cross-origin document that swallows Tab/Escape — so the close button MUST
+   * precede it in DOM order, exactly like video-modal.html's close button precedes its YouTube
+   * iframe. A visual (CSS-only) reposition would not fix this; only DOM order does.
+   */
+  it('places the close button before the iframe in DOM order (PDF)', () => {
+    const { el } = setup({ ...BASE, kind: 'pdf', mime: 'application/pdf' });
+    const focusable = Array.from(el.querySelectorAll('button, iframe'));
+    const closeIndex = focusable.findIndex((n) => n.classList.contains('preview-close'));
+    const iframeIndex = focusable.findIndex((n) => n.tagName === 'IFRAME');
+    expect(closeIndex).toBeGreaterThanOrEqual(0);
+    expect(iframeIndex).toBeGreaterThan(closeIndex);
+  });
+
+  it('never trusts a non-http(s) url as an iframe src', () => {
+    // asset.url is server-composed in real life, never client input — this guards a bug, not an
+    // attacker, but it must hold regardless.
+    const { el } = setup({ ...BASE, kind: 'pdf', mime: 'application/pdf', url: 'javascript:alert(1)' });
+    expect(el.querySelector('iframe')).toBeNull();
+  });
+
+  it('shows a thumbnail and no file metadata for a YouTube asset', () => {
+    const { el } = setup({
+      ...BASE,
+      kind: 'youtube',
+      url: null,
+      externalId: 'dQw4w9WgXcQ',
+      mime: null,
+      originalName: null,
+      sizeBytes: null,
+      width: null,
+      height: null,
+      uploadedBy: null,
+    });
+
+    expect(el.querySelector('iframe')).toBeNull();
+    const img = el.querySelector<HTMLImageElement>('.preview-image');
+    expect(img?.src).toContain('dQw4w9WgXcQ');
+
+    const dt = Array.from(el.querySelectorAll('dt')).map((n) => n.textContent?.trim());
+    expect(dt).not.toContain('اسم الملف');
+    expect(dt).not.toContain('الحجم');
+    expect(dt).not.toContain('الأبعاد');
+  });
+
+  it('renders filename, size and dimensions for an image, and both actions', () => {
+    const { el } = setup(BASE, 'https://api.example.test/media/asset-1/file?download=1');
+
+    expect(el.textContent).toContain('photo.jpg');
+    expect(el.textContent).toContain('120.6 KB');
+    expect(el.textContent).toContain('800 × 600');
+
+    const links = Array.from(el.querySelectorAll<HTMLAnchorElement>('.action-link'));
+    expect(links).toHaveLength(2);
+    expect(links.every((a) => a.getAttribute('rel') === 'noopener noreferrer')).toBe(true);
+    expect(links.every((a) => a.getAttribute('target') === '_blank')).toBe(true);
+    expect(links.find((a) => a.hasAttribute('download'))?.getAttribute('href')).toBe(
+      'https://api.example.test/media/asset-1/file?download=1',
+    );
+  });
+
+  it('offers no download action when the caller has no downloadUrl (still loading it)', () => {
+    const { el } = setup(BASE, null);
+    const links = Array.from(el.querySelectorAll<HTMLAnchorElement>('.action-link'));
+    expect(links).toHaveLength(1);
+    expect(links[0].hasAttribute('download')).toBe(false);
+  });
+});
