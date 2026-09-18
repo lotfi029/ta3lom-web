@@ -141,8 +141,9 @@
 }
 
 .asset-tile-main {
-  /* Shared by the <button> (picker mode) and <figure> (library mode, non-interactive) cases —
-     figure's default browser margin is reset here too. */
+  /* A real <button> in both modes — picker mode selects, library mode opens the preview — so
+     the cursor/hover affordance below applies unconditionally, not gated behind a picker-only
+     modifier class the way it used to be. */
   display: block;
   width: 100%;
   margin: 0;
@@ -152,17 +153,14 @@
   padding: 0;
   text-align: start;
   position: relative;
+  cursor: pointer;
 }
 
 .asset-tile-main:disabled {
   cursor: default;
 }
 
-.asset-tile.selectable .asset-tile-main {
-  cursor: pointer;
-}
-
-.asset-tile.selectable .asset-tile-main:hover {
+.asset-tile-main:hover {
   border-color: var(--brand);
 }
 
