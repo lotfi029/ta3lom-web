@@ -252,4 +252,9 @@
   }
 </ta-dialog>
 
-<ta-asset-preview [asset]="previewAsset()" [downloadUrl]="previewDownloadUrl()" (closed)="closePreview()" />
+<ta-asset-preview
+  [asset]="previewAsset()"
+  [fileUrl]="previewFileUrl()"
+  [downloadUrl]="previewDownloadUrl()"
+  (closed)="closePreview()"
+/>

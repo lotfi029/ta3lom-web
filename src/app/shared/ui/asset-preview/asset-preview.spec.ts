@@ -20,13 +20,14 @@ const BASE: AdminAsset = {
   createdAt: '2026-01-01T00:00:00.000Z',
 };
 
-function setup(asset: AdminAsset | null, downloadUrl: string | null = null) {
+function setup(asset: AdminAsset | null, downloadUrl: string | null = null, fileUrl: string | null = null) {
   TestBed.configureTestingModule({
     providers: [provideZonelessChangeDetection(), { provide: LOCALE_ID, useValue: 'ar' }],
   });
   const fixture = TestBed.createComponent(AssetPreview);
   fixture.componentRef.setInput('asset', asset);
   fixture.componentRef.setInput('downloadUrl', downloadUrl);
+  fixture.componentRef.setInput('fileUrl', fileUrl);
   fixture.detectChanges();
   return { fixture, el: fixture.nativeElement as HTMLElement };
 }
@@ -43,11 +44,49 @@ describe('AssetPreview', () => {
     expect(el.querySelector('iframe')).toBeNull();
   });
 
-  it('renders an iframe for a PDF asset, trusting the server-composed url', () => {
+  it('renders an iframe for a PDF asset, falling back to asset.url when no fileUrl is given', () => {
     const { el } = setup({ ...BASE, kind: 'pdf', mime: 'application/pdf', originalName: 'report.pdf' });
     const iframe = el.querySelector('iframe');
     expect(iframe).not.toBeNull();
     expect(iframe!.getAttribute('src')).toBe('https://cdn.example.com/asset-1.jpg');
+  });
+
+  /**
+   * The whole reason fileUrl exists: asset.url (the PUBLIC_MEDIA_BASE static mount) is served
+   * `immutable` for a year, so a browser that fetched a PDF through it before the API stopped
+   * sending X-Frame-Options keeps replaying that header from its own disk cache and refuses to
+   * frame the file forever. Framing the API's streaming route instead uses a URL that browser has
+   * never fetched, so it cannot already be poisoned — which only works if the iframe really does
+   * prefer fileUrl over asset.url.
+   */
+  it('prefers fileUrl over asset.url as the PDF iframe src', () => {
+    const { el } = setup(
+      { ...BASE, kind: 'pdf', mime: 'application/pdf', originalName: 'report.pdf' },
+      null,
+      'https://api.example.test/media/asset-1/file',
+    );
+    expect(el.querySelector('iframe')!.getAttribute('src')).toBe('https://api.example.test/media/asset-1/file');
+  });
+
+  it('never trusts a non-http(s) fileUrl as an iframe src', () => {
+    const { el } = setup({ ...BASE, kind: 'pdf', mime: 'application/pdf' }, null, 'javascript:alert(1)');
+    expect(el.querySelector('iframe')).toBeNull();
+  });
+
+  /**
+   * Regression: fileUrl is only absolute in production. core/api.token.ts points the browser at
+   * the relative `/api` in development, and the protocol guard used to parse the value bare —
+   * `new URL('/api/media/…/file')` throws without a base, so the guard returned false and the
+   * preview silently rendered an empty box locally, with no error anywhere. Caught by opening the
+   * dialog in a browser; unit tests all passed because they used absolute URLs.
+   */
+  it('accepts a root-relative fileUrl, as used in development', () => {
+    const { el } = setup(
+      { ...BASE, kind: 'pdf', mime: 'application/pdf' },
+      null,
+      '/api/media/asset-1/file',
+    );
+    expect(el.querySelector('iframe')!.getAttribute('src')).toBe('/api/media/asset-1/file');
   });
 
   /**

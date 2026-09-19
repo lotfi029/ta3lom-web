@@ -127,10 +127,22 @@ export class AdminMediaData {
     this.list.reload();
   }
 
+  /** The API's own streaming route for an asset's bytes, as opposed to `asset.url` (the
+   *  PUBLIC_MEDIA_BASE static mount). Identical content; what differs is the URL, and that is the
+   *  point — both routes are served `Cache-Control: public, max-age=31536000, immutable`, so a
+   *  browser that fetched a file through `asset.url` before ta3lom-api stopped sending
+   *  `X-Frame-Options: SAMEORIGIN` on media keeps replaying that header out of its own disk cache
+   *  for a year and goes on refusing to frame the PDF. `immutable` means it will not revalidate,
+   *  so no deploy can reach it. Previewing through this URL instead sidesteps every such entry:
+   *  it has never been fetched before, so it cannot already be poisoned. */
+  filePreviewUrl(id: string): string {
+    return `${this.api}/media/${id}/file`;
+  }
+
   /** `?download=1` forces `Content-Disposition: attachment` with the asset's real filename —
    *  see ta3lom-api's media.controller.ts. Without it the same URL renders inline, which is
    *  what asset.url (no query string) is for everywhere else (markdown embeds, thumbnails). */
   fileDownloadUrl(id: string): string {
-    return `${this.api}/media/${id}/file?download=1`;
+    return `${this.filePreviewUrl(id)}?download=1`;
   }
 }
