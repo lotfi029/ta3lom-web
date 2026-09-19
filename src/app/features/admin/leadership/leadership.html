@@ -4,7 +4,7 @@
   <p>{{ pdplWarning }}</p>
 </div>
 
-<ta-dialog [open]="isCreating()" labelledBy="member-editor-title" [lightDismiss]="false" (closed)="cancelEdit()">
+<ta-dialog [open]="isCreating()" labelledBy="member-editor-title" (closed)="cancelEdit()">
 @if (isCreating()) {
   <section class="edbox">
     <h2 class="edbox-title" id="member-editor-title">{{ editing() ? editTitle : newTitle }}</h2>

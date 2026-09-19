@@ -1,7 +1,7 @@
 <ta-admin-page-header [heading]="title" [description]="lede" />
 
 
-<ta-dialog [open]="editing()" labelledBy="channel-editor-title" [lightDismiss]="false" (closed)="cancelEdit()">
+<ta-dialog [open]="editing()" labelledBy="channel-editor-title" (closed)="cancelEdit()">
 @if (editing()) {
   <section class="edbox">
     <h2 class="edbox-title" id="channel-editor-title">{{ cardTitle() }}</h2>

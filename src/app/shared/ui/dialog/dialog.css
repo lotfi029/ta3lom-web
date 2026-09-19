@@ -1,9 +1,16 @@
+/* No `position` here — the native <dialog> UA stylesheet already sets
+   `position: fixed; inset-block: 0; margin: auto;` on `:modal`, which is what centers it in the
+   viewport. Overriding that to `position: relative` (the previous rule) drops the dialog out of
+   that fixed-position/auto-margin centering entirely, so it renders at its default in-flow
+   position instead — pinned near the top of the viewport rather than centered. `max-block-size`
+   keeps a safe margin below `100vh`, the same `- 40px` gutter the width formula already uses, so
+   there is always room left for the auto margins to center it even when content is tall. */
 .ta-dialog {
-  position: relative;
   border: none;
   border-radius: var(--r-lg);
   padding: 0;
   width: min(960px, calc(100vw - 40px));
+  max-block-size: calc(100vh - 40px);
   box-shadow: var(--shadow-lg);
   transform: scale(0.96);
   transition: transform var(--dur-2) var(--ease);
