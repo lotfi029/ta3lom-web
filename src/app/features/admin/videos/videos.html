@@ -1,6 +1,6 @@
 <ta-admin-page-header [heading]="title" [description]="lede" [addLabel]="i18n.pick('+ فيديو', '+ Video')" (add)="startCreate()" />
 
-<ta-dialog [open]="isCreating()" labelledBy="video-editor-title" [lightDismiss]="false" (closed)="cancelEdit()">
+<ta-dialog [open]="isCreating()" labelledBy="video-editor-title" (closed)="cancelEdit()">
 @if (isCreating()) {
   <section class="edbox">
     <h2 class="edbox-title" id="video-editor-title">{{ editing() ? editTitle : newTitle }}</h2>

@@ -1,6 +1,6 @@
 <ta-admin-page-header [heading]="title" [description]="lede" />
 
-<ta-dialog [open]="editingPage() !== null" labelledBy="about-page-editor-title" [lightDismiss]="false" (closed)="cancelEditPage()">
+<ta-dialog [open]="editingPage() !== null" labelledBy="about-page-editor-title" (closed)="cancelEditPage()">
 @if (editingPage(); as page) {
   <section class="edbox">
     <h2 class="edbox-title" id="about-page-editor-title">{{ pageCardTitle(page) }}</h2>
@@ -37,7 +37,7 @@
 }
 </ta-dialog>
 
-<ta-dialog [open]="editingKind() !== null" labelledBy="about-item-editor-title" [lightDismiss]="false" (closed)="cancelEditItem()">
+<ta-dialog [open]="editingKind() !== null" labelledBy="about-item-editor-title" (closed)="cancelEditItem()">
 @if (editingKind(); as kind) {
   <section class="edbox">
     <h2 class="edbox-title" id="about-item-editor-title">{{ itemCardTitle(kind) }}</h2>

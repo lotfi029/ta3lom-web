@@ -1,6 +1,6 @@
 <ta-admin-page-header [heading]="title" [description]="lede" [addLabel]="i18n.pick('+ منشور', '+ Post')" (add)="startCreate()" />
 
-<ta-dialog [open]="isCreating()" labelledBy="post-editor-title" [lightDismiss]="false" (closed)="cancelEdit()">
+<ta-dialog [open]="isCreating()" labelledBy="post-editor-title" (closed)="cancelEdit()">
 @if (isCreating()) {
   <!-- The prototype's `.edbox` editor (ta3lom-prototype.html:245): a heading naming the action
        and a single two-column `.edgrid` inside — not a stack of separate two-up rows — now

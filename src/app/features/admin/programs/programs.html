@@ -1,6 +1,6 @@
 <ta-admin-page-header [heading]="title" [description]="lede" [addLabel]="i18n.pick('+ برنامج', '+ Program')" (add)="startCreate()" />
 
-<ta-dialog [open]="isCreating()" labelledBy="prog-editor-title" [lightDismiss]="false" (closed)="cancelEdit()">
+<ta-dialog [open]="isCreating()" labelledBy="prog-editor-title" (closed)="cancelEdit()">
 @if (isCreating()) {
   <!-- The prototype's `.edbox` editor (ta3lom-prototype.html:245/1706): a heading naming the
        action and a single two-column `.edgrid` inside — same treatment as the posts editor, now

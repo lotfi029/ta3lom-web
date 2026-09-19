@@ -1,7 +1,7 @@
 <ta-admin-page-header [heading]="title" [description]="lede" />
 
 
-<ta-dialog [open]="editingType() !== null" labelledBy="partner-editor-title" [lightDismiss]="false" (closed)="cancelEdit()">
+<ta-dialog [open]="editingType() !== null" labelledBy="partner-editor-title" (closed)="cancelEdit()">
 @if (editingType(); as type) {
   <section class="edbox">
     <h2 class="edbox-title" id="partner-editor-title">{{ cardTitle(type) }}</h2>
