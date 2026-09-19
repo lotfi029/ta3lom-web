@@ -1,4 +1,4 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, ElementRef, HostListener, computed, inject, signal, viewChild } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../../../core/auth.service';
 import { I18nService } from '../../../core/i18n';
@@ -30,6 +30,29 @@ export class AdminShell {
   protected readonly overviewLabel = this.i18n.pick('نظرة عامة', 'Overview');
   protected readonly signOutLabel = this.i18n.pick('خروج', 'Sign out');
   protected readonly navLabel = this.i18n.pick('قائمة لوحة التحكم', 'Admin navigation');
+  protected readonly menuLabel = this.i18n.pick('القائمة', 'Menu');
+
+  /** ≤820px only — the sidebar is a permanent 260px column above that, see admin-shell.css.
+   *  Same mechanism as layout/header/header.ts's mobile drawer: a signal, a ref to the toggle
+   *  button, and Escape returns focus to it rather than leaving it lost inside a now-hidden
+   *  panel. */
+  protected readonly mobileOpen = signal(false);
+  private readonly burger = viewChild<ElementRef<HTMLButtonElement>>('burger');
+
+  @HostListener('document:keydown.escape')
+  protected onEscape(): void {
+    if (!this.mobileOpen()) return;
+    this.mobileOpen.set(false);
+    this.burger()?.nativeElement.focus();
+  }
+
+  protected toggleMobile(): void {
+    this.mobileOpen.update((open) => !open);
+  }
+
+  protected closeMobile(): void {
+    this.mobileOpen.set(false);
+  }
 
   protected readonly roleLabel = computed(() =>
     this.currentEditor()?.role === 'admin' ? this.i18n.pick('مشرف', 'Admin') : this.i18n.pick('محرر', 'Editor'),

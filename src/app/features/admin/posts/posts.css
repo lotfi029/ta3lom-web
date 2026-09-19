@@ -61,6 +61,7 @@
 
 .row-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-3);
   white-space: nowrap;
 }

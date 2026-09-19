@@ -21,10 +21,46 @@
   font-size: 1.05rem;
   color: var(--bg);
   text-decoration: none;
-  margin-block-end: var(--space-7);
   min-block-size: 44px;
   display: flex;
   align-items: center;
+}
+
+/* Always visible: the brand + the ≤820px burger. .sidebar-body (nav/who/signout) is what
+   collapses — see the media query at the bottom. */
+.sidebar-head {
+  display: flex;
+  align-items: center;
+  margin-block-end: var(--space-7);
+}
+
+.sidebar-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+/* Hidden above 820px too, so it never steals a tab stop on desktop — see header.css's .burger
+   for the identical pattern this is copied from. */
+.burger {
+  display: none;
+  flex-direction: column;
+  gap: 4px;
+  background: none;
+  border: 0;
+  padding: 10px;
+  cursor: pointer;
+  min-block-size: 44px;
+  min-inline-size: 44px;
+  align-items: center;
+  justify-content: center;
+  margin-inline-start: auto;
+}
+
+.burger span {
+  inline-size: 20px;
+  block-size: 2px;
+  background: var(--bg);
 }
 
 nav {
@@ -129,41 +165,53 @@ nav a:focus-visible {
     grid-template-columns: 1fr;
   }
 
+  /* Stays sticky at mobile too (inherits position/inset-block-start from the base rule above),
+     but its own block-size is now a CEILING (max-block-size), not a fixed 100vh — closed, the
+     sidebar is just as tall as its head row; open, it can grow up to the viewport height and no
+     further. That ceiling is what lets .sidebar-body.open's flex:1 + overflow-y below compute a
+     bounded, scrollable area instead of just rendering at full content height.
+     ---
+     A first version of this drawer pushed the page down without pinning anything: opening it
+     put ~20 links + who + sign-out inline above the page, so scrolling into that list scrolled
+     the burger itself off the top of the screen — there was then no way to close the drawer or
+     reach the page short of scrolling all the way back up, which read as the whole sidebar being
+     unresponsive. This fixes it structurally: the head (brand + burger) never moves, and only
+     the link list scrolls, bounded under it. */
   .sidebar {
-    position: static;
     block-size: auto;
-    flex-flow: row wrap;
-    align-items: center;
+    max-block-size: 100vh;
     padding: var(--space-4);
   }
 
-  .brand {
+  .sidebar-head {
     margin-block-end: 0;
-    margin-inline-end: var(--space-5);
+    flex: none;
   }
 
-  nav {
-    flex-flow: row wrap;
+  .burger {
+    display: inline-flex;
   }
 
-  .grp {
-    inline-size: 100%;
-    margin-block-start: var(--space-3);
+  /* Closed by default; no transition, so no motion is introduced and no
+     prefers-reduced-motion guard is needed. */
+  .sidebar-body {
+    display: none;
   }
 
-  .who {
-    margin-block-start: 0;
-    margin-inline-start: auto;
-    padding-block-start: 0;
-    border-block-start: none;
-    flex-direction: row;
-    gap: var(--space-2);
-    align-items: baseline;
+  .sidebar-body.open {
+    display: flex;
+    flex: 1 1 auto;
+
+    /* The flexbox escape hatch: without this a flex child never shrinks below its own content's
+       height, so `flex: 1` alone would still render every link at full height instead of
+       stopping at .sidebar's max-block-size and scrolling the rest. */
+    min-block-size: 0;
+    overflow-y: auto;
+    margin-block-start: var(--space-4);
   }
 
-  .signout {
-    margin-block-start: 0;
-  }
+  /* .who and .signout keep their desktop vertical-stack rules unchanged — they scroll inside
+     .sidebar-body along with the nav, rather than needing a row layout of their own. */
 
   #admin-main {
     padding: var(--space-5) var(--space-4);

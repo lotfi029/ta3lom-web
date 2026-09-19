@@ -62,7 +62,12 @@
 .preview-meta {
   margin: 0 0 var(--space-5);
   display: grid;
-  grid-template-columns: max-content 1fr;
+
+  /* minmax(0, max-content), not a bare max-content — same reasoning as submissions.css's
+     .payload-list: an unguarded max-content track can't shrink below its content's width. The
+     label here is always short and app-controlled, but this is the last instance of the pattern
+     in the admin surface, so it's fixed for consistency rather than left as the one exception. */
+  grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
   gap: var(--space-2) var(--space-4);
 }
 
@@ -70,6 +75,8 @@
   font-family: var(--fm);
   font-size: 0.8rem;
   color: var(--muted);
+  overflow-wrap: break-word;
+  min-inline-size: 0;
 }
 
 .preview-meta dd {
