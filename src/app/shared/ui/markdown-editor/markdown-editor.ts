@@ -177,6 +177,14 @@ export class MarkdownEditor implements OnDestroy {
       previewStyle: 'tab',
       hideModeSwitch: true,
       initialValue: this.value(),
+      // Toast UI's own default is `true`, and it focuses the editor as it mounts — which the
+      // browser answers by scrolling that editor into view. Inside a dialog the editors sit near
+      // the bottom of a long form, and this component mounts asynchronously (the awaited
+      // stylesheet above), so the focus landed AFTER showModal() had already focused the first
+      // field: every form with a body editor opened scrolled two-thirds of the way down, past its
+      // own title. With two editors on a screen the second one won, so the form opened on the
+      // English body. Nothing here wants focus on mount — the dialog's own first field does.
+      autofocus: false,
       usageStatistics: false,
       language: this.i18n.locale === 'ar' ? 'ar' : 'en',
       // Every tool here is one the API's Markdown sanitiser actually keeps — checked against
