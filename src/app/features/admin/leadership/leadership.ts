@@ -7,9 +7,11 @@ import { I18nService } from '../../../core/i18n';
 import { SeoService } from '../../../core/seo.service';
 import { mapSubmissionError } from '../../../core/signal-forms.util';
 import { createDeleteFlow } from '../../../core/delete-flow';
+import { ToastService } from '../../../core/toast.service';
 import { AdminPageHeader } from '../../../shared/ui/admin-page-header/admin-page-header';
 import { Button } from '../../../shared/ui/button/button';
 import { Dialog } from '../../../shared/ui/dialog/dialog';
+import { MAX_CHARS, MarkdownEditor } from '../../../shared/ui/markdown-editor/markdown-editor';
 import { MediaPickerService } from '../../../shared/ui/media-picker/media-picker.service';
 import { ReorderList } from '../../../shared/ui/reorder-list/reorder-list';
 import { ResourceState } from '../../../shared/ui/resource-state/resource-state';
@@ -46,13 +48,14 @@ interface TypeOption {
  */
 @Component({
   selector: 'ta-admin-leadership',
-  imports: [AdminPageHeader, Button, Dialog, FormField, FormRoot, ReorderList, ResourceState],
+  imports: [AdminPageHeader, Button, Dialog, FormField, FormRoot, MarkdownEditor, ReorderList, ResourceState],
   templateUrl: './leadership.html',
   styleUrl: './leadership.css',
 })
 export class Leadership {
   private readonly seo = inject(SeoService);
   private readonly picker = inject(MediaPickerService);
+  private readonly toast = inject(ToastService);
   protected readonly data = inject(AdminLeadershipData);
   protected readonly typesData = inject(AdminLeadershipTypesData);
   protected readonly i18n = inject(I18nService);
@@ -72,6 +75,11 @@ export class Leadership {
   protected readonly createType = signal<LeadershipType | null>(null);
   protected readonly saving = signal(false);
   protected readonly photo = signal<AssetRef | null>(null);
+
+  /** Outside Signal Forms, like partners.ts: MarkdownEditor two-way binds to a WritableSignal,
+   *  and a property read off a model snapshot is not a valid binding target. */
+  protected readonly bodyAr = signal('');
+  protected readonly bodyEn = signal('');
   private readonly deleteFlow = createDeleteFlow<LeadershipMember>((member) => this.data.remove(member.id), this.i18n);
   protected readonly deleteTarget = this.deleteFlow.target;
   protected readonly deleting = this.deleteFlow.deleting;
@@ -145,6 +153,8 @@ export class Leadership {
     this.editing.set(null);
     this.createType.set(type);
     this.photo.set(null);
+    this.bodyAr.set('');
+    this.bodyEn.set('');
     this.model.set({ ...this.emptyModel(), typeId: type.id });
   }
 
@@ -153,6 +163,8 @@ export class Leadership {
     this.editing.set(member);
     this.createType.set(null);
     this.photo.set(member.photo);
+    this.bodyAr.set(member.bodyAr ?? '');
+    this.bodyEn.set(member.bodyEn ?? '');
     this.model.set({
       // `?? ''` guards the FieldTree — see the note in videos.ts's startEdit. Falls back to the
       // nested ref's id, since the API returns `type` even in versions that omit the scalar.
@@ -199,12 +211,30 @@ export class Leadership {
       email: value.email || undefined,
       briefAr: value.briefAr || undefined,
       briefEn: value.briefEn || undefined,
+      bodyAr: this.bodyAr() || undefined,
+      bodyEn: this.bodyEn() || undefined,
       photoId: value.photoId,
       published: value.published,
     };
   }
 
+  /** bodyAr/bodyEn live outside memberForm (MarkdownEditor's [(value)] two-way binds a plain
+   *  WritableSignal, never a FieldTree) — see partners.ts's identical guard for the full
+   *  reasoning. */
+  private bodyOverLimit(): boolean {
+    return this.bodyAr().length > MAX_CHARS || this.bodyEn().length > MAX_CHARS;
+  }
+
   protected async onSubmit(): Promise<void> {
+    if (this.bodyOverLimit()) {
+      this.toast.show(
+        this.i18n.pick(
+          `النص يتجاوز الحد الأقصى (${MAX_CHARS} حرفًا). اختصره ثم حاول مرة أخرى.`,
+          `The text exceeds the limit (${MAX_CHARS} characters). Shorten it and try again.`,
+        ),
+      );
+      return;
+    }
     this.saving.set(true);
     const ok = await submit(this.memberForm, {
       action: async () => {

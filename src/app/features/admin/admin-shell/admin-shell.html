@@ -1,28 +1,50 @@
 <ta-skip-link targetId="admin-main" />
 <div class="shell">
   <aside class="sidebar">
-    <a class="brand" routerLink="/admin/overview">{{ siteName }}</a>
+    <!-- Permanently visible above the collapsible body — the brand stays a landmark and the
+         burger stays reachable even while the drawer is closed. Only relevant ≤820px; the
+         burger is display:none above that, see admin-shell.css. -->
+    <div class="sidebar-head">
+      <a class="brand" routerLink="/admin/overview">{{ siteName }}</a>
+      <button
+        #burger
+        type="button"
+        class="burger"
+        [attr.aria-expanded]="mobileOpen()"
+        aria-controls="admin-sidebar-body"
+        [attr.aria-label]="menuLabel"
+        (click)="toggleMobile()"
+      >
+        <span></span><span></span><span></span>
+      </button>
+    </div>
 
-    <nav [attr.aria-label]="navLabel">
-      <a routerLink="/admin/overview" routerLinkActive="on" [routerLinkActiveOptions]="{ exact: true }">{{
-        overviewLabel
-      }}</a>
+    <div id="admin-sidebar-body" class="sidebar-body" [class.open]="mobileOpen()">
+      <nav [attr.aria-label]="navLabel">
+        <a
+          routerLink="/admin/overview"
+          routerLinkActive="on"
+          [routerLinkActiveOptions]="{ exact: true }"
+          (click)="closeMobile()"
+          >{{ overviewLabel }}</a
+        >
 
-      @for (group of navGroups; track group.key) {
-        <p class="admin-nav-group">{{ groupLabel(group) }}</p>
-        @for (item of group.items; track item.key) {
-          @if (!item.adminOnly || isAdmin()) {
-            <a [routerLink]="item.path" routerLinkActive="on">{{ itemLabel(item) }}</a>
+        @for (group of navGroups; track group.key) {
+          <p class="admin-nav-group">{{ groupLabel(group) }}</p>
+          @for (item of group.items; track item.key) {
+            @if (!item.adminOnly || isAdmin()) {
+              <a [routerLink]="item.path" routerLinkActive="on" (click)="closeMobile()">{{ itemLabel(item) }}</a>
+            }
           }
         }
-      }
-    </nav>
+      </nav>
 
-    <div class="who">
-      <b>{{ currentEditor()?.name }}</b>
-      <span>{{ roleLabel() }}</span>
+      <div class="who">
+        <b>{{ currentEditor()?.name }}</b>
+        <span>{{ roleLabel() }}</span>
+      </div>
+      <button type="button" class="signout" (click)="onSignOut()">{{ signOutLabel }}</button>
     </div>
-    <button type="button" class="signout" (click)="onSignOut()">{{ signOutLabel }}</button>
   </aside>
 
   <main id="admin-main">

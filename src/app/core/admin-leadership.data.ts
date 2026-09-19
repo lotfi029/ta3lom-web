@@ -27,6 +27,10 @@ export interface LeadershipMember {
   email: string | null;
   briefAr: string | null;
   briefEn: string | null;
+  /** The raw Markdown, not the rendered HTML: the form has to read back what the editor typed.
+   *  This is the member's profile-page body — `brief` stays the one-line card summary. */
+  bodyAr: string | null;
+  bodyEn: string | null;
   photoId: string | null;
   photo: AssetRef | null;
   published: boolean;
@@ -45,6 +49,8 @@ export interface CreateLeadershipMemberDto {
   email?: string;
   briefAr?: string;
   briefEn?: string;
+  bodyAr?: string;
+  bodyEn?: string;
   photoId?: string | null;
   published?: boolean;
 }

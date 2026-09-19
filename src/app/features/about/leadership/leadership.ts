@@ -1,5 +1,6 @@
 import { Component, computed, inject } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { I18nService } from '../../../core/i18n';
 import { SeoService, SITE_TITLE } from '../../../core/seo.service';
 import { AboutData, LeadershipMember } from '../about.data';
@@ -8,11 +9,11 @@ import { Image } from '../../../shared/ui/image/image';
 import { PageHead } from '../../../shared/ui/page-head/page-head';
 import { Reveal } from '../../../shared/util/reveal.directive';
 import { avatarInitial } from '../../../shared/util/avatar-initial';
-import { orgChartRows, telHref } from './leadership.util';
+import { orgCharts, telHref } from './leadership.util';
 
 @Component({
   selector: 'ta-leadership',
-  imports: [AboutSubnav, Image, NgTemplateOutlet, PageHead, Reveal],
+  imports: [AboutSubnav, Image, NgTemplateOutlet, PageHead, Reveal, RouterLink],
   templateUrl: './leadership.html',
   styleUrl: './leadership.css',
 })
@@ -38,14 +39,7 @@ export class Leadership {
     'No published content yet.',
   );
   protected readonly orgChartTitle = this.i18n.pick('الهيكل التنظيمي', 'Org structure');
-  protected readonly assemblyBoxLabel = this.i18n.pick('الجمعية العمومية', 'General assembly');
-  /** The org chart is aria-hidden (its names all repeat headings above it), but its top box
-   *  carries a relationship stated nowhere else on the page — so it is spelled out here for
-   *  screen-reader users rather than left as a sighted-only detail. */
-  protected readonly orgChartSummary = this.i18n.pick(
-    'ترفع جميع وحدات الهيكل التنظيمي تقاريرها إلى الجمعية العمومية.',
-    'Every unit in the org structure reports to the general assembly.',
-  );
+  protected readonly profileLabel = this.i18n.pick('الملف التعريفي', 'Profile');
 
   protected label(ar: string, en: string | null | undefined): string {
     return this.i18n.pick(ar, en);
@@ -59,16 +53,15 @@ export class Leadership {
   }
 
   /**
-   * The chart is the type tree flattened by depth: one row of boxes per level, centred, under a
-   * synthetic "General assembly" box that stands for the body the whole structure reports to.
-   * That top box exists in the prototype and has no row of its own in the data.
+   * One diagram per top-level unit, each rooted on that unit — see `orgCharts()` for why they are
+   * separate now rather than one flattened chart under a shared box.
    *
-   * Levels rather than a real tree with connectors because leadership types are capped at depth
-   * three, so a three-row stack reads the hierarchy without needing to draw edges — which at 320px
-   * would be unreadable anyway.
+   * Within a diagram the descendants are still stacked by depth rather than joined by real edges:
+   * leadership types are capped at depth three, so a short stack reads the hierarchy without
+   * drawing connectors, which at 320px would be unreadable anyway.
    */
-  protected readonly orgChartRows = computed(() =>
-    orgChartRows(this.data.leadershipStructure.value() ?? [], (n) => this.label(n.nameAr, n.nameEn)),
+  protected readonly orgCharts = computed(() =>
+    orgCharts(this.data.leadershipStructure.value() ?? [], (n) => this.label(n.nameAr, n.nameEn)),
   );
 
   constructor() {

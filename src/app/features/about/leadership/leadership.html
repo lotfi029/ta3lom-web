@@ -66,6 +66,23 @@
                       @if (member.email) {
                         <a class="ct" dir="ltr" [href]="'mailto:' + member.email">{{ member.email }}</a>
                       }
+                      <!-- An explicit link, not the whole card: the card already contains the
+                           tel:/mailto: anchors above, and an anchor cannot nest inside another.
+                           The accessible name carries the person, because a page of cards all
+                           saying "Profile" tells a screen-reader user nothing about which one
+                           (F-18) — same reasoning as the partner tiles. -->
+                      <a
+                        class="profile-link"
+                        [routerLink]="'/about/leadership/' + member.id"
+                        [attr.aria-label]="
+                          i18n.pick(
+                            'الملف التعريفي لـ' + member.nameAr,
+                            'Profile of ' + (member.nameEn || member.nameAr)
+                          )
+                        "
+                      >
+                        {{ profileLabel }}
+                      </a>
                     </span>
                   </div>
                 }
@@ -86,23 +103,24 @@
         [ngTemplateOutletContext]="{ $implicit: data.leadershipStructure.value(), level: 2 }"
       />
 
-      @if (orgChartRows().length > 0) {
+      @if (orgCharts().length > 0) {
         <h2 class="org-title root">{{ orgChartTitle }}</h2>
-        <!-- The chart itself is aria-hidden below, which is right for the boxes — every name in
-             it is already a real heading above. But the top box is the one thing in the diagram
-             that is NOT repeated anywhere else: that the whole structure reports to the General
-             Assembly. Hiding it would leave that relationship available to sighted users only, so
-             it is stated here in text for everyone else. -->
-        <p class="visually-hidden">{{ orgChartSummary }}</p>
-        <!-- Presentational: every name in the boxes is already a real heading above, so exposing
-             them again would make a screen reader read the whole structure twice. -->
-        <div class="orgchart" aria-hidden="true" taReveal>
-          <div class="lvl"><div class="box top">{{ assemblyBoxLabel }}</div></div>
-          @for (row of orgChartRows(); track $index) {
-            <div class="v"></div>
-            <div class="lvl">
-              @for (name of row; track name) {
-                <div class="box">{{ name }}</div>
+        <!-- One diagram per top-level unit, each headed by that unit's own box. There is no
+             shared parent box above them any more: units in different branches are not related,
+             and the old single chart drew them in one row as though they were. -->
+        <div class="orgcharts">
+          @for (chart of orgCharts(); track chart.root) {
+            <!-- Presentational: every name in the boxes is already a real heading above, so
+                 exposing them again would make a screen reader read the whole structure twice. -->
+            <div class="orgchart" aria-hidden="true" taReveal>
+              <div class="lvl"><div class="box top">{{ chart.root }}</div></div>
+              @for (row of chart.rows; track $index) {
+                <div class="v"></div>
+                <div class="lvl">
+                  @for (name of row; track name) {
+                    <div class="box">{{ name }}</div>
+                  }
+                </div>
               }
             </div>
           }

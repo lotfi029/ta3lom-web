@@ -62,6 +62,28 @@ export interface LeadershipMember {
   sort: number;
 }
 
+/** Deliberately the same shape as the API's LeadershipTypeRefDto — the unit a member belongs to,
+ *  as it arrives on the single-member response. */
+export interface LeadershipTypeRef {
+  id: string;
+  slug: string;
+  nameAr: string;
+  nameEn: string | null;
+}
+
+/**
+ * One member, for their own profile page. The body fields are NOT on `LeadershipMember` above,
+ * and that mirrors the API: `/leadership/structure` — the single request behind the whole
+ * /about/leadership page — returns the lean shape, so a full rendered bio does not ride along on
+ * every member card and into that page's embedded `ng-state` for prose nothing there renders.
+ */
+export interface LeadershipMemberDetail extends LeadershipMember {
+  type: LeadershipTypeRef;
+  /** Rendered, sanitised HTML from the API — never raw Markdown (ADR-008). */
+  bodyArHtml: string | null;
+  bodyEnHtml: string | null;
+}
+
 export interface StatItem {
   key: string;
   labelAr: string | null;
@@ -124,6 +146,14 @@ export class AboutData {
 
   documentFileUrl(id: string): string {
     return `${this.api}/documents/${id}/file`;
+  }
+
+  /** One leadership member, for their profile page. Keyed on the uuid because a member carries no
+   *  slug — the same shape as partners.data.ts's partnerDetail. The API 404s an unpublished
+   *  member. Not registered with `refreshAfterHydration` here: a per-id resource is created fresh
+   *  by the component, which registers it itself. */
+  leaderDetail(id: () => string) {
+    return httpResource<LeadershipMemberDetail>(() => (id() ? `${this.api}/leadership/${id()}` : undefined));
   }
 }
 

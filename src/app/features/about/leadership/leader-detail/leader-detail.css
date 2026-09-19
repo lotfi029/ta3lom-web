@@ -1,0 +1,52 @@
+/* The circular portrait the /about/leadership card uses, at the larger size a page aside wants.
+   Round rather than the partner tile's square: that one holds a logo on its own light ground,
+   this holds a person. */
+.portrait {
+  display: grid;
+  place-items: center;
+  inline-size: 160px;
+  block-size: 160px;
+  border-radius: 50%;
+  background: var(--grad);
+  overflow: hidden;
+  margin-block-end: var(--space-4);
+}
+
+.monogram {
+  inline-size: 100%;
+  block-size: 100%;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-weight: 600;
+  font-size: 3rem;
+}
+
+.unit {
+  font-size: 0.92rem;
+  color: var(--muted-on-gray);
+}
+
+/* Prints the card's one-line brief when no bio has been written — a little larger than body copy
+   so it does not read as a truncated article. */
+.lede-fallback {
+  font-size: 1.05rem;
+  color: var(--ink-2);
+}
+
+.ct {
+  font-family: var(--fm);
+  font-size: 0.85rem;
+
+  /* --brand-700 measures 4.52:1 on --gray — technically over the 4.5:1 AA minimum, but by a
+     margin thin enough that a real renderer's rounding tips it under (caught by CI's axe-core
+     pass against production data). --brand-900 clears it with real headroom (6.17:1). */
+  color: var(--brand-900);
+
+  /* Interactive targets in a card, not links inline in a sentence, so they take the full 44px of
+     non-negotiable #7. */
+  min-block-size: 44px;
+  display: flex;
+  align-items: center;
+  word-break: break-all;
+}

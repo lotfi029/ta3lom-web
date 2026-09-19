@@ -948,6 +948,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/leadership/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get one published leadership member
+         * @description Returns 404 for an unpublished member — a draft is not readable by id.
+         */
+        get: operations["LeadershipController_findOne"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/leadership": {
         parameters: {
             query?: never;
@@ -1783,6 +1803,10 @@ export interface components {
             email?: string;
             briefAr?: string;
             briefEn?: string;
+            /** @description Markdown */
+            bodyAr?: string;
+            /** @description Markdown */
+            bodyEn?: string;
             /** Format: uuid */
             photoId?: string | null;
             published?: boolean;
@@ -1799,6 +1823,10 @@ export interface components {
             email?: string;
             briefAr?: string;
             briefEn?: string;
+            /** @description Markdown */
+            bodyAr?: string;
+            /** @description Markdown */
+            bodyEn?: string;
             /** Format: uuid */
             photoId?: string | null;
             published?: boolean;
@@ -3812,6 +3840,27 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    LeadershipController_findOne: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
             };
         };
     };

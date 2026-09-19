@@ -30,7 +30,12 @@
 .payload-list {
   margin: 0 0 var(--space-5);
   display: grid;
-  grid-template-columns: max-content 1fr;
+
+  /* minmax(0, max-content), not a bare max-content: an unguarded max-content track is pinned to
+     its content's intrinsic width and CANNOT shrink even when the grid container is narrower —
+     a long/nested key in a user-submitted payload could force this dialog wider than the
+     viewport. minmax(0, …) removes that implicit floor. */
+  grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
   gap: var(--space-2) var(--space-3);
   max-block-size: 300px;
   overflow-y: auto;
@@ -40,6 +45,8 @@
   font-family: var(--fm);
   font-size: 0.8rem;
   color: var(--muted);
+  overflow-wrap: break-word;
+  min-inline-size: 0;
 }
 
 .payload-list dd {

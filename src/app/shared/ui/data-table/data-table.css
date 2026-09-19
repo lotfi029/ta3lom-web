@@ -1,3 +1,12 @@
+/* Scrolls independently of the page — see data-table.html's comment on why this wraps the
+   table rather than changing the table's own `display`. This is what keeps a wide table (4-6
+   columns across the 10 admin pages that use ta-data-table) from forcing page-level horizontal
+   scroll at 320px. */
+.data-table-scroll {
+  overflow-x: auto;
+  max-inline-size: 100%;
+}
+
 .data-table {
   width: 100%;
   border-collapse: collapse;
