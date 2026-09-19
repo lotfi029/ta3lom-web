@@ -1,5 +1,5 @@
 import { RenderMode, ServerRoute } from '@angular/ssr';
-import { PROGRAM_SLUGS, NEWS_SLUGS, ARTICLE_SLUGS, VIDEO_IDS, PARTNER_IDS } from './prerender-manifest';
+import { PROGRAM_SLUGS, NEWS_SLUGS, ARTICLE_SLUGS, VIDEO_IDS, PARTNER_IDS, LEADER_IDS } from './prerender-manifest';
 
 /**
  * Part 0 (Session 2): these three routes used to independently `fetch()` the API for the same
@@ -54,6 +54,14 @@ export const serverRoutes: ServerRoute[] = [
     renderMode: RenderMode.Prerender,
     async getPrerenderParams() {
       return PARTNER_IDS.map((id) => ({ id }));
+    },
+  },
+  // Leadership members, likewise — the profile page at /about/leadership/:id.
+  {
+    path: 'about/leadership/:id',
+    renderMode: RenderMode.Prerender,
+    async getPrerenderParams() {
+      return LEADER_IDS.map((id) => ({ id }));
     },
   },
   {

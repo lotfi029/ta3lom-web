@@ -177,13 +177,22 @@ const db = {
   auditLog: [],
 };
 
-// A published leadership-type tree, three deep, so the org chart has content.
+// A published leadership-type tree with real children under both roots, so /about/leadership has
+// one org-structure diagram PER ROOT to render — two flat roots would draw nothing, since a lone
+// box is a heading the page already prints (see leadership.util.ts's orgCharts).
 const execType = { id: nid(), slug: 'executive', nameAr: 'الإدارة التنفيذية', nameEn: 'Executive management', parentId: null, sort: 0, published: true };
 const boardType = { id: nid(), slug: 'board', nameAr: 'مجلس الإدارة', nameEn: 'Board of directors', parentId: null, sort: 1, published: true };
-db.leadershipTypes.push(execType, boardType);
+const opsType = { id: nid(), slug: 'operations', nameAr: 'وحدة العمليات', nameEn: 'Operations unit', parentId: execType.id, sort: 0, published: true };
+const auditType = { id: nid(), slug: 'audit', nameAr: 'لجنة المراجعة', nameEn: 'Audit committee', parentId: boardType.id, sort: 0, published: true };
+const financeType = { id: nid(), slug: 'finance', nameAr: 'اللجنة المالية', nameEn: 'Finance committee', parentId: boardType.id, sort: 1, published: true };
+db.leadershipTypes.push(execType, boardType, opsType, auditType, financeType);
 db.leadership.push(
-  { id: nid(), typeId: execType.id, nameAr: 'م. عبدالله السالم', nameEn: 'Eng. Abdullah Al-Salem', titleAr: 'المدير التنفيذي', titleEn: 'Executive Director', phone: '0501234567', email: 'director@ta3lom.sa', briefAr: '', briefEn: '', photoId: null, published: true, sort: 0 },
-  { id: nid(), typeId: boardType.id, nameAr: 'أ. سارة القحطاني', nameEn: 'Ms. Sarah Al-Qahtani', titleAr: 'رئيس مجلس الإدارة', titleEn: 'Board Chair', phone: null, email: null, briefAr: '', briefEn: '', photoId: null, published: true, sort: 0 },
+  // A full profile: photo-less, but with a bio, a phone and an email.
+  { id: nid(), typeId: execType.id, nameAr: 'م. عبدالله السالم', nameEn: 'Eng. Abdullah Al-Salem', titleAr: 'المدير التنفيذي', titleEn: 'Executive Director', phone: '0501234567', email: 'director@ta3lom.sa', briefAr: 'يقود الجمعية منذ تأسيسها.', briefEn: 'Has led the association since it was founded.', bodyAr: 'أكثر من خمسة عشر عامًا في التعليم الإلكتروني وتطوير المناهج الرقمية.', bodyEn: 'Over fifteen years in e-learning and digital curriculum development.', photoId: null, published: true, sort: 0 },
+  // No bio and no contact details — the profile page's fallback branches.
+  { id: nid(), typeId: boardType.id, nameAr: 'أ. سارة القحطاني', nameEn: 'Ms. Sarah Al-Qahtani', titleAr: 'رئيس مجلس الإدارة', titleEn: 'Board Chair', phone: null, email: null, briefAr: '', briefEn: '', bodyAr: '', bodyEn: '', photoId: null, published: true, sort: 0 },
+  // Unpublished: must 404 by id, not render as a draft.
+  { id: nid(), typeId: boardType.id, nameAr: 'د. خالد العتيبي', nameEn: 'Dr. Khaled Al-Otaibi', titleAr: 'عضو مجلس إدارة', titleEn: 'Board member', phone: null, email: null, briefAr: '', briefEn: '', bodyAr: '', bodyEn: '', photoId: null, published: false, sort: 1 },
 );
 
 // Programs / posts / videos / documents / partners need a category or asset id, so seed after
@@ -568,6 +577,16 @@ on('GET', '/leadership/structure', (req, res) => {
   sendJson(res, 200, roots.map((t) => leadershipStructureTree(t, 0)));
 });
 
+// Registered AFTER the two literal routes above, exactly as the real API registers
+// LeadershipTypesModule before LeadershipModule — otherwise `types` and `structure` match as ids.
+on('GET', '/leadership/:id', (req, res, { params }) => {
+  const l = db.leadership.find((x) => x.id === params.id && x.published);
+  // 404 for an unpublished member as well as a missing one: a draft must not be distinguishable
+  // by id.
+  if (!l) throw new ApiError(404, 'NOT_FOUND', 'Leadership member not found');
+  sendJson(res, 200, leadershipDetailDto(l));
+});
+
 on('GET', '/about/items', (req, res, { query }) => {
   const items = db.aboutItems.filter((i) => i.published && (!query.kind || i.kind === query.kind)).sort((a, b) => a.sort - b.sort);
   sendJson(res, 200, paged(items, query.page, query.size));
@@ -769,7 +788,16 @@ function leadershipDto(l) {
   const out = { ...l, type: t ? { id: t.id, slug: t.slug, nameAr: t.nameAr, nameEn: t.nameEn } : null, photo: assetRef(l.photoId) };
   if (!out.phone) delete out.phone;
   if (!out.email) delete out.email;
+  // The list and /leadership/structure carry NO body — only GET /leadership/:id does. Dropping
+  // these here rather than leaving the spread's copies in is what keeps the stub honest about the
+  // payload the structure endpoint actually returns (leadership.mapper.ts).
+  delete out.bodyAr;
+  delete out.bodyEn;
   return out;
+}
+/** One member, for the profile page: the lean shape plus the rendered bio. */
+function leadershipDetailDto(l) {
+  return { ...leadershipDto(l), bodyArHtml: l.bodyAr ? `<div class="prose">${l.bodyAr}</div>` : null, bodyEnHtml: l.bodyEn ? `<div class="prose">${l.bodyEn}</div>` : null };
 }
 function adminLeadershipDto(l) {
   const t = db.leadershipTypes.find((x) => x.id === l.typeId);
@@ -779,6 +807,11 @@ function adminLeadershipDto(l) {
     photo: assetRef(l.photoId),
     phone: l.phone ?? null,
     email: l.email ?? null,
+    // The RAW Markdown, not the rendered HTML — the admin form reads back what the editor typed.
+    // `?? null` because a row created without a body has no key at all, while the real API's
+    // AdminLeadershipMemberDto always carries `string | null`.
+    bodyAr: l.bodyAr ?? null,
+    bodyEn: l.bodyEn ?? null,
   };
 }
 function contactChannelDto(c) {

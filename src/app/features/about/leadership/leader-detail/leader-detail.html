@@ -1,0 +1,58 @@
+@if (!resource.hasValue() && resource.isLoading()) {
+  <div class="wrap page"><p class="state">…</p></div>
+} @else if (!resource.hasValue() && resource.error()) {
+  <!-- The API 404s an unpublished member as well as a missing one, deliberately — a draft must
+       not be distinguishable by id — so one message covers both. -->
+  <div class="wrap page"><p class="state">{{ notFound }}</p></div>
+} @else if (resource.value(); as member) {
+  <ta-page-head [heading]="name()" [lede]="title()" [crumbs]="crumbs()" />
+
+  <section>
+    <div class="wrap">
+      <div class="split">
+        <div taReveal>
+          @if (bodyHtml()) {
+            <div class="prose" [innerHTML]="bodyHtml()"></div>
+          } @else if (brief()) {
+            <!-- No bio written yet, but the card's one-line brief is still worth printing rather
+                 than leaving the page's main column empty. -->
+            <p class="lede-fallback">{{ brief() }}</p>
+          } @else {
+            <p class="state">
+              {{ i18n.pick('لا توجد نبذة منشورة عن هذا العضو بعد.', 'No biography published for this member yet.') }}
+            </p>
+          }
+        </div>
+
+        <aside class="aside" taReveal>
+          <span class="portrait">
+            @if (member.photo?.url; as photoUrl) {
+              <ta-image
+                [src]="photoUrl"
+                [alt]="i18n.pick(member.photo!.altAr ?? '', member.photo!.altEn) || name()"
+                [width]="160"
+                [height]="160"
+                imgClass="img-cover"
+              />
+            } @else {
+              <!-- Decorative: the name follows immediately below. -->
+              <span class="monogram" aria-hidden="true">{{ initial() }}</span>
+            }
+          </span>
+
+          <h2>{{ unitLabel }}</h2>
+          <p class="unit">{{ unit() }}</p>
+
+          <!-- dir="ltr" on Saudi numbers and email addresses inside RTL text (F-21): without it
+               the browser reorders the digits around the leading zero. -->
+          @if (member.phone) {
+            <a class="ct" dir="ltr" [href]="telHref(member.phone)">{{ member.phone }}</a>
+          }
+          @if (member.email) {
+            <a class="ct" dir="ltr" [href]="'mailto:' + member.email">{{ member.email }}</a>
+          }
+        </aside>
+      </div>
+    </div>
+  </section>
+}

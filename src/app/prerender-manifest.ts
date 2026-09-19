@@ -6,11 +6,12 @@
 // from sitemap.xml/routes.txt, which this same script writes from the same data
 // (docs/architecture/02-routing-and-rendering.md:199).
 
-export const PROGRAM_SLUGS: string[] = [];
+export const PROGRAM_SLUGS: string[] = ["teacher-apps","science-stars","child-kit","quran-vocab","e-facts","early-childhood","100-clips","play-learn","arabic-nonnative","scholarships","student-volunteering","career-guidance","awareness","materials","eco-builds"];
 export const NEWS_SLUGS: string[] = [];
 export const ARTICLE_SLUGS: string[] = [];
-export const VIDEO_IDS: string[] = ["d0e45495-a059-4bd0-97bd-c29e17a175a5"];
+export const VIDEO_IDS: string[] = ["4bdb05c9-c695-4e10-9674-6a8e891ea343","c4fde7f5-a1c0-4509-87bf-b84312265c61","dd71e2e5-92fa-4989-8467-2ca842c38708","5aeb26e3-ddf8-4632-8b01-a535a83a5bab","d0e45495-a059-4bd0-97bd-c29e17a175a5"];
 export const PARTNER_IDS: string[] = [];
+export const LEADER_IDS: string[] = ["80000000-0000-4000-8000-000000000011","80000000-0000-4000-8000-000000000012","80000000-0000-4000-8000-000000000013","80000000-0000-4000-8000-000000000014","80000000-0000-4000-8000-000000000015","80000000-0000-4000-8000-000000000001"];
 
 /** Every route, unprefixed by locale — the same list writeSitemap() and writeRoutesFile() build from. */
-export const ROUTES: string[] = ["/","/about/identity","/about/leadership","/about/governance","/about/reports","/about/assembly","/about/beneficiaries","/about/websites","/programs","/videos","/media/news","/media/articles","/media/press","/partners","/get-involved/volunteer","/get-involved/membership","/donate","/contact","/privacy","/videos/d0e45495-a059-4bd0-97bd-c29e17a175a5"];
+export const ROUTES: string[] = ["/","/about/identity","/about/leadership","/about/governance","/about/reports","/about/assembly","/about/beneficiaries","/about/websites","/programs","/videos","/media/news","/media/articles","/media/press","/partners","/get-involved/volunteer","/get-involved/membership","/donate","/contact","/privacy","/programs/teacher-apps","/programs/science-stars","/programs/child-kit","/programs/quran-vocab","/programs/e-facts","/programs/early-childhood","/programs/100-clips","/programs/play-learn","/programs/arabic-nonnative","/programs/scholarships","/programs/student-volunteering","/programs/career-guidance","/programs/awareness","/programs/materials","/programs/eco-builds","/videos/4bdb05c9-c695-4e10-9674-6a8e891ea343","/videos/c4fde7f5-a1c0-4509-87bf-b84312265c61","/videos/dd71e2e5-92fa-4989-8467-2ca842c38708","/videos/5aeb26e3-ddf8-4632-8b01-a535a83a5bab","/videos/d0e45495-a059-4bd0-97bd-c29e17a175a5","/about/leadership/80000000-0000-4000-8000-000000000011","/about/leadership/80000000-0000-4000-8000-000000000012","/about/leadership/80000000-0000-4000-8000-000000000013","/about/leadership/80000000-0000-4000-8000-000000000014","/about/leadership/80000000-0000-4000-8000-000000000015","/about/leadership/80000000-0000-4000-8000-000000000001"];

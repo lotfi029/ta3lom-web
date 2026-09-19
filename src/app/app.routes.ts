@@ -44,6 +44,12 @@ export const routes: Routes = [
         loadComponent: () => import('./features/about/leadership/leadership').then((m) => m.Leadership),
       },
       {
+        // By id, not slug — leadership members have never had one, same as partners and videos.
+        path: 'about/leadership/:id',
+        loadComponent: () =>
+          import('./features/about/leadership/leader-detail/leader-detail').then((m) => m.LeaderDetail),
+      },
+      {
         path: 'about/governance',
         loadComponent: () => import('./features/about/governance/governance').then((m) => m.Governance),
       },

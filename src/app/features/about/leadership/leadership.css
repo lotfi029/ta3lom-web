@@ -78,12 +78,32 @@
   word-break: break-all;
 }
 
+/* A link, not the whole card — see the template. Same 44px floor as .ct above (#7), and
+   --brand-700 rather than --brand for AA contrast on the card's --gray. */
+.profile-link {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  min-block-size: 44px;
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: var(--brand-700);
+}
+
+/* One diagram per top-level unit. The gap has to be large enough that two diagrams never read as
+   one tall stack — that misreading is the whole reason they were split apart. */
+.orgcharts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-9);
+  margin-block-start: 30px;
+}
+
 /* Prototype `.orgchart` (line 160): levels stacked and centred, joined by short connectors. */
 .orgchart {
   display: flex;
   flex-direction: column;
   align-items: center;
-  margin-block-start: 30px;
 }
 
 .lvl {

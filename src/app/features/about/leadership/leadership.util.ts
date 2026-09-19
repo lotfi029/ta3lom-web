@@ -18,20 +18,39 @@ interface TreeNode {
   children: TreeNode[];
 }
 
+/** One top-level unit's diagram: the unit itself, then one row of labels per depth beneath it. */
+export interface OrgChart {
+  root: string;
+  rows: string[][];
+}
+
 /**
- * Flattens a type tree into one row of labels per depth, for the prototype's level-by-level org
- * chart. Returns an empty array when there is only one level: a single row is just a list of the
- * top-level bodies, which the page already prints as section headings, so a chart would add
- * nothing but repetition.
+ * Builds ONE DIAGRAM PER TOP-LEVEL UNIT — each unit as its own root box with its own descendants
+ * beneath it, and no shared parent above them.
+ *
+ * This replaced a single chart that flattened the whole forest by depth: every root crammed into
+ * row one, every root's children merged into row two, all of it under one synthetic "General
+ * assembly" box. That drawing asserted relationships the data does not contain — two units at the
+ * same depth in different branches were drawn as siblings, which they are not, and the assembly
+ * box gave everything a common parent no row in the data describes. Separate diagrams say only
+ * what the tree actually says.
+ *
+ * A root with no children is skipped: a lone box is a heading, not a diagram, and the page already
+ * prints that heading above. If no root has children the result is empty and the whole
+ * Org-structure section is hidden — the same "one level means no chart" behaviour as before.
  */
-export function orgChartRows<T extends TreeNode>(roots: T[], label: (node: T) => string): string[][] {
-  const rows: string[][] = [];
+export function orgCharts<T extends TreeNode>(roots: T[], label: (node: T) => string): OrgChart[] {
+  return roots
+    .filter((root) => root.children.length > 0)
+    .map((root) => {
+      const rows: string[][] = [];
 
-  let level: T[] = roots;
-  while (level.length > 0) {
-    rows.push(level.map(label));
-    level = level.flatMap((node) => node.children as T[]);
-  }
+      let level = root.children as T[];
+      while (level.length > 0) {
+        rows.push(level.map(label));
+        level = level.flatMap((node) => node.children as T[]);
+      }
 
-  return rows.length >= 2 ? rows : [];
+      return { root: label(root), rows };
+    });
 }

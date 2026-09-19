@@ -130,6 +130,18 @@
         <textarea id="member-brief-en" rows="2" dir="ltr" [formField]="memberForm.briefEn"></textarea>
       </div>
 
+      <!-- The member's own profile page body. `brief` above stays the one-line card summary. -->
+      <div class="full">
+        <ta-markdown-editor
+          [(value)]="bodyAr"
+          [label]="i18n.pick('النبذة التعريفية (عربي)', 'Biography (Arabic)')"
+          [hint]="i18n.pick('تظهر في صفحة العضو التعريفية.', 'Shown on the member\'s own profile page.')"
+        />
+      </div>
+      <div class="full">
+        <ta-markdown-editor [(value)]="bodyEn" [label]="i18n.pick('النبذة التعريفية (English)', 'Biography (English)')" />
+      </div>
+
       <div class="field">
         <span class="thumb-label">{{ i18n.pick('الصورة الشخصية', 'Profile picture') }}</span>
         <div class="thumb-row">
