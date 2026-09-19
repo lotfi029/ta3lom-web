@@ -38,8 +38,10 @@
   font-family: var(--fm);
   font-size: 0.85rem;
 
-  /* --brand is 3.4:1 on white and lower again on --gray; --brand-700 clears 4.5:1 on both. */
-  color: var(--brand-700);
+  /* --brand-700 measures 4.52:1 on --gray — technically over the 4.5:1 AA minimum, but by a
+     margin thin enough that a real renderer's rounding tips it under (caught by CI's axe-core
+     pass against production data). --brand-900 clears it with real headroom (6.17:1). */
+  color: var(--brand-900);
 
   /* Interactive targets in a card, not links inline in a sentence, so they take the full 44px of
      non-negotiable #7. */

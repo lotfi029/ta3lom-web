@@ -65,8 +65,10 @@
   font-family: var(--fm);
   font-size: 0.8rem;
 
-  /* --brand is 3.4:1 on white and lower again on --gray; --brand-700 clears 4.5:1 on both. */
-  color: var(--brand-700);
+  /* --brand-700 measures 4.52:1 on --gray — technically over the 4.5:1 AA minimum, but by a
+     margin thin enough that a real renderer's rounding tips it under (caught by CI's axe-core
+     pass against production data). --brand-900 clears it with real headroom (6.17:1). */
+  color: var(--brand-900);
   margin-block-start: 6px;
 
   /* Phone and email are the row's only interactive targets and sit in a card, not inline in a
@@ -79,7 +81,7 @@
 }
 
 /* A link, not the whole card — see the template. Same 44px floor as .ct above (#7), and
-   --brand-700 rather than --brand for AA contrast on the card's --gray. */
+   --brand-900 for real AA headroom on the card's --gray — see .ct's comment. */
 .profile-link {
   display: inline-flex;
   align-items: center;
@@ -87,7 +89,7 @@
   min-block-size: 44px;
   font-size: 0.88rem;
   font-weight: 500;
-  color: var(--brand-700);
+  color: var(--brand-900);
 }
 
 /* One diagram per top-level unit. The gap has to be large enough that two diagrams never read as
