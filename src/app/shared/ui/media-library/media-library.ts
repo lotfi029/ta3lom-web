@@ -95,6 +95,13 @@ export class MediaLibrary {
     return asset ? this.data.fileDownloadUrl(asset.id) : null;
   });
 
+  /** Null for a youtube asset, which has no file of its own to stream. See
+   *  AdminMediaData.filePreviewUrl for why the PDF iframe uses this rather than asset.url. */
+  protected readonly previewFileUrl = computed<string | null>(() => {
+    const asset = this.previewAsset();
+    return asset && asset.kind !== 'youtube' ? this.data.filePreviewUrl(asset.id) : null;
+  });
+
   constructor() {
     // The picker can be opened scoped to one kind (e.g. "pick an image" for a thumbnail) — that
     // preset locks the underlying data filter too, not just the UI. `AdminMediaData` is

@@ -1,3 +1,4 @@
+import { DOCUMENT } from '@angular/common';
 import { Component, computed, inject, input, output } from '@angular/core';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { AdminAsset } from '../../../core/admin-media.data';
@@ -7,13 +8,22 @@ import { formatBytes } from '../../util/format-bytes';
 import { youtubeThumbnailUrl } from '../../util/youtube-id';
 import { Dialog } from '../dialog/dialog';
 
-/** `asset.url` is server-composed (PUBLIC_MEDIA_BASE + storageKey, or a stub in dev) — never
- *  client input — so this is defence in depth against a bug, not against an attacker: it keeps
+/** Both candidates are composed away from the user — `asset.url` by the server (PUBLIC_MEDIA_BASE
+ *  + storageKey, or a stub in dev), `fileUrl` by the caller from API_URL and a UUID — so this is
+ *  defence in depth against a bug, not against an attacker: it keeps
  *  `bypassSecurityTrustResourceUrl` below from ever trusting a `javascript:`/`data:` value,
  *  mirroring how video-modal.ts's YOUTUBE_ID_PATTERN guards its own trusted iframe src. An
  *  origin allow-list was considered instead and rejected — PUBLIC_MEDIA_BASE differs between
  *  dev (the stub's own absolute `http://localhost:3000/...`) and prod, so the front end has no
- *  single expected origin to compare against; protocol is the check that holds in both. */
+ *  single expected origin to compare against; protocol is the check that holds in both.
+ *
+ *  Resolved against the document's base URL rather than parsed bare, because `fileUrl` is only
+ *  absolute in production: core/api.token.ts points the browser at the relative `/api` in
+ *  development (so dev requests are same-origin and the deployed CORS allow-list can stay exactly
+ *  `https://ta3lom.sa`). `new URL('/api/media/…/file')` with no base throws, which made this
+ *  return false and silently rendered no iframe at all locally. Resolution does not weaken the
+ *  check — `javascript:` and `data:` are absolute URLs and keep their own protocol regardless of
+ *  the base, so they are still rejected. */
 const SAFE_RESOURCE_PROTOCOLS = new Set(['http:', 'https:']);
 
 /**
@@ -36,11 +46,16 @@ const SAFE_RESOURCE_PROTOCOLS = new Set(['http:', 'https:']);
 })
 export class AssetPreview {
   private readonly sanitizer = inject(DomSanitizer);
+  private readonly document = inject(DOCUMENT);
   protected readonly i18n = inject(I18nService);
 
   readonly asset = input<AdminAsset | null>(null);
   /** Null while `asset()` is null; the caller builds it from `AdminMediaData.fileDownloadUrl`. */
   readonly downloadUrl = input<string | null>(null);
+  /** The iframe src for a PDF, from `AdminMediaData.filePreviewUrl` — see that method for why the
+   *  preview deliberately does not frame `asset.url`. Falls back to `asset.url` when absent so the
+   *  component still renders standalone. */
+  readonly fileUrl = input<string | null>(null);
   readonly closed = output<void>();
 
   protected readonly open = computed(() => this.asset() !== null);
@@ -49,8 +64,10 @@ export class AssetPreview {
    *  keeps the iframe from ever being created for an image/YouTube asset or a malformed url. */
   protected readonly trustedPdfUrl = computed<SafeResourceUrl | null>(() => {
     const asset = this.asset();
-    if (asset?.kind !== 'pdf' || !asset.url || !isSafeResourceUrl(asset.url)) return null;
-    return this.sanitizer.bypassSecurityTrustResourceUrl(asset.url);
+    if (asset?.kind !== 'pdf' || !asset.url) return null;
+    const src = this.fileUrl() ?? asset.url;
+    if (!isSafeResourceUrl(src, this.document.baseURI)) return null;
+    return this.sanitizer.bypassSecurityTrustResourceUrl(src);
   });
 
   protected readonly youtubeThumbnail = youtubeThumbnailUrl;
@@ -69,9 +86,9 @@ export class AssetPreview {
   }
 }
 
-function isSafeResourceUrl(url: string): boolean {
+function isSafeResourceUrl(url: string, base: string): boolean {
   try {
-    return SAFE_RESOURCE_PROTOCOLS.has(new URL(url).protocol);
+    return SAFE_RESOURCE_PROTOCOLS.has(new URL(url, base).protocol);
   } catch {
     return false;
   }

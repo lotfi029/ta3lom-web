@@ -63,6 +63,7 @@ function stubData(assets: AdminAsset[]) {
     getReferences: vi.fn().mockResolvedValue({ assetId: '', total: 0, references: [] }),
     remove: vi.fn(),
     fileDownloadUrl: (id: string) => `https://api.example.test/media/${id}/file?download=1`,
+    filePreviewUrl: (id: string) => `https://api.example.test/media/${id}/file`,
   };
 }
 
