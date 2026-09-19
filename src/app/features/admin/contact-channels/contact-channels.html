@@ -1,9 +1,10 @@
 <ta-admin-page-header [heading]="title" [description]="lede" />
 
 
+<ta-dialog [open]="editing()" labelledBy="channel-editor-title" [lightDismiss]="false" (closed)="cancelEdit()">
 @if (editing()) {
   <section class="edbox">
-    <h2 class="edbox-title">{{ cardTitle() }}</h2>
+    <h2 class="edbox-title" id="channel-editor-title">{{ cardTitle() }}</h2>
     <form class="form edgrid" [formRoot]="channelForm" (submit)="onSubmit()">
       @if (channelForm().errors().length > 0) {
         <p class="form-banner full" role="alert">{{ channelForm().errors()[0].message }}</p>
@@ -117,6 +118,7 @@
     </form>
   </section>
 }
+</ta-dialog>
 
 <div class="layout">
   <section class="panel main">

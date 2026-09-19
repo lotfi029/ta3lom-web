@@ -1,8 +1,9 @@
 <ta-admin-page-header [heading]="title" [description]="lede" [addLabel]="i18n.pick('+ نوع جذري', '+ Root type')" (add)="startCreateRoot()" />
 
+<ta-dialog [open]="isCreating()" labelledBy="type-editor-title" [lightDismiss]="false" (closed)="cancelEdit()">
 @if (isCreating()) {
   <section class="edbox">
-    <h2 class="edbox-title">{{ editing() ? editTitle : newTitle }}</h2>
+    <h2 class="edbox-title" id="type-editor-title">{{ editing() ? editTitle : newTitle }}</h2>
     <form class="form edgrid" [formRoot]="typeForm" (submit)="onSubmit()">
       @if (typeForm().errors().length > 0) {
         <p class="form-banner full" role="alert">{{ typeForm().errors()[0].message }}</p>
@@ -99,6 +100,7 @@
     </form>
   </section>
 }
+</ta-dialog>
 
 <div class="panel">
   <ta-resource-state [loading]="data.list.isLoading()" [error]="!!data.list.error()" (retry)="data.list.reload()">

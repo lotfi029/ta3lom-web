@@ -1,9 +1,10 @@
 <ta-admin-page-header [heading]="title" [description]="lede" />
 
 
+<ta-dialog [open]="editingType() !== null" labelledBy="partner-editor-title" [lightDismiss]="false" (closed)="cancelEdit()">
 @if (editingType(); as type) {
   <section class="edbox">
-    <h2 class="edbox-title">{{ cardTitle(type) }}</h2>
+    <h2 class="edbox-title" id="partner-editor-title">{{ cardTitle(type) }}</h2>
     <form class="form edgrid" [formRoot]="partnerForm" (submit)="onSubmit()">
       @if (partnerForm().errors().length > 0) {
         <p class="form-banner full" role="alert">{{ partnerForm().errors()[0].message }}</p>
@@ -123,6 +124,7 @@
     </form>
   </section>
 }
+</ta-dialog>
 
 @for (type of types; track type) {
   <section class="panel">

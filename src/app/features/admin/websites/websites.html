@@ -1,8 +1,9 @@
 <ta-admin-page-header [heading]="title" [description]="lede" />
 
+<ta-dialog [open]="editing()" labelledBy="site-editor-title" [lightDismiss]="false" (closed)="cancelEdit()">
 @if (editing()) {
   <section class="edbox">
-    <h2 class="edbox-title">{{ cardTitle() }}</h2>
+    <h2 class="edbox-title" id="site-editor-title">{{ cardTitle() }}</h2>
     <form class="form edgrid" [formRoot]="websiteForm" (submit)="onSubmit()">
       @if (websiteForm().errors().length > 0) {
         <p class="form-banner full" role="alert">{{ websiteForm().errors()[0].message }}</p>
@@ -121,6 +122,7 @@
     </form>
   </section>
 }
+</ta-dialog>
 
 @if (noCategories()) {
   <!-- A website must belong to a website-scope category, so with none created the Add buttons

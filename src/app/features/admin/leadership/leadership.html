@@ -4,9 +4,10 @@
   <p>{{ pdplWarning }}</p>
 </div>
 
+<ta-dialog [open]="isCreating()" labelledBy="member-editor-title" [lightDismiss]="false" (closed)="cancelEdit()">
 @if (isCreating()) {
   <section class="edbox">
-    <h2 class="edbox-title">{{ editing() ? editTitle : newTitle }}</h2>
+    <h2 class="edbox-title" id="member-editor-title">{{ editing() ? editTitle : newTitle }}</h2>
     <form class="form edgrid" [formRoot]="memberForm" (submit)="onSubmit()">
       @if (memberForm().errors().length > 0) {
         <p class="form-banner full" role="alert">{{ memberForm().errors()[0].message }}</p>
@@ -169,6 +170,7 @@
     </form>
   </section>
 }
+</ta-dialog>
 
 <ta-resource-state
   [loading]="data.list.isLoading() || typesData.list.isLoading()"

@@ -1,8 +1,9 @@
 <ta-admin-page-header [heading]="title" [description]="lede" [addLabel]="i18n.pick('+ فيديو', '+ Video')" (add)="startCreate()" />
 
+<ta-dialog [open]="isCreating()" labelledBy="video-editor-title" [lightDismiss]="false" (closed)="cancelEdit()">
 @if (isCreating()) {
   <section class="edbox">
-    <h2 class="edbox-title">{{ editing() ? editTitle : newTitle }}</h2>
+    <h2 class="edbox-title" id="video-editor-title">{{ editing() ? editTitle : newTitle }}</h2>
     <form class="form edgrid" [formRoot]="videoForm" (submit)="onSubmit()">
       @if (videoForm().errors().length > 0) {
         <p class="form-banner full" role="alert">{{ videoForm().errors()[0].message }}</p>
@@ -135,6 +136,7 @@
     </form>
   </section>
 }
+</ta-dialog>
 
 <!-- R3 / 3.3 (admin-dashboard-code-review.md): the home page strip takes its first five videos
      by `sort`, and until this section existed nothing in the admin could change that order — the

@@ -879,16 +879,24 @@ html[dir='rtl'] .marquee .track {
  * `.panel` each had two or three genuine variants, so they stay per-screen rather than being
  * silently unified into whichever one happened to be picked.
  *
- * The card itself is the prototype's `.edbox` (ta3lom-prototype.html:245): full width, brand
- * border, lifted — the editor should read as a distinct working surface, not another panel.
+ * `.edbox` used to be the prototype's in-flow hoisted card (ta3lom-prototype.html:245): full width,
+ * brand border, lifted above whichever panel's Add/Edit button opened it. Every admin screen now
+ * renders it inside `<ta-dialog>` instead (shared/ui/dialog/), so the "which panel is it hoisted
+ * above" problem `shared/util/scroll-to-editor.ts` existed to solve doesn't exist any more — a
+ * centered modal needs no scrolling into view regardless of which panel opened it. The border and
+ * shadow that made it read as a lifted surface are dropped here because `.ta-dialog` already
+ * supplies both (`border-radius: var(--r-lg)`, `box-shadow: var(--shadow-lg)`) — keeping this
+ * card's own would read as a card nested inside a card, which neither `.modal-box` nor
+ * `media-picker-dialog.css`'s `.picker-body` do either. `max-block-size`/`overflow-y` replace it:
+ * `.ta-dialog` itself has no height ceiling, so a tall form (a markdown editor, an attachments
+ * panel) needs its own scroll boundary — copied from `.picker-body`, the existing precedent for
+ * tall dialog content.
  */
 .edbox {
   background: var(--bg);
-  border-radius: var(--rc);
   padding: 22px;
-  margin-block-end: var(--space-5);
-  border: 2px solid var(--brand);
-  box-shadow: 0 20px 50px rgb(19 101 120 / 12%);
+  max-block-size: 80vh;
+  overflow-y: auto;
 }
 
 .edbox-title {

@@ -1,11 +1,12 @@
 <ta-admin-page-header [heading]="title" [description]="lede" [addLabel]="i18n.pick('+ منشور', '+ Post')" (add)="startCreate()" />
 
+<ta-dialog [open]="isCreating()" labelledBy="post-editor-title" [lightDismiss]="false" (closed)="cancelEdit()">
 @if (isCreating()) {
-  <!-- The prototype's `.edbox` editor (ta3lom-prototype.html:245): one full-width card with a
-       brand border, a heading naming the action, and a single two-column `.edgrid` inside —
-       not a stack of separate two-up rows. -->
+  <!-- The prototype's `.edbox` editor (ta3lom-prototype.html:245): a heading naming the action
+       and a single two-column `.edgrid` inside — not a stack of separate two-up rows — now
+       floating in a dialog rather than hoisted in-flow. -->
   <section class="edbox">
-    <h2 class="edbox-title">{{ editing() ? editTitle : newTitle }}</h2>
+    <h2 class="edbox-title" id="post-editor-title">{{ editing() ? editTitle : newTitle }}</h2>
     <form class="form edgrid" [formRoot]="postForm" (submit)="onSubmit()">
       @if (postForm().errors().length > 0) {
         <p class="form-banner full" role="alert">{{ postForm().errors()[0].message }}</p>
@@ -180,6 +181,7 @@
     </form>
   </section>
 }
+</ta-dialog>
 
 <ta-resource-state [loading]="data.list.isLoading()" [error]="!!data.list.error()" (retry)="data.list.reload()">
   <ta-data-table [data]="data.list.value() ?? { items: [], total: 0, page: 1, size: 50 }" [caption]="title" [emptyMessage]="i18n.pick('لا توجد منشورات بعد.', 'No posts yet.')"

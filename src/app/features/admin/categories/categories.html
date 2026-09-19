@@ -1,9 +1,10 @@
 <ta-admin-page-header [heading]="title" [description]="lede" />
 
 
+<ta-dialog [open]="editingScope() !== null" labelledBy="cat-editor-title" [lightDismiss]="false" (closed)="cancelEdit()">
 @if (editingScope(); as scope) {
   <section class="edbox">
-    <h2 class="edbox-title">{{ cardTitle(scope) }}</h2>
+    <h2 class="edbox-title" id="cat-editor-title">{{ cardTitle(scope) }}</h2>
     <form class="form edgrid" [formRoot]="categoryForm" (submit)="onSubmit()">
       @if (categoryForm().errors().length > 0) {
         <p class="form-banner full" role="alert">{{ categoryForm().errors()[0].message }}</p>
@@ -99,6 +100,7 @@
     </form>
   </section>
 }
+</ta-dialog>
 
 @for (scope of scopes; track scope) {
   <section class="panel">

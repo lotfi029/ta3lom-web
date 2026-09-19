@@ -1,4 +1,4 @@
-import { Component, Injector, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormField, FormRoot, form, maxLength, pattern, required, submit } from '@angular/forms/signals';
 import { AdminWebsitesData, CreateWebsiteDto, Website } from '../../../core/admin-websites.data';
 import { AdminCategoriesData, Category } from '../../../core/admin-categories.data';
@@ -15,7 +15,6 @@ import { MediaPickerService } from '../../../shared/ui/media-picker/media-picker
 import { MAX_CHARS, MarkdownEditor } from '../../../shared/ui/markdown-editor/markdown-editor';
 import { ReorderList } from '../../../shared/ui/reorder-list/reorder-list';
 import { ResourceState } from '../../../shared/ui/resource-state/resource-state';
-import { scrollToEditor } from '../../../shared/util/scroll-to-editor';
 
 interface WebsiteFormModel {
   categoryId: string;
@@ -41,7 +40,6 @@ const HTTPS_URL_PATTERN = /^https:\/\/.+/;
   styleUrl: './websites.css',
 })
 export class Websites {
-  private readonly injector = inject(Injector);
   private readonly seo = inject(SeoService);
   private readonly picker = inject(MediaPickerService);
   private readonly toast = inject(ToastService);
@@ -127,7 +125,6 @@ export class Websites {
     this.model.set({ ...this.emptyModel(), categoryId });
     this.bodyAr.set('');
     this.bodyEn.set('');
-    scrollToEditor(this.injector);
   }
 
   protected startEdit(website: Website): void {
@@ -146,7 +143,6 @@ export class Websites {
     });
     this.bodyAr.set(website.bodyAr ?? '');
     this.bodyEn.set(website.bodyEn ?? '');
-    scrollToEditor(this.injector);
   }
 
   protected cancelEdit(): void {
