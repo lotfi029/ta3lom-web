@@ -1,4 +1,4 @@
-import { Component, Injector, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormField, FormRoot, form, maxLength, required, submit } from '@angular/forms/signals';
 import { AboutItem, AboutItemKind, AdminAboutItemsData, CreateAboutItemDto } from '../../../core/admin-about-items.data';
 import { AdminPage, AdminPagesData } from '../../../core/admin-pages.data';
@@ -13,7 +13,6 @@ import { Dialog } from '../../../shared/ui/dialog/dialog';
 import { MAX_CHARS, MarkdownEditor } from '../../../shared/ui/markdown-editor/markdown-editor';
 import { ReorderList } from '../../../shared/ui/reorder-list/reorder-list';
 import { ResourceState } from '../../../shared/ui/resource-state/resource-state';
-import { scrollToEditor } from '../../../shared/util/scroll-to-editor';
 
 interface ItemFormModel {
   kind: AboutItemKind;
@@ -38,7 +37,6 @@ interface ItemFormModel {
   styleUrl: './about.css',
 })
 export class About {
-  private readonly injector = inject(Injector);
   private readonly seo = inject(SeoService);
   private readonly toast = inject(ToastService);
   protected readonly pagesData = inject(AdminPagesData);
@@ -78,7 +76,6 @@ export class About {
     this.pageBodyEn.set(page.bodyEn ?? '');
     this.pageMetaDescAr.set(page.metaDescAr ?? '');
     this.pageMetaDescEn.set(page.metaDescEn ?? '');
-    scrollToEditor(this.injector);
   }
 
   protected cancelEditPage(): void {
@@ -187,7 +184,6 @@ export class About {
     this.editingKind.set(kind);
     this.editingItem.set(null);
     this.model.set({ ...this.emptyModel(), kind });
-    scrollToEditor(this.injector);
   }
 
   protected startEditItem(kind: AboutItemKind, item: AboutItem): void {
@@ -201,7 +197,6 @@ export class About {
       bodyEn: item.bodyEn ?? '',
       published: item.published,
     });
-    scrollToEditor(this.injector);
   }
 
   protected cancelEditItem(): void {

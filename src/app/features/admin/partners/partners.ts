@@ -1,4 +1,4 @@
-import { Component, Injector, inject, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { FormField, FormRoot, form, maxLength, pattern, required, submit } from '@angular/forms/signals';
 import { AdminPartnersData, CreatePartnerDto, Partner, PartnerType } from '../../../core/admin-partners.data';
 import { AssetRef } from '../../../core/admin-media.data';
@@ -14,7 +14,6 @@ import { MediaPickerService } from '../../../shared/ui/media-picker/media-picker
 import { MAX_CHARS, MarkdownEditor } from '../../../shared/ui/markdown-editor/markdown-editor';
 import { ReorderList } from '../../../shared/ui/reorder-list/reorder-list';
 import { ResourceState } from '../../../shared/ui/resource-state/resource-state';
-import { scrollToEditor } from '../../../shared/util/scroll-to-editor';
 
 interface PartnerFormModel {
   nameAr: string;
@@ -42,7 +41,6 @@ const HTTPS_URL_PATTERN = /^https:\/\/.+/;
   styleUrl: './partners.css',
 })
 export class Partners {
-  private readonly injector = inject(Injector);
   private readonly seo = inject(SeoService);
   private readonly picker = inject(MediaPickerService);
   private readonly toast = inject(ToastService);
@@ -119,7 +117,6 @@ export class Partners {
     this.model.set(this.emptyModel());
     this.bodyAr.set('');
     this.bodyEn.set('');
-    scrollToEditor(this.injector);
   }
 
   protected startEdit(type: PartnerType, partner: Partner): void {
@@ -138,7 +135,6 @@ export class Partners {
     });
     this.bodyAr.set(partner.bodyAr ?? '');
     this.bodyEn.set(partner.bodyEn ?? '');
-    scrollToEditor(this.injector);
   }
 
   protected cancelEdit(): void {

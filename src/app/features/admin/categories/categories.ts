@@ -1,4 +1,4 @@
-import { Component, Injector, inject, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { FormField, FormRoot, form, maxLength, pattern, readonly, required, submit } from '@angular/forms/signals';
 import {
   AdminCategoriesData,
@@ -17,7 +17,6 @@ import { Dialog } from '../../../shared/ui/dialog/dialog';
 import { ReorderList } from '../../../shared/ui/reorder-list/reorder-list';
 import { ResourceState } from '../../../shared/ui/resource-state/resource-state';
 import { CATEGORY_COLORS } from '../../../shared/util/category-colors';
-import { scrollToEditor } from '../../../shared/util/scroll-to-editor';
 
 interface CategoryFormModel {
   slug: string;
@@ -44,7 +43,6 @@ const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
   styleUrl: './categories.css',
 })
 export class Categories {
-  private readonly injector = inject(Injector);
   private readonly seo = inject(SeoService);
   private readonly toast = inject(ToastService);
   protected readonly data = inject(AdminCategoriesData);
@@ -116,7 +114,6 @@ export class Categories {
     this.editingScope.set(scope);
     this.editingCategory.set(null);
     this.model.set(this.emptyModel());
-    scrollToEditor(this.injector);
   }
 
   protected startEdit(scope: CategoryScope, category: Category): void {
@@ -131,7 +128,6 @@ export class Categories {
       color: category.color ?? CATEGORY_COLORS[0].hex,
       published: category.published,
     });
-    scrollToEditor(this.injector);
   }
 
   protected cancelEdit(): void {

@@ -1,11 +1,12 @@
 <ta-admin-page-header [heading]="title" [description]="lede" [addLabel]="i18n.pick('+ برنامج', '+ Program')" (add)="startCreate()" />
 
+<ta-dialog [open]="isCreating()" labelledBy="prog-editor-title" [lightDismiss]="false" (closed)="cancelEdit()">
 @if (isCreating()) {
-  <!-- The prototype's `.edbox` editor (ta3lom-prototype.html:245/1706): one full-width card with
-       a brand border, a heading naming the action, and a single two-column `.edgrid` inside —
-       same treatment as the posts editor. -->
+  <!-- The prototype's `.edbox` editor (ta3lom-prototype.html:245/1706): a heading naming the
+       action and a single two-column `.edgrid` inside — same treatment as the posts editor, now
+       floating in a dialog rather than hoisted in-flow. -->
   <section class="edbox">
-    <h2 class="edbox-title">{{ editing() ? editTitle : newTitle }}</h2>
+    <h2 class="edbox-title" id="prog-editor-title">{{ editing() ? editTitle : newTitle }}</h2>
     <form class="form edgrid" [formRoot]="programForm" (submit)="onSubmit()">
       @if (programForm().errors().length > 0) {
         <p class="form-banner full" role="alert">{{ programForm().errors()[0].message }}</p>
@@ -198,6 +199,7 @@
     </form>
   </section>
 }
+</ta-dialog>
 
 <!-- R3 / 3.3 (admin-dashboard-code-review.md): the home page strip takes its first six programs
      by `sort`, and until this section existed nothing in the admin could change that order — the

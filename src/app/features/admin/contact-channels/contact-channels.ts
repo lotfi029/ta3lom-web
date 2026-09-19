@@ -1,4 +1,4 @@
-import { Component, Injector, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormField, FormRoot, disabled, form, maxLength, required, submit, validate } from '@angular/forms/signals';
 import {
   AdminContactChannelsData,
@@ -17,7 +17,6 @@ import { Icon } from '../../../shared/ui/icon/icon';
 import { ICON_NAMES, IconName, isIconName } from '../../../shared/ui/icon/icon.data';
 import { ReorderList } from '../../../shared/ui/reorder-list/reorder-list';
 import { ResourceState } from '../../../shared/ui/resource-state/resource-state';
-import { scrollToEditor } from '../../../shared/util/scroll-to-editor';
 
 interface ChannelFormModel {
   type: ContactChannelType;
@@ -62,7 +61,6 @@ function channelUrlError(type: ContactChannelType, url: string): string | null {
   styleUrl: './contact-channels.css',
 })
 export class ContactChannels {
-  private readonly injector = inject(Injector);
   private readonly seo = inject(SeoService);
   protected readonly data = inject(AdminContactChannelsData);
   protected readonly i18n = inject(I18nService);
@@ -199,7 +197,6 @@ export class ContactChannels {
     this.editing.set(true);
     this.editingChannel.set(null);
     this.model.set(this.emptyModel());
-    scrollToEditor(this.injector);
   }
 
   protected startEdit(channel: ContactChannel): void {
@@ -214,7 +211,6 @@ export class ContactChannels {
       icon: channel.icon ?? '',
       published: channel.published,
     });
-    scrollToEditor(this.injector);
   }
 
   protected cancelEdit(): void {

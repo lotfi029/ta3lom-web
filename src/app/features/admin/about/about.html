@@ -1,8 +1,9 @@
 <ta-admin-page-header [heading]="title" [description]="lede" />
 
+<ta-dialog [open]="editingPage() !== null" labelledBy="about-page-editor-title" [lightDismiss]="false" (closed)="cancelEditPage()">
 @if (editingPage(); as page) {
   <section class="edbox">
-    <h2 class="edbox-title">{{ pageCardTitle(page) }}</h2>
+    <h2 class="edbox-title" id="about-page-editor-title">{{ pageCardTitle(page) }}</h2>
     <div class="form edgrid">
       <p class="field-hint full">{{ i18n.pick('الرابط جزء من مسارات هذا الموقع ولا يمكن تغييره من هنا.', 'The slug is a route in this web repo and cannot be changed here.') }}</p>
 
@@ -34,12 +35,12 @@
     </div>
   </section>
 }
+</ta-dialog>
 
-
-
+<ta-dialog [open]="editingKind() !== null" labelledBy="about-item-editor-title" [lightDismiss]="false" (closed)="cancelEditItem()">
 @if (editingKind(); as kind) {
   <section class="edbox">
-    <h2 class="edbox-title">{{ itemCardTitle(kind) }}</h2>
+    <h2 class="edbox-title" id="about-item-editor-title">{{ itemCardTitle(kind) }}</h2>
     <form class="form edgrid" [formRoot]="itemForm" (submit)="onSubmitItem()">
       @if (itemForm().errors().length > 0) {
         <p class="form-banner full" role="alert">{{ itemForm().errors()[0].message }}</p>
@@ -89,6 +90,7 @@
     </form>
   </section>
 }
+</ta-dialog>
 
 <section class="panel">
   <h2>{{ i18n.pick('الصفحات', 'Pages') }}</h2>
