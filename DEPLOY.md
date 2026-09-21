@@ -182,6 +182,41 @@ at build time. Deploy and verify `ta3lom-api` first (confirm `https://api.ta3lom
 responds — see `ta3lom-api/DEPLOY.md`) before retrying this build. If `API_URL` is set correctly
 but the build still fails with `fetch failed`, the API side is the thing to check, not this repo.
 
+**If the API is reachable by you but not by the build**, suspect the edge rather than the API.
+Hostinger's CDN (`Server: hcdn`) answers bot-shaped requests with its own HTML `403 Forbidden`
+page — no `X-RateLimit-*`, no helmet headers, so it is easy to tell from a real API response.
+Node's bare `fetch()` User-Agent triggers it, which is why `apiFetch()` in `scripts/routes.mjs`
+sets one and retries 403s. The block is IP-sticky and has, at least once, extended to
+Hostinger's own build runners and to GitHub Actions runners at the same time — at which point
+no amount of retrying helps and the fix is to turn bot protection down in hPanel for
+`api.ta3lom.sa`. It ages out on its own in roughly 15–20 minutes.
+
+### Building anyway, when the API cannot be reached
+
+`ALLOW_STALE_ROUTES=1` lets a build proceed from the last verified route list instead of
+failing. **Off by default, and it should stay that way** — reach for it only when content has
+to ship and the API genuinely cannot be reached.
+
+```bash
+ALLOW_STALE_ROUTES=1 npm run build
+```
+
+It reuses `src/app/prerender-manifest.ts`, which is committed and is only ever written by a run
+that reached the API for *every* collection. So the result is **stale, not partial**: every page
+it builds genuinely existed at the last successful run, which is the distinction ADR-002 cares
+about. What it cannot do is include anything published since — those pages have no route in the
+manifest and will not be prerendered.
+
+Two deliberate properties:
+
+- It **never rewrites the manifest.** That file is the record of when the list was last actually
+  verified against the API; regenerating it from itself would erase that, and a later reader
+  could not tell a checked list from a reused one.
+- It **skips the never-empty guards**, because those count published items via the API. The list
+  being reused already passed them on the run that produced it.
+
+The build log says `⚠ STALE` on every affected line. Rebuild normally once the API answers.
+
 **Build fails with:**
 ```
 > ta3lom@0.0.0 build

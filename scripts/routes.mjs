@@ -27,7 +27,7 @@
  * LIST — `prerender-manifest.ts` is generated and committed (so typecheck/lint work before a
  * build has run) and must not be hand-edited; re-run `node scripts/routes.mjs` to refresh it.
  */
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 
 const API_URL = process.env.API_URL ?? 'http://localhost:3000';
 const SITE_ORIGIN = process.env.SITE_ORIGIN ?? 'https://ta3lom.sa';
@@ -171,6 +171,47 @@ function neverEmptyChecks({ leaderIds }) {
 }
 const MIN_COUNT = 1;
 
+const MANIFEST_PATH = 'src/app/prerender-manifest.ts';
+
+/**
+ * Opt-in escape hatch for "the API is unreachable but the site must still be rebuilt".
+ *
+ * ADR-002 makes this script fail loudly rather than prerender a partial site, and that stays the
+ * default — this is deliberately off unless someone sets `ALLOW_STALE_ROUTES=1` for a specific
+ * deploy, so it can never quietly become the normal path.
+ *
+ * Why it is not the thing ADR-002 forbids: a partial prerender is a route list assembled from a
+ * half-answered API, where some collections are silently empty. This instead reuses the LAST
+ * COMPLETE list, whole — `prerender-manifest.ts` is committed, and is only ever written by a run
+ * that reached the API for every collection. So the result is *stale*, not partial: every page it
+ * builds is a page that genuinely existed at the last successful run.
+ *
+ * Stale still means wrong, though, in the one direction that matters: content published since
+ * that run has no route here and will not be prerendered. That is why this warns as loudly as the
+ * failure it replaces, and why it refuses to rewrite the manifest — the committed file stays the
+ * record of when the list was last actually verified against the API.
+ */
+const ALLOW_STALE_ROUTES = process.env.ALLOW_STALE_ROUTES === '1';
+
+/** The committed manifest read back as data. It is generated with JSON.stringify, so each array
+ *  literal is strict JSON and parses exactly. */
+function readCommittedManifest() {
+  const source = readFileSync(MANIFEST_PATH, 'utf8');
+  const read = (name) => {
+    const found = source.match(new RegExp(`export const ${name}: string\\[\\] = (\\[[^\\]]*\\]);`));
+    if (!found) throw new Error(`${MANIFEST_PATH} has no ${name}`);
+    return JSON.parse(found[1]);
+  };
+  return {
+    programSlugs: read('PROGRAM_SLUGS'),
+    newsSlugs: read('NEWS_SLUGS'),
+    articleSlugs: read('ARTICLE_SLUGS'),
+    videoIds: read('VIDEO_IDS'),
+    partnerIds: read('PARTNER_IDS'),
+    leaderIds: read('LEADER_IDS'),
+  };
+}
+
 function localePath(locale, route) {
   return `/${locale}${route === '/' ? '' : route}`;
 }
@@ -246,6 +287,7 @@ async function main() {
   let videoIds;
   let partnerIds;
   let leaderIds;
+  let stale = false;
 
   try {
     programSlugs = await fetchSlugs('/programs?size=100');
@@ -257,13 +299,38 @@ async function main() {
   } catch (err) {
     console.error(`routes.mjs: could not reach the API at ${API_URL} to build the route list.`);
     console.error(err instanceof Error ? err.message : err);
-    console.error('A silent partial prerender is worse than no build — failing loudly (ADR-002).');
-    process.exitCode = 1;
-    return;
+
+    if (!ALLOW_STALE_ROUTES) {
+      console.error('A silent partial prerender is worse than no build — failing loudly (ADR-002).');
+      console.error('To build anyway from the last verified route list, set ALLOW_STALE_ROUTES=1.');
+      process.exitCode = 1;
+      return;
+    }
+
+    try {
+      ({ programSlugs, newsSlugs, articleSlugs, videoIds, partnerIds, leaderIds } =
+        readCommittedManifest());
+    } catch (fallbackErr) {
+      console.error(`routes.mjs: ALLOW_STALE_ROUTES=1 but ${MANIFEST_PATH} could not be read.`);
+      console.error(fallbackErr instanceof Error ? fallbackErr.message : fallbackErr);
+      process.exitCode = 1;
+      return;
+    }
+
+    stale = true;
+    console.warn('');
+    console.warn(`routes.mjs: ⚠ STALE BUILD — falling back to ${MANIFEST_PATH} (ALLOW_STALE_ROUTES=1).`);
+    console.warn('routes.mjs: ⚠ this list was last verified against the API when that file was');
+    console.warn('routes.mjs: ⚠ generated. Anything published since then has NO route here and');
+    console.warn('routes.mjs: ⚠ will NOT be prerendered. Rebuild once the API is reachable.');
+    console.warn('');
   }
 
+  // These guards count published items via the API, so on the stale path there is nothing to ask.
+  // The list being reused already passed them on the run that produced it, which is the only
+  // assurance available when the API cannot be reached at all.
   try {
-    for (const { name, check } of neverEmptyChecks({ leaderIds })) {
+    for (const { name, check } of stale ? [] : neverEmptyChecks({ leaderIds })) {
       const count = await check();
       if (count < MIN_COUNT) {
         console.error(
@@ -297,11 +364,19 @@ async function main() {
   const lines = writeRoutesFile(allRoutes);
   writeSitemap(allRoutes);
   writeRobots();
-  writeManifest(programSlugs, newsSlugs, articleSlugs, videoIds, partnerIds, leaderIds, allRoutes);
+  // Never on the stale path: the manifest is the record of when this list was last actually
+  // verified against the API, and rewriting it from itself would erase that — a later reader
+  // could not tell a checked list from a reused one.
+  if (!stale) {
+    writeManifest(programSlugs, newsSlugs, articleSlugs, videoIds, partnerIds, leaderIds, allRoutes);
+  }
 
   console.log(
-    `routes.mjs: ${allRoutes.length} unique routes (${STATIC_ROUTES.length} static + ${dynamicRoutes.length} dynamic) ` +
-      `x ${LOCALES.length} locales = ${lines.length} lines written to routes.txt, sitemap.xml and robots.txt regenerated`,
+    `routes.mjs: ${stale ? '⚠ STALE — ' : ''}${allRoutes.length} unique routes ` +
+      `(${STATIC_ROUTES.length} static + ${dynamicRoutes.length} dynamic) ` +
+      `x ${LOCALES.length} locales = ${lines.length} lines written to routes.txt, ` +
+      `sitemap.xml and robots.txt regenerated` +
+      `${stale ? ` — reused from ${MANIFEST_PATH}, manifest left untouched` : ''}`,
   );
 }
 
