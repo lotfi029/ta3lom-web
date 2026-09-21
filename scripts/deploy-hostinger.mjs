@@ -61,11 +61,37 @@ function safeBody(text) {
   return out.length > 600 ? `${out.slice(0, 600)}… (truncated)` : out;
 }
 
+/**
+ * `fetch` that reports a transport-level failure instead of throwing.
+ *
+ * Everything below retries on a bad HTTP *status*, but a connection that never produces a status
+ * at all — `ECONNRESET` mid-upload, a DNS blip, a TLS reset — throws, and a throw walked straight
+ * past the retry loops and killed the run. That is exactly how this script failed in CI: the
+ * upload target was logged and the process died 220ms later with `[TypeError: fetch failed]
+ * { cause: Error: read ECONNRESET }`, three attempts unused. Hostinger's edge resets connections
+ * from datacenter ranges readily enough that this has to be an ordinary retryable outcome, not a
+ * crash.
+ */
+async function fetchSafe(url, init, label) {
+  try {
+    return await fetch(url, init);
+  } catch (error) {
+    const cause = error?.cause?.code ?? error?.cause?.message ?? error?.message ?? String(error);
+    console.error(`deploy-hostinger: ${label} — network error (${cause})`);
+    return null;
+  }
+}
+
 async function hostinger(path, init = {}) {
-  const res = await fetch(`${API}${path}`, {
-    ...init,
-    headers: { ...authHeaders, 'Content-Type': 'application/json', ...(init.headers ?? {}) },
-  });
+  const res = await fetchSafe(
+    `${API}${path}`,
+    {
+      ...init,
+      headers: { ...authHeaders, 'Content-Type': 'application/json', ...(init.headers ?? {}) },
+    },
+    `${init.method ?? 'GET'} ${path}`,
+  );
+  if (!res) fail(`${init.method ?? 'GET'} ${path} — request did not complete.`);
   if (!res.ok) {
     const body = await res.text().catch(() => '');
     console.error(`deploy-hostinger: ${init.method ?? 'GET'} ${path} -> HTTP ${res.status}`);
@@ -75,12 +101,21 @@ async function hostinger(path, init = {}) {
   return res.status === 204 ? null : res.json();
 }
 
-/** Like hostinger(), but returns { ok, status, body } instead of exiting, so a caller can retry. */
+/**
+ * Like hostinger(), but returns { ok, status, body } instead of exiting, so a caller can retry.
+ * `status: 0` means the request never completed — see fetchSafe(). Callers must treat it as
+ * retryable rather than lumping it in with the 4xx "the request itself is wrong" case.
+ */
 async function hostingerTry(path, init = {}) {
-  const res = await fetch(`${API}${path}`, {
-    ...init,
-    headers: { ...authHeaders, 'Content-Type': 'application/json', ...(init.headers ?? {}) },
-  });
+  const res = await fetchSafe(
+    `${API}${path}`,
+    {
+      ...init,
+      headers: { ...authHeaders, 'Content-Type': 'application/json', ...(init.headers ?? {}) },
+    },
+    `${init.method ?? 'GET'} ${path}`,
+  );
+  if (!res) return { ok: false, status: 0, body: '(request did not complete)' };
   const text = res.status === 204 ? '' : await res.text().catch(() => '');
   return { ok: res.ok, status: res.status, body: text };
 }
@@ -106,10 +141,20 @@ console.log(`deploy-hostinger: ${name}, ${size} bytes -> ${DOMAIN}`);
 async function uploadArchive() {
   const attempts = 3;
   for (let attempt = 1; attempt <= attempts; attempt++) {
-    const upload = await hostinger('/files/upload-urls', {
+    // Retryable, not fatal: this sits inside the retry loop precisely because the credentials are
+    // short-lived, so a transient failure to mint them should cost one attempt, not the run.
+    const issued = await hostingerTry('/files/upload-urls', {
       method: 'POST',
       body: JSON.stringify({ username: USERNAME, domain: DOMAIN }),
     });
+    if (!issued.ok) {
+      console.error(
+        `deploy-hostinger: attempt ${attempt}/${attempts} — upload-urls HTTP ${issued.status}: ${safeBody(issued.body)}`,
+      );
+      if (attempt < attempts) await new Promise((r) => setTimeout(r, 3000 * attempt));
+      continue;
+    }
+    const upload = JSON.parse(issued.body);
     const { url, auth_key: authKey, rest_auth_key: restKey } = upload.data ?? upload;
     if (!url) fail('upload URL response did not contain a url.');
     SECRETS.add(authKey);
@@ -122,22 +167,33 @@ async function uploadArchive() {
     const tusHeaders = { 'X-Auth': authKey, 'X-Auth-Rest': restKey, 'Tus-Resumable': '1.0.0' };
     const target = `${url}/${encodeURIComponent(name)}?override=true`;
 
-    const created = await fetch(target, {
-      method: 'POST',
-      headers: { ...tusHeaders, 'Upload-Length': String(size), 'Upload-Offset': '0' },
-    });
-    if (created.status === 201) {
-      const sent = await fetch(target, {
-        method: 'PATCH',
-        headers: { ...tusHeaders, 'Content-Type': 'application/offset+octet-stream', 'Upload-Offset': '0' },
-        body: bytes,
-      });
-      const offset = Number(sent.headers.get('upload-offset'));
-      if (sent.status === 204 && offset === size) return;
-      console.error(
-        `deploy-hostinger: attempt ${attempt}/${attempts} — PATCH HTTP ${sent.status}, offset ${offset} of ${size}`,
+    const created = await fetchSafe(
+      target,
+      {
+        method: 'POST',
+        headers: { ...tusHeaders, 'Upload-Length': String(size), 'Upload-Offset': '0' },
+      },
+      `attempt ${attempt}/${attempts} create`,
+    );
+
+    if (created && created.status === 201) {
+      const sent = await fetchSafe(
+        target,
+        {
+          method: 'PATCH',
+          headers: { ...tusHeaders, 'Content-Type': 'application/offset+octet-stream', 'Upload-Offset': '0' },
+          body: bytes,
+        },
+        `attempt ${attempt}/${attempts} PATCH`,
       );
-    } else {
+      if (sent) {
+        const offset = Number(sent.headers.get('upload-offset'));
+        if (sent.status === 204 && offset === size) return;
+        console.error(
+          `deploy-hostinger: attempt ${attempt}/${attempts} — PATCH HTTP ${sent.status}, offset ${offset} of ${size}`,
+        );
+      }
+    } else if (created) {
       console.error(`deploy-hostinger: attempt ${attempt}/${attempts} — create HTTP ${created.status}`);
     }
 
@@ -183,7 +239,9 @@ async function publish() {
     );
     console.error(`deploy-hostinger: response: ${safeBody(res.body)}`);
 
-    if (res.status < 500) {
+    // status 0 is a connection that never completed, which is retryable. Only a real 4xx means
+    // the request itself is wrong.
+    if (res.status !== 0 && res.status < 500) {
       fail(`deploy rejected with HTTP ${res.status} — retrying cannot help, see the response above.`);
     }
     if (attempt < attempts) await new Promise((r) => setTimeout(r, 5000 * attempt));
