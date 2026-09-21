@@ -16,16 +16,18 @@ name: Deploy
 on:
   push:
     branches: [master]
-  # Sent by ta3lom-api's rebuild service (POST /admin/rebuild) when an editor publishes.
-  # Listened for HERE rather than relying on the nightly-rebuild commit: a push made with the
-  # default GITHUB_TOKEN does not trigger other workflows, so that commit would never reach this.
-  repository_dispatch:
-    types: [content-published]
-  # 03:00 UTC = 06:00 Riyadh. The safety net for content published without a rebuild click —
-  # prerendered HTML is a snapshot, so it goes stale until the site is rebuilt.
-  schedule:
-    - cron: '0 3 * * *'
   workflow_dispatch:
+
+# `repository_dispatch: [content-published]` and the 03:00 UTC cron used to live here, and belong
+# here: this is the supported path. They moved to `rebuild.yml` on 2026-09-21 because this
+# workflow can no longer publish — it builds correctly, then the upload dies on three clean
+# ECONNRESETs because Hostinger's file-storage host refuses the runner's IP (see
+# scripts/deploy-hostinger.mjs). Leaving the editor's "Rebuild site now" button wired to a
+# workflow that cannot finish meant the button silently did nothing.
+#
+# The `push` trigger deliberately stays, so this keeps failing visibly instead of being quietly
+# abandoned. Once bot protection is turned down in hPanel and a run goes green, move both
+# triggers back and delete rebuild.yml.
 
 concurrency:
   group: deploy

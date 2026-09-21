@@ -142,15 +142,26 @@ things cause that next build:
 - An editor clicking **"Rebuild site now"** in the admin overview (`POST /admin/rebuild`,
   throttled to 2 requests per 10 minutes) — the API dispatches a `content-published`
   `repository_dispatch` event to this repo.
-- `deploy.yml`'s own `repository_dispatch: [content-published]` trigger, plus a daily
+- `rebuild.yml`'s `repository_dispatch: [content-published]` trigger, plus a daily
   03:00 UTC / 06:00 Riyadh cron as the safety net if no one ever clicks rebuild.
 
-  It listens for that dispatch **directly**. `nightly-rebuild.yml` used to catch it and push an
-  empty commit for Hostinger's push-triggered build to react to; that workflow is gone, because
-  Hostinger no longer builds anything and a push made with the default `GITHUB_TOKEN` does not
-  trigger other workflows — so that commit would never have reached `deploy.yml` anyway. The
+  **Both triggers live in `rebuild.yml`, not `deploy.yml`, as of 2026-09-21.** `rebuild.yml`
+  pushes an empty commit, and Hostinger's Git integration builds it. This is the
+  `nightly-rebuild.yml` mechanism, revived: it was deleted because Hostinger's own build could
+  not compile this repo, and `relax-ng-node-gate.mjs` has since fixed that. Meanwhile
+  `deploy.yml` can no longer publish at all — it builds fine, then the upload dies on three
+  clean `ECONNRESET`s because Hostinger's file-storage host refuses a GitHub runner's IP. Left
+  wired to `deploy.yml`, the editor's rebuild button silently did nothing.
+
+  The old objection — that a `GITHUB_TOKEN` push does not trigger other workflows — still holds
+  and is now the point: the empty commit **cannot** start `deploy.yml`, so there is no loop and
+  no second failing row. It only reaches Hostinger's webhook, which is the build we want. The
   build re-fetches live content itself (via `routes.mjs` and every `httpResource()` call), so
   nothing about a commit's diff matters here.
+
+  **When the upload is unblocked** (bot protection turned down in hPanel, `deploy.yml` green
+  again), move both triggers back to `deploy.yml` and delete `rebuild.yml`. `deploy.yml` keeps
+  its `push` trigger meanwhile so its failure stays visible rather than quietly forgotten.
 
 The admin overview shows **"آخر طلب إعادة بناء" / "last rebuild requested"**, not "last
 successful build" — `rebuild.service.ts` in `ta3lom-api` sets that timestamp at dispatch time,
