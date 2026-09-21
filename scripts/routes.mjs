@@ -33,6 +33,43 @@ const API_URL = process.env.API_URL ?? 'http://localhost:3000';
 const SITE_ORIGIN = process.env.SITE_ORIGIN ?? 'https://ta3lom.sa';
 const LOCALES = ['ar', 'en'];
 
+/**
+ * api.ta3lom.sa sits behind Hostinger's edge (hcdn), whose bot protection answers a bare
+ * `fetch()` with its own HTML `403 Forbidden` page — no app headers, so it never reaches the
+ * API at all. Node sends no meaningful User-Agent by default, which is exactly what gets
+ * flagged; a normal one is served fine. Reproduced directly: `curl` with its own UA got 200
+ * while `node -e "fetch(...)"` got 403 against the same URL, seconds apart.
+ *
+ * The block is also IP-sticky once tripped, hence the retry: a build that starts while a
+ * previous attempt's block is still in force would otherwise fail outright, and this script
+ * failing means no build at all (ADR-002).
+ */
+const USER_AGENT = 'Mozilla/5.0 (compatible; ta3lom-build/1.0; +https://ta3lom.sa)';
+const RETRIES = 4;
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function apiFetch(path) {
+  let last;
+
+  for (let attempt = 0; attempt <= RETRIES; attempt += 1) {
+    const res = await fetch(`${API_URL}${path}`, { headers: { 'user-agent': USER_AGENT } });
+    if (res.ok) return res;
+
+    last = res;
+    // 403 here is the edge, not the API — worth waiting out. A 404/422 is a real answer and
+    // retrying it only delays a failure that is not going to change.
+    if (res.status !== 403 && res.status < 500) break;
+    if (attempt < RETRIES) {
+      const wait = 2000 * 2 ** attempt;
+      console.warn(`routes.mjs: ${path} -> HTTP ${res.status}, retrying in ${wait / 1000}s`);
+      await sleep(wait);
+    }
+  }
+
+  throw new Error(`${path} -> HTTP ${last.status}`);
+}
+
 const STATIC_ROUTES = [
   '/',
   '/about/identity',
@@ -61,10 +98,7 @@ const STATIC_ROUTES = [
  * call site reads as what it is.
  */
 async function fetchIds(path) {
-  const res = await fetch(`${API_URL}${path}`);
-  if (!res.ok) {
-    throw new Error(`${path} -> HTTP ${res.status}`);
-  }
+  const res = await apiFetch(path);
   const body = await res.json();
   return body.items.map((item) => item.id);
 }
@@ -75,19 +109,13 @@ async function fetchIds(path) {
  * partners.service.ts's listPublished header for why that shape exists.
  */
 async function fetchPartnerIds() {
-  const res = await fetch(`${API_URL}/partners`);
-  if (!res.ok) {
-    throw new Error(`/partners -> HTTP ${res.status}`);
-  }
+  const res = await apiFetch('/partners');
   const body = await res.json();
   return [...body.executive, ...body.donor, ...body.award].map((item) => item.id);
 }
 
 async function fetchSlugs(path) {
-  const res = await fetch(`${API_URL}${path}`);
-  if (!res.ok) {
-    throw new Error(`${path} -> HTTP ${res.status}`);
-  }
+  const res = await apiFetch(path);
   const body = await res.json();
   return body.items.map((item) => item.slug);
 }
@@ -95,10 +123,7 @@ async function fetchSlugs(path) {
 /** Reads `.total` off the standard { items, total, page, size } envelope — used by NEVER_EMPTY
  *  below, which only cares about the count, not the items themselves. */
 async function countOf(path) {
-  const res = await fetch(`${API_URL}${path}`);
-  if (!res.ok) {
-    throw new Error(`${path} -> HTTP ${res.status}`);
-  }
+  const res = await apiFetch(path);
   const body = await res.json();
   return body.total;
 }
@@ -112,10 +137,7 @@ async function countOf(path) {
  *  same endpoint for the ids would let the two disagree about what "published" meant at build
  *  time, which is the whole failure mode this file exists to prevent. */
 async function fetchLeadershipMemberIds() {
-  const res = await fetch(`${API_URL}/leadership/structure`);
-  if (!res.ok) {
-    throw new Error(`/leadership/structure -> HTTP ${res.status}`);
-  }
+  const res = await apiFetch('/leadership/structure');
   const nodes = await res.json();
   const collect = (list) => list.flatMap((node) => [...node.members.map((m) => m.id), ...collect(node.children ?? [])]);
   return collect(nodes);
