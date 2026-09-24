@@ -10,12 +10,11 @@ name: Deploy
 # (ADR-002 — "Hostinger, static files, no server process"), building on the host was never
 # necessary: this workflow builds on a Node version we control and ships the result.
 #
-# Disconnect the GitHub integration on the ta3lom.sa website in hPanel once this is green, or
-# every push will keep adding a failing deployment row beside this one.
+# That was the plan. In practice Hostinger's Git build now works (scripts/relax-ng-node-gate.mjs)
+# and is the only reliable path, so do NOT disconnect the GitHub integration in hPanel.
 
 on:
-  push:
-    branches: [master]
+  # Manual only. See below for why there is no `push` trigger.
   workflow_dispatch:
 
 # `repository_dispatch: [content-published]` and the 03:00 UTC cron used to live here, and belong
@@ -25,10 +24,19 @@ on:
 # scripts/deploy-hostinger.mjs). Leaving the editor's "Rebuild site now" button wired to a
 # workflow that cannot finish meant the button silently did nothing.
 #
-# The `push` trigger deliberately stays, so this keeps failing visibly instead of being quietly
-# abandoned. Disabling Hostinger's CDN (2026-09-24) did NOT fix the upload: one run went green,
-# the next died on the same ECONNRESETs, so the file host blocks some runner IPs and not others.
-# Only move both triggers back and delete rebuild.yml after many consecutive green runs.
+# Disabling Hostinger's CDN (2026-09-24) did NOT fix the upload: one run went green, the next
+# died on the same ECONNRESETs, so the file host blocks some runner IPs and not others.
+#
+# The `push` trigger was removed on 2026-09-24 because this workflow had become a hazard, not
+# just a red row. The origin's LiteSpeed shows a "403 Bot Verification" page to Node's default
+# User-Agent from datacenter IPs, and the Angular prerender's own API calls use it — so a run
+# from a runner can build pages missing their content (a 2.88 MB archive against the usual
+# 3.3 MB). If the upload then happened to get through, it would replace the complete site that
+# Hostinger's Git build publishes on every push. Hostinger's build is the deploy path; run this
+# by hand only to test, and check the archive size in the log before trusting a green run.
+#
+# Restore `push` (and move rebuild.yml's triggers back) only once the prerender's API calls are
+# unchallenged from a runner AND the upload has been green across many consecutive runs.
 
 concurrency:
   group: deploy

@@ -88,8 +88,13 @@ web-repo-specific checklist.
 
 ## Every subsequent deploy
 
-Push to `master`. **`.github/workflows/deploy.yml` builds and publishes** — Hostinger's own
-Git build is not used and cannot be.
+Push to `master`. **Hostinger's own Git build publishes it** — as of 2026-09-24 that is the
+only working deploy path, made possible by `scripts/relax-ng-node-gate.mjs` (below).
+`.github/workflows/deploy.yml` no longer runs on push: from a GitHub runner its prerender gets
+LiteSpeed's "403 Bot Verification" page on the API and its upload is reset, so it is
+manual-only, for testing (see the comment at the top of that file). **Keep Hostinger's Git
+integration connected.** The history below explains how the workflow came to be the intended
+path; read it as background, not current instructions.
 
 > ⚠️ **Hostinger's own Git build does not satisfy Angular's Node floor on its own.** Angular 22
 > requires `^22.22.3 || ^24.15.0 || >=26`. Hostinger offers 18/20/22/24, where "22" is
@@ -166,8 +171,9 @@ things cause that next build:
   others, independently of the CDN, so a single green run proves nothing. The triggers were
   moved back on the strength of that one run and reverted the same hour. Only move them back
   after `deploy.yml` has been reliably green across many runs, and keep Hostinger's Git
-  integration connected until then. `deploy.yml` keeps its `push` trigger meanwhile so its
-  failure stays visible rather than quietly forgotten.
+  integration connected until then. `deploy.yml`'s `push` trigger was removed the same day:
+  a runner can build pages missing their content, and a lucky upload would have published them
+  over Hostinger's complete build.
 
 The admin overview shows **"آخر طلب إعادة بناء" / "last rebuild requested"**, not "last
 successful build" — `rebuild.service.ts` in `ta3lom-api` sets that timestamp at dispatch time,
@@ -337,7 +343,8 @@ version that has not been diffed, and do not replace the mechanism with a blanke
 **Note this is a patch to a third-party package's internals.** An Angular patch release can move
 or reformat that constant; the script is fail-safe by construction (any surprise logs and exits
 0) so it will never break `npm install`, but the build will then fail with Angular's own message
-again. That fragility is why `.github/workflows/deploy.yml` remains the supported path.
+again. That fragility is why `.github/workflows/deploy.yml` was meant to be the supported path — but
+see "Every subsequent deploy": for now this script is what the live site depends on.
 
 ---
 

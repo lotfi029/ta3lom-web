@@ -21,8 +21,8 @@ name: Rebuild
 # webhook, which is the build we actually want.
 #
 # When the upload path is reliably unblocked — many consecutive green `deploy.yml` runs, not one
-# — move `repository_dispatch` and `schedule` back to `deploy.yml` and delete this file. Until then, `deploy.yml` keeps the `push` trigger so its
-# failure stays visible rather than being quietly forgotten.
+# — move `repository_dispatch` and `schedule` back to `deploy.yml` and delete this file.
+# `deploy.yml` itself is manual-only since 2026-09-24; see its header for why.
 
 on:
   # Sent by ta3lom-api's rebuild service (POST /admin/rebuild) when an editor publishes.
