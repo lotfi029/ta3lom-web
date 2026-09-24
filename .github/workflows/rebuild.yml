@@ -1,0 +1,70 @@
+name: Rebuild
+
+# Triggers a site rebuild by pushing an empty commit, which Hostinger's Git integration builds.
+#
+# WHY THIS EXISTS AGAIN
+# An earlier `nightly-rebuild.yml` did exactly this and was deleted, for a reason DEPLOY.md
+# records: Hostinger's own build could not compile this repo (Angular's Node floor), so the
+# commit had nothing useful to trigger — and a push made with the default GITHUB_TOKEN does not
+# start other workflows, so it could never reach `deploy.yml` either.
+#
+# The first half of that stopped being true. `scripts/relax-ng-node-gate.mjs` makes Hostinger's
+# build succeed on its v24.6.0, and as of 2026-09-21 it is the ONLY working deploy path:
+# `deploy.yml` builds fine but cannot upload, because Hostinger's file-storage host resets the
+# connection from a GitHub runner's IP before a single byte of the archive is sent (three clean
+# ECONNRESETs per run; Hostinger's own builder succeeded in the same minute). Nothing in this
+# repo can fix that, and disabling Hostinger's CDN on 2026-09-24 did not either: one run went
+# green, the next died the same way. The file host blocks some runner IPs and not others.
+#
+# The second half is still true and is exactly what makes this safe: the empty commit CANNOT
+# start `deploy.yml`, so there is no loop and no extra failing row — it only reaches Hostinger's
+# webhook, which is the build we actually want.
+#
+# When the upload path is reliably unblocked — many consecutive green `deploy.yml` runs, not one
+# — move `repository_dispatch` and `schedule` back to `deploy.yml` and delete this file. Until then, `deploy.yml` keeps the `push` trigger so its
+# failure stays visible rather than being quietly forgotten.
+
+on:
+  # Sent by ta3lom-api's rebuild service (POST /admin/rebuild) when an editor publishes.
+  # Throttled there to 2 requests per 10 minutes, so this stays low-volume.
+  repository_dispatch:
+    types: [content-published]
+  # 03:00 UTC = 06:00 Riyadh. The safety net for content published without a rebuild click —
+  # prerendered HTML is a snapshot, so it goes stale until the site is rebuilt.
+  schedule:
+    - cron: '0 3 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: rebuild
+  # Two rebuild requests a minute apart should collapse into one build, not queue two. Unlike
+  # deploy.yml there is nothing here to leave half-finished: the only side effect is a commit.
+  cancel-in-progress: true
+
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Push an empty commit
+        run: |
+          set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit --allow-empty \
+            -m "chore: rebuild site (${{ github.event_name }})" \
+            -m "Empty commit whose only job is to trigger Hostinger's Git build, which re-runs scripts/routes.mjs against the live API and re-prerenders every route. Nothing in this diff matters — the build re-fetches content itself."
+          git push
+
+      # The push is the whole mechanism, but it is not proof of a rebuild: Hostinger builds
+      # asynchronously and can still fail on its own (most likely routes.mjs getting a 403 from
+      # the edge). Same caveat the admin's "last rebuild requested" timestamp carries — treat
+      # this as "a rebuild was asked for", and check hPanel → Deployments for the outcome.
+      - name: What happens next
+        run: |
+          echo "Pushed. Hostinger's Git build should start within seconds."
+          echo "This workflow does not wait for it — check hPanel → Deployments for the result."

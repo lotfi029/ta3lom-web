@@ -82,7 +82,7 @@ web-repo-specific checklist.
 4. **Verify SSL** on the domain, per the shared deployment doc's first-time-setup checklist
    (steps that apply to both repos, not repeated here). **Leave the CDN toggle off** on both
    this website and `api.ta3lom.sa`, despite what that checklist says: Hostinger's CDN 403'd
-   every visitor and blocked this repo's deploys (see Troubleshooting).
+   every visitor and blocked this repo's builds (see Troubleshooting).
 
 ---
 
@@ -143,15 +143,31 @@ things cause that next build:
 - An editor clicking **"Rebuild site now"** in the admin overview (`POST /admin/rebuild`,
   throttled to 2 requests per 10 minutes) — the API dispatches a `content-published`
   `repository_dispatch` event to this repo.
-- `deploy.yml`'s `repository_dispatch: [content-published]` trigger, plus a daily
+- `rebuild.yml`'s `repository_dispatch: [content-published]` trigger, plus a daily
   03:00 UTC / 06:00 Riyadh cron as the safety net if no one ever clicks rebuild.
 
-  From 2026-09-21 to 2026-09-24 both triggers lived in a stopgap `rebuild.yml` that pushed an
-  empty commit for Hostinger's Git integration to build, because Hostinger's CDN blocked
-  `deploy.yml` outright (see "If the API is reachable by you but not by the build" below).
-  With the CDN disabled on both sites the workflow publishes again, so `rebuild.yml` is gone.
-  Don't revive it while Hostinger's Git integration is disconnected: an empty commit has
-  nothing to trigger then, since a `GITHUB_TOKEN` push does not start other workflows.
+  **Both triggers live in `rebuild.yml`, not `deploy.yml`, as of 2026-09-21.** `rebuild.yml`
+  pushes an empty commit, and Hostinger's Git integration builds it. This is the
+  `nightly-rebuild.yml` mechanism, revived: it was deleted because Hostinger's own build could
+  not compile this repo, and `relax-ng-node-gate.mjs` has since fixed that. Meanwhile
+  `deploy.yml` can no longer publish at all — it builds fine, then the upload dies on three
+  clean `ECONNRESET`s because Hostinger's file-storage host refuses a GitHub runner's IP. Left
+  wired to `deploy.yml`, the editor's rebuild button silently did nothing.
+
+  The old objection — that a `GITHUB_TOKEN` push does not trigger other workflows — still holds
+  and is now the point: the empty commit **cannot** start `deploy.yml`, so there is no loop and
+  no second failing row. It only reaches Hostinger's webhook, which is the build we want. The
+  build re-fetches live content itself (via `routes.mjs` and every `httpResource()` call), so
+  nothing about a commit's diff matters here.
+
+  **Disabling Hostinger's CDN did not unblock the upload.** On 2026-09-24, with the CDN off on
+  both sites, one `deploy.yml` run went green end to end and the next, five minutes later,
+  died on the same three `ECONNRESET`s. The file-storage host blocks some runner IPs and not
+  others, independently of the CDN, so a single green run proves nothing. The triggers were
+  moved back on the strength of that one run and reverted the same hour. Only move them back
+  after `deploy.yml` has been reliably green across many runs, and keep Hostinger's Git
+  integration connected until then. `deploy.yml` keeps its `push` trigger meanwhile so its
+  failure stays visible rather than quietly forgotten.
 
 The admin overview shows **"آخر طلب إعادة بناء" / "last rebuild requested"**, not "last
 successful build" — `rebuild.service.ts` in `ta3lom-api` sets that timestamp at dispatch time,
@@ -194,11 +210,12 @@ no amount of retrying helps.
 **The fix that worked is disabling the CDN, not just bot protection.** On 2026-09-24 the whole
 site and API were returning `hcdn` 403s to every visitor, even with bot protection switched
 off. Disabling the CDN (hPanel → the website → Performance → CDN → Disable) on **both**
-`ta3lom.sa` and `api.ta3lom.sa` fixed it, and also unblocked `deploy.yml`'s upload. Check it
-took effect in DNS, not just in hPanel: with the CDN on, `@` is an ALIAS to
-`<domain>.cdn.hstgr.net`; once off, it is an A record to the server, and responses say
-`Server: LiteSpeed` instead of `hcdn`. The switch lagged the hPanel toggle by several minutes.
-Leave the CDN off — this static site is small enough not to need it.
+`ta3lom.sa` and `api.ta3lom.sa` fixed it. Check it took effect in DNS, not just in hPanel: with
+the CDN on, `@` is an ALIAS to `<domain>.cdn.hstgr.net`; once off, it is an A record to the
+server, and responses say `Server: LiteSpeed` instead of `hcdn`. The switch lagged the hPanel
+toggle by several minutes. Leave the CDN off — this static site is small enough not to need
+it. (It did **not** fix `deploy.yml`'s upload `ECONNRESET`s; that block is a separate one on
+Hostinger's file-storage host — see "Every subsequent deploy" above.)
 
 ### Building anyway, when the API cannot be reached
 
