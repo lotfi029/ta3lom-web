@@ -43,8 +43,15 @@ const LOCALES = ['ar', 'en'];
  * The block is also IP-sticky once tripped, hence the retry: a build that starts while a
  * previous attempt's block is still in force would otherwise fail outright, and this script
  * failing means no build at all (ADR-002).
+ *
+ * The UA must NOT look like a browser. This used to be `Mozilla/5.0 (compatible; ta3lom-build…)`,
+ * and with the CDN disabled the origin's own LiteSpeed answered it — from GitHub Actions runners,
+ * not from a residential IP — with a `403 Bot Verification` page: a challenge meant for browsers,
+ * which a script can never pass. Node's default `node` UA got the same page. A plain product
+ * token like this one, or curl's own UA, went straight through: 6 of 6 runs across 3 runner IPs
+ * on 2026-09-24, where the Mozilla UA failed every time.
  */
-const USER_AGENT = 'Mozilla/5.0 (compatible; ta3lom-build/1.0; +https://ta3lom.sa)';
+const USER_AGENT = 'ta3lom-build/1.0 (+https://ta3lom.sa)';
 const RETRIES = 4;
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
