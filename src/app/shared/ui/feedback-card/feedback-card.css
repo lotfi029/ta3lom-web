@@ -1,0 +1,202 @@
+/* CR-01 FE-4 — every kind shares one rhythm: same padding, radius, surface and border. Tokens only,
+   logical properties only. */
+:host {
+  display: block;
+  block-size: 100%;
+}
+
+.fb {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  block-size: 100%;
+  margin: 0;
+  padding: var(--space-5);
+  border: 1px solid var(--c-border);
+  border-radius: var(--rc);
+  background: var(--c-surface);
+}
+
+.fb-mark {
+  inline-size: 32px;
+  block-size: 24px;
+  color: var(--c-accent);
+  flex: none;
+}
+
+/* The visual is the card's one interactive surface — so only it lifts on hover. */
+.fb-visual {
+  position: relative;
+  display: block;
+  inline-size: 100%;
+  aspect-ratio: 4 / 3;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r);
+  overflow: hidden;
+  background: var(--c-surface-2);
+  cursor: pointer;
+  transition:
+    transform var(--dur-2) var(--ease),
+    box-shadow var(--dur-2) var(--ease);
+}
+
+.fb-visual ta-image {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.fb-visual:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+.fb-zoom,
+.fb-play {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--c-on-brand);
+  background: var(--c-media-shade-65);
+}
+
+.fb-zoom {
+  inset-block-end: var(--space-3);
+  inset-inline-end: var(--space-3);
+  inline-size: 44px;
+  block-size: 44px;
+}
+
+.fb-play {
+  inset-block-start: 50%;
+  inset-inline-start: 50%;
+  inline-size: 64px;
+  block-size: 64px;
+  translate: calc(-50% * var(--dir)) -50%;
+  background: var(--c-brand-strong);
+}
+
+.fb-zoom svg {
+  inline-size: 22px;
+  block-size: 22px;
+}
+
+.fb-play svg {
+  inline-size: 30px;
+  block-size: 30px;
+}
+
+.fb-quote {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: var(--c-text);
+}
+
+.fb-quote p {
+  margin: 0;
+  max-width: none;
+}
+
+.fb-text .fb-quote {
+  font-size: 1.02rem;
+}
+
+.fb-media .fb-quote {
+  font-size: 0.95rem;
+  color: var(--c-text-2);
+}
+
+.fb-quote.clamped p {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 6;
+  line-clamp: 6;
+  overflow: hidden;
+}
+
+.fb-more {
+  align-self: flex-start;
+  min-block-size: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--c-link);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.fb-cap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin-block-start: auto;
+  padding-block-start: var(--space-3);
+  border-block-start: 1px solid var(--c-border);
+}
+
+.fb-portrait {
+  flex: none;
+  inline-size: 48px;
+  block-size: 48px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--c-surface-2);
+}
+
+.fb-portrait ta-image {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.fb-who {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  flex: 1 1 8rem;
+  line-height: 1.4;
+}
+
+.fb-author {
+  font-weight: 500;
+}
+
+.fb-role {
+  font-size: 0.85rem;
+  color: var(--c-muted);
+}
+
+.fb-program {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  padding-inline: var(--space-3);
+  border-radius: var(--rp);
+  background: var(--c-tint);
+  color: var(--c-accent-strong);
+  font-size: 0.82rem;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.fb-program:hover {
+  text-decoration: underline;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fb-visual {
+    transition: none;
+  }
+
+  .fb-visual:hover {
+    transform: none;
+  }
+}

@@ -127,3 +127,27 @@ test.describe('CR-01 FE-3 admin', () => {
     await expect(page.locator('#loc-lat')).toHaveValue('24.7136');
   });
 });
+
+test.describe('CR-01 FE-4 admin', () => {
+  test('feedback: consent gates Published, the preview follows the form, drafts are flagged', async ({ page }) => {
+    await loginAs(page);
+    await go(page, '/ar/admin/beneficiary-feedback');
+    const row = page.locator('ta-reorder-list li').filter({ hasText: 'مسودة بلا موافقة' });
+    await expect(row).toContainText('بلا موافقة');
+    await page.getByRole('button', { name: '+ رأي' }).click();
+    const dialog = page.getByRole('dialog');
+    const published = dialog.getByRole('checkbox', { name: 'منشور' });
+    await expect(published).toBeDisabled();
+    await dialog.getByLabel('الاسم (عربي)').fill('أبو خالد');
+    await expect(dialog.locator('ta-feedback-card')).toContainText('أبو خالد');
+    await dialog.getByRole('checkbox', { name: 'تم الحصول على موافقة المستفيد على النشر' }).check();
+    await expect(published).toBeEnabled();
+    await dialog.getByRole('radio', { name: 'فيديو' }).check();
+    await expect(published).toBeDisabled();
+    await dialog.getByLabel('رابط فيديو يوتيوب').fill('not a link');
+    await dialog.getByRole('button', { name: 'إضافة الفيديو' }).click();
+    await expect(dialog.locator('#fb-media-error')).toContainText('لم نتعرف على رابط يوتيوب');
+    // Not saved: the public specs count the seeded cards.
+    await dialog.getByRole('button', { name: 'إلغاء' }).click();
+  });
+});

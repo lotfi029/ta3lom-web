@@ -1,0 +1,55 @@
+<figure class="fb" [class.fb-text]="item().kind === 'text'" [class.fb-media]="item().kind !== 'text'">
+  @switch (item().kind) {
+    @case ('image') {
+      @if (imageUrl(); as src) {
+        <button type="button" class="fb-visual" [attr.aria-label]="viewImageLabel()" (click)="openImage.emit(item())">
+          <ta-image [src]="src" [alt]="mediaAlt()" [width]="item().media?.width ?? 800" [height]="item().media?.height ?? 600" imgClass="img-cover" />
+          <span class="fb-zoom" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="6" /><path d="M20 20l-4.5-4.5M11 8v6M8 11h6" /></svg>
+          </span>
+        </button>
+      }
+    }
+    @case ('video') {
+      @if (thumbUrl(); as src) {
+        <button type="button" class="fb-visual" [attr.aria-label]="playLabel()" (click)="playVideo.emit(item())">
+          <ta-image [src]="src" [alt]="mediaAlt()" [width]="320" [height]="180" imgClass="img-cover" />
+          <span class="fb-play" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor" /></svg>
+          </span>
+        </button>
+      }
+    }
+    @default {
+      <svg class="fb-mark rtl-mirror" viewBox="0 0 32 24" aria-hidden="true" focusable="false">
+        <path d="M0 24V14C0 6 4 1.5 12 0l1.5 3C9 4.5 7 7.5 7 11h6v13H0zm19 0V14c0-8 4-12.5 12-14l1.5 3C28 4.5 26 7.5 26 11h6v13H19z" fill="currentColor" />
+      </svg>
+    }
+  }
+
+  @if (quote()) {
+    <blockquote class="fb-quote" [id]="quoteId" [class.clamped]="item().kind === 'text' && !expanded()">
+      <p #quoteBox>{{ quote() }}</p>
+    </blockquote>
+    @if (item().kind === 'text' && (overflowing() || expanded())) {
+      <button type="button" class="fb-more" [attr.aria-expanded]="expanded()" [attr.aria-controls]="quoteId" (click)="toggle()">
+        {{ expanded() ? readLess : readMore }}
+      </button>
+    }
+  }
+
+  <figcaption class="fb-cap">
+    @if (item().kind === 'text' && imageUrl(); as portrait) {
+      <span class="fb-portrait"><ta-image [src]="portrait" [alt]="mediaAlt()" [width]="96" [height]="96" imgClass="img-cover" /></span>
+    }
+    <span class="fb-who">
+      <span class="fb-author">{{ author() }}</span>
+      @if (role()) {
+        <span class="fb-role">{{ role() }}</span>
+      }
+    </span>
+    @if (program(); as p) {
+      <a class="fb-program" [href]="p.href">{{ p.label }}</a>
+    }
+  </figcaption>
+</figure>

@@ -1,41 +1,118 @@
 <ta-page-head [heading]="title" [lede]="lede()" [crumbs]="crumbs" />
 <ta-about-subnav />
 
-<section>
-  <div class="wrap">
-    <div class="split">
-      <div taReveal>
-        @if (!pageData.hasValue() && pageData.isLoading()) {
-          <p class="state">…</p>
-        } @else if (!pageData.hasValue() && pageData.error()) {
-          <p class="state">{{ i18n.pick('تعذر تحميل المحتوى.', 'Could not load content.') }}</p>
-        } @else if (pageBody()) {
-          <div class="prose" [innerHTML]="pageBody()"></div>
-        } @else {
-          <p class="state">{{ i18n.pick('لا يوجد محتوى منشور بعد.', 'No published content yet.') }}</p>
-        }
+<!-- CR-01 FE-4: four calm bands, top to bottom — impact, the page body, beneficiaries' own words,
+     and the Programs call to action. Every band's heading is an h2; the page owns its one h1. -->
 
-        <div class="cta">
-          <!-- SVG chevron rather than a literal "→": a text arrow cannot be mirrored by
-               base.css's .rtl-mirror, so it would keep pointing at the physical right in Arabic.
-               Same pattern as post-detail.html's back link. -->
-          <ta-button routerLink="/programs" variant="primary">
-            {{ programsCta }}
-            <svg class="cta-arrow rtl-mirror" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-              <path d="M9 6l6 6-6 6" />
-            </svg>
-          </ta-button>
-        </div>
+<!-- Band 1 — only once the figure is real: a count of 0 while /stats loads, or because it failed,
+     would state something untrue about the association's reach. -->
+@if (beneficiariesTotal() > 0) {
+  <section class="impact" aria-labelledby="impact-title">
+    <div class="wrap">
+      <div class="impact-card" taReveal>
+        <h2 class="impact-title" id="impact-title">{{ totalLabel }}</h2>
+        <ta-stat [value]="beneficiariesTotal()" [label]="''" align="start" />
       </div>
+    </div>
+  </section>
+}
 
-      <!-- Only once the figure is real: a count of 0 while /stats loads, or because it failed,
-           would state something untrue about the association's reach. -->
-      @if (beneficiariesTotal() > 0) {
-        <aside class="aside" taReveal>
-          <span class="eyebrow-sm">{{ totalLabel }}</span>
-          <ta-stat [value]="beneficiariesTotal()" [label]="''" align="start" />
-        </aside>
+<!-- Band 2 — the page body, one centred reading column. -->
+<section class="body-band">
+  <div class="wrap">
+    <div class="reading" taReveal>
+      @if (!pageData.hasValue() && pageData.isLoading()) {
+        <p class="state">…</p>
+      } @else if (!pageData.hasValue() && pageData.error()) {
+        <p class="state">{{ i18n.pick('تعذر تحميل المحتوى.', 'Could not load content.') }}</p>
+      } @else if (pageBody()) {
+        <div class="prose" [innerHTML]="pageBody()"></div>
+      } @else {
+        <p class="state">{{ i18n.pick('لا يوجد محتوى منشور بعد.', 'No published content yet.') }}</p>
       }
     </div>
   </div>
 </section>
+
+<!-- Band 3 — hidden entirely (no empty heading) until at least one card is published. -->
+@if (feedback.total() > 0) {
+  <section class="voices" aria-labelledby="voices-title">
+    <div class="wrap">
+      <div class="voices-head">
+        <h2 class="sec-title" id="voices-title">{{ voicesTitle }}</h2>
+        @if (feedback.kinds().length > 1) {
+          <ta-filter-chips
+            [options]="kindOptions()"
+            [active]="feedback.kind()"
+            [allLabel]="allLabel"
+            [ariaLabel]="filterLabel"
+            (categorySelected)="selectKind($event)"
+          />
+        }
+      </div>
+
+      <ul class="voices-grid" role="list" #grid>
+        @for (item of feedback.visible(); track item.id) {
+          <li class="voice" tabindex="-1" [attr.data-index]="$index">
+            <ta-feedback-card [item]="item" (openImage)="viewing.set($event)" (playVideo)="playing.set($event)" />
+          </li>
+        }
+      </ul>
+
+      @if (feedback.hasMore()) {
+        <div class="more">
+          <ta-button variant="ghost" [loading]="feedback.loadingMore()" (click)="showMore()">{{ moreLabel }}</ta-button>
+        </div>
+      }
+      <p class="visually-hidden" role="status">{{ shownStatus() }}</p>
+    </div>
+  </section>
+}
+
+<!-- Band 4 — the call to action that was already on the page. -->
+<div class="band-wrap cta-band">
+  <section class="band" aria-labelledby="cta-title">
+    <div class="wrap">
+      <div>
+        <h2 id="cta-title">{{ ctaTitle }}</h2>
+        <p>{{ ctaLede }}</p>
+      </div>
+      <!-- SVG chevron rather than a literal "→": a text arrow cannot be mirrored by
+           base.css's .rtl-mirror. Same pattern as post-detail.html's back link. -->
+      <ta-button routerLink="/programs" variant="lite">
+        {{ programsCta }}
+        <svg class="cta-arrow rtl-mirror" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M9 6l6 6-6 6" />
+        </svg>
+      </ta-button>
+    </div>
+  </section>
+</div>
+
+<!-- One lightbox and one player for the whole grid, keyed on the card that asked. -->
+<ta-dialog [open]="viewing() !== null" labelledBy="fb-lightbox-title" (closed)="viewing.set(null)">
+  @if (viewing(); as item) {
+    <div class="lightbox">
+      <div class="lightbox-head">
+        <h2 id="fb-lightbox-title">{{ i18n.pick(item.authorAr, item.authorEn) }}</h2>
+        <button type="button" class="lightbox-close" [attr.aria-label]="closeLabel" (click)="viewing.set(null)">
+          <span aria-hidden="true">×</span>
+        </button>
+      </div>
+      @if (item.media?.url; as src) {
+        <ta-image [src]="src" [alt]="mediaAlt(item)" [width]="item.media.width ?? 1200" [height]="item.media.height ?? 900" imgClass="img-contain" />
+      }
+      @if (item.quoteAr) {
+        <p class="lightbox-cap">{{ i18n.pick(item.quoteAr, item.quoteEn) }}</p>
+      }
+    </div>
+  }
+</ta-dialog>
+
+<ta-video-modal
+  [open]="playing() !== null"
+  [youtubeId]="playing()?.media?.externalId ?? null"
+  [title]="playing() ? i18n.pick(playing()!.authorAr, playing()!.authorEn) : videoLabel"
+  [closeLabel]="closeLabel"
+  (closed)="playing.set(null)"
+/>

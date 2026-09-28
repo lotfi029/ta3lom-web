@@ -1,0 +1,237 @@
+<ta-admin-page-header [heading]="title" [description]="lede" [addLabel]="i18n.pick('+ رأي', '+ Feedback')" (add)="startCreate()" />
+
+<ta-dialog [open]="isOpen()" labelledBy="fb-editor-title" [lightDismiss]="false" (closed)="close()">
+  @if (isOpen()) {
+    <section class="edbox fb-editor">
+      <h2 class="edbox-title" id="fb-editor-title">{{ editing() ? i18n.pick('تعديل الرأي', 'Edit feedback') : i18n.pick('رأي جديد', 'New feedback') }}</h2>
+      <div class="fb-layout">
+        <form class="form edgrid" [formRoot]="feedbackForm" (submit)="onSubmit()">
+          @if (feedbackForm().errors().length > 0) {
+            <p class="form-banner full" role="alert">{{ feedbackForm().errors()[0].message }}</p>
+          }
+
+          <fieldset class="field full kinds">
+            <legend>{{ i18n.pick('نوع البطاقة', 'Card type') }}</legend>
+            <div class="kind-row">
+              @for (k of kinds; track k) {
+                <label class="check kind-pick">
+                  <input type="radio" name="fb-kind" [checked]="model().kind === k" (change)="setKind(k)" />
+                  <span>{{ kindLabels[k] }}</span>
+                </label>
+              }
+            </div>
+          </fieldset>
+
+          <div class="field">
+            <label for="fb-author-ar">{{ i18n.pick('الاسم (عربي)', 'Name (Arabic)') }} <span class="req" aria-hidden="true">*</span></label>
+            <input
+              id="fb-author-ar"
+              type="text"
+              [formField]="feedbackForm.authorAr"
+              aria-required="true"
+              [attr.aria-invalid]="feedbackForm.authorAr().touched() && !feedbackForm.authorAr().valid()"
+              [attr.aria-describedby]="'fb-author-hint' + (feedbackForm.authorAr().touched() && !feedbackForm.authorAr().valid() ? ' fb-author-error' : '')"
+            />
+            <p class="field-hint" id="fb-author-hint">{{ i18n.pick('يجوز الاختصار أو الإخفاء، مثل: أم محمد.', 'Initials or an anonymised name are fine, e.g. Umm Mohammed.') }}</p>
+            <ul class="field-errors" id="fb-author-error" aria-live="polite">
+              @if (feedbackForm.authorAr().touched() && !feedbackForm.authorAr().valid()) {
+                @for (err of feedbackForm.authorAr().errors(); track $index) {
+                  <li>{{ err.message }}</li>
+                }
+              }
+            </ul>
+          </div>
+          <div class="field">
+            <label for="fb-author-en">{{ i18n.pick('الاسم (English)', 'Name (English)') }}</label>
+            <input id="fb-author-en" type="text" dir="ltr" [formField]="feedbackForm.authorEn" />
+          </div>
+          <div class="field">
+            <label for="fb-role-ar">{{ i18n.pick('الصفة (عربي)', 'Role (Arabic)') }}</label>
+            <input id="fb-role-ar" type="text" [formField]="feedbackForm.roleAr" aria-describedby="fb-role-hint" />
+            <p class="field-hint" id="fb-role-hint">{{ i18n.pick('مثل: ولية أمر، طالب، معلمة.', 'e.g. Parent, Student, Teacher.') }}</p>
+          </div>
+          <div class="field">
+            <label for="fb-role-en">{{ i18n.pick('الصفة (English)', 'Role (English)') }}</label>
+            <input id="fb-role-en" type="text" dir="ltr" [formField]="feedbackForm.roleEn" />
+          </div>
+
+          <div class="field full">
+            <label for="fb-quote-ar">
+              {{ model().kind === 'text' ? i18n.pick('النص (عربي)', 'Quote (Arabic)') : i18n.pick('تعليق (عربي، اختياري)', 'Caption (Arabic, optional)') }}
+              @if (model().kind === 'text') {
+                <span class="req" aria-hidden="true">*</span>
+              }
+            </label>
+            <textarea
+              id="fb-quote-ar"
+              rows="4"
+              [formField]="feedbackForm.quoteAr"
+              [attr.aria-invalid]="feedbackForm.quoteAr().touched() && !feedbackForm.quoteAr().valid()"
+              [attr.aria-describedby]="feedbackForm.quoteAr().touched() && !feedbackForm.quoteAr().valid() ? 'fb-quote-error' : null"
+            ></textarea>
+            <ul class="field-errors" id="fb-quote-error" aria-live="polite">
+              @if (feedbackForm.quoteAr().touched() && !feedbackForm.quoteAr().valid()) {
+                @for (err of feedbackForm.quoteAr().errors(); track $index) {
+                  <li>{{ err.message }}</li>
+                }
+              }
+            </ul>
+          </div>
+          <div class="field full">
+            <label for="fb-quote-en">{{ model().kind === 'text' ? i18n.pick('النص (English)', 'Quote (English)') : i18n.pick('تعليق (English)', 'Caption (English)') }}</label>
+            <textarea id="fb-quote-en" rows="3" dir="ltr" [formField]="feedbackForm.quoteEn"></textarea>
+          </div>
+
+          <!-- The media each kind takes: text → an optional portrait, image → the photo, video → YouTube. -->
+          <div class="field full">
+            @switch (model().kind) {
+              @case ('video') {
+                <label for="fb-youtube">{{ i18n.pick('رابط فيديو يوتيوب', 'YouTube video link') }} <span class="req" aria-hidden="true">*</span></label>
+                @if (asset(); as a) {
+                  <div class="media-row">
+                    <span class="mono media-chip" dir="ltr">youtu.be/{{ a.externalId }}</span>
+                    <ta-button type="button" variant="ghost" size="sm" (click)="clearMedia()">{{ i18n.pick('إزالة', 'Remove') }}</ta-button>
+                  </div>
+                } @else {
+                  <div class="media-row">
+                    <input
+                      id="fb-youtube"
+                      type="url"
+                      dir="ltr"
+                      spellcheck="false"
+                      [value]="youtubeUrl()"
+                      (input)="youtubeUrl.set($any($event.target).value)"
+                      (keydown.enter)="$event.preventDefault(); addYoutube()"
+                      aria-describedby="fb-youtube-hint fb-media-error"
+                    />
+                    <ta-button type="button" variant="lite" size="sm" [loading]="registering()" (click)="addYoutube()">{{ i18n.pick('إضافة الفيديو', 'Add video') }}</ta-button>
+                  </div>
+                  <p class="field-hint" id="fb-youtube-hint">
+                    {{ i18n.pick('لا يُرفع أي ملف: يُضاف الفيديو إلى مكتبة الوسائط رابطًا، ولا يُحمَّل للزائر إلا عند الضغط على التشغيل.', 'Nothing is uploaded: the video is added to the media library as a link, and loads for a visitor only when they press play.') }}
+                  </p>
+                }
+              }
+              @default {
+                <span class="label-like">
+                  {{ model().kind === 'image' ? i18n.pick('الصورة', 'Photo') : i18n.pick('صورة شخصية (اختيارية)', 'Portrait (optional)') }}
+                  @if (model().kind === 'image') {
+                    <span class="req" aria-hidden="true">*</span>
+                  }
+                </span>
+                <div class="media-row">
+                  @if (asset(); as a) {
+                    @if (a.url) {
+                      <img class="media-thumb" [src]="a.url" alt="" />
+                    }
+                    <span class="muted">{{ a.altAr || i18n.pick('بلا نص بديل — أضفه من مكتبة الوسائط قبل النشر', 'No alt text — add it in the media library before publishing') }}</span>
+                    <ta-button type="button" variant="ghost" size="sm" (click)="pickImage()">{{ i18n.pick('تغيير', 'Change') }}</ta-button>
+                    <ta-button type="button" variant="ghost" size="sm" (click)="clearMedia()">{{ i18n.pick('إزالة', 'Remove') }}</ta-button>
+                  } @else {
+                    <ta-button type="button" variant="lite" size="sm" (click)="pickImage()">{{ i18n.pick('اختيار صورة', 'Choose an image') }}</ta-button>
+                  }
+                </div>
+              }
+            }
+            <p class="field-errors" id="fb-media-error" role="alert">{{ mediaError() }}</p>
+          </div>
+
+          <div class="field full">
+            <label for="fb-program">{{ i18n.pick('البرنامج (اختياري)', 'Program (optional)') }}</label>
+            <select id="fb-program" [formField]="feedbackForm.programId">
+              <option value="">{{ i18n.pick('بدون برنامج', 'No program') }}</option>
+              @for (p of programs.value()?.items ?? []; track p.id) {
+                <option [value]="p.id">{{ i18n.pick(p.titleAr, p.titleEn) }}{{ p.published ? '' : i18n.pick(' (غير منشور)', ' (unpublished)') }}</option>
+              }
+            </select>
+          </div>
+
+          <!-- PDPL: consent first, and Published only once it's given. -->
+          <div class="consent full">
+            <label class="check">
+              <input type="checkbox" [checked]="model().consent" (change)="setConsent($any($event.target).checked)" />
+              <span>{{ i18n.pick('تم الحصول على موافقة المستفيد على النشر', 'The beneficiary has consented to publication') }}</span>
+            </label>
+            <label class="check" [class.disabled]="!canPublish()">
+              <input
+                type="checkbox"
+                [checked]="model().published"
+                [disabled]="!canPublish()"
+                [attr.aria-describedby]="!canPublish() ? 'fb-publish-hint' : null"
+                (change)="setPublished($any($event.target).checked)"
+              />
+              <span>{{ i18n.pick('منشور', 'Published') }}</span>
+            </label>
+            @if (!canPublish()) {
+              <p class="field-hint" id="fb-publish-hint">
+                {{ !model().consent
+                  ? i18n.pick('لا يمكن النشر قبل تأكيد موافقة المستفيد.', 'Confirm the beneficiary’s consent before publishing.')
+                  : i18n.pick('أضف الصورة أو الفيديو قبل النشر.', 'Add the photo or video before publishing.') }}
+              </p>
+            }
+          </div>
+
+          <div class="full edbox-foot">
+            <ta-button type="button" variant="ghost" size="sm" (click)="close()">{{ i18n.pick('إلغاء', 'Cancel') }}</ta-button>
+            <ta-button type="submit" variant="primary" size="sm" [loading]="saving()">{{ i18n.pick('حفظ', 'Save') }}</ta-button>
+          </div>
+        </form>
+
+        <aside class="fb-preview" [attr.aria-label]="i18n.pick('معاينة البطاقة', 'Card preview')">
+          <span class="label-like" aria-hidden="true">{{ i18n.pick('معاينة', 'Preview') }}</span>
+          <ta-feedback-card [item]="preview()" />
+        </aside>
+      </div>
+    </section>
+  }
+</ta-dialog>
+
+<ta-resource-state [loading]="data.list.isLoading() && !data.list.value()" [error]="!!data.list.error()" (retry)="data.list.reload()">
+  @if (items().length === 0) {
+    <p class="state">{{ i18n.pick('لا توجد آراء بعد.', 'No feedback yet.') }}</p>
+  } @else {
+    <ta-reorder-list [items]="items()" [caption]="title" (reordered)="onReorder($event)">
+      <ng-template #item let-row>
+        <div class="list-row">
+          <span class="kind-tag">{{ kindLabel(row) }}</span>
+          <div class="grow">
+            <b>{{ row.authorAr }}</b>
+            @if (excerpt(row); as text) {
+              <span class="muted">{{ text }}</span>
+            }
+            @if (programName(row); as program) {
+              <span class="muted">{{ i18n.pick('البرنامج:', 'Program:') }} {{ program }}</span>
+            }
+          </div>
+          @if (!row.consent) {
+            <ta-status-pill state="warning" [warningReason]="i18n.pick('بلا موافقة', 'No consent')" />
+          }
+          <ta-status-pill [state]="row.published ? 'published' : 'draft'" />
+          <div class="row-actions">
+            <button type="button" class="link-btn" [attr.aria-label]="i18n.pick('تعديل رأي ' + row.authorAr, 'Edit feedback from ' + name(row))" (click)="startEdit(row)">
+              {{ i18n.pick('تعديل', 'Edit') }}
+            </button>
+            <button type="button" class="link-btn danger" [attr.aria-label]="i18n.pick('حذف رأي ' + row.authorAr, 'Delete feedback from ' + name(row))" (click)="requestDelete(row)">
+              {{ i18n.pick('حذف', 'Delete') }}
+            </button>
+          </div>
+        </div>
+      </ng-template>
+    </ta-reorder-list>
+  }
+</ta-resource-state>
+
+<ta-dialog [open]="deleteTarget() !== null" labelledBy="del-fb-title" (closed)="cancelDelete()">
+  @if (deleteTarget(); as target) {
+    <div class="modal-box">
+      <h2 id="del-fb-title">{{ i18n.pick('حذف الرأي؟', 'Delete this feedback?') }}</h2>
+      <p>{{ i18n.pick('سيُحذف رأي «' + target.authorAr + '» نهائيًا.', 'Feedback from "' + name(target) + '" will be permanently deleted.') }}</p>
+      @if (deleteError(); as message) {
+        <p class="form-banner" role="alert">{{ message }}</p>
+      }
+      <div class="dialog-actions">
+        <ta-button type="button" variant="ghost" size="sm" (click)="cancelDelete()">{{ i18n.pick('إلغاء', 'Cancel') }}</ta-button>
+        <ta-button type="button" variant="primary" size="sm" [loading]="deleting()" (click)="confirmDelete()">{{ i18n.pick('حذف', 'Delete') }}</ta-button>
+      </div>
+    </div>
+  }
+</ta-dialog>

@@ -20,6 +20,7 @@ export const ADMIN_ROUTES: Routes = [
       { path: 'posts', loadComponent: () => import('./posts/posts').then((m) => m.Posts) },
       { path: 'videos', loadComponent: () => import('./videos/videos').then((m) => m.Videos) },
       { path: 'documents', loadComponent: () => import('./documents/documents').then((m) => m.Documents) },
+      { path: 'beneficiary-feedback', loadComponent: () => import('./beneficiary-feedback/beneficiary-feedback').then((m) => m.BeneficiaryFeedback) },
       { path: 'stats', loadComponent: () => import('./stats/stats').then((m) => m.Stats) },
       { path: 'submissions', loadComponent: () => import('./submissions/submissions').then((m) => m.Submissions) },
       { path: 'volunteers', loadComponent: () => import('./volunteers/volunteers').then((m) => m.Volunteers) },

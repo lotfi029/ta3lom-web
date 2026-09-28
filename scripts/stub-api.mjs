@@ -373,6 +373,7 @@ function assetReferences(assetId) {
   for (const p of db.partners) if (p.logoId === assetId) refs.push({ entity: 'partner', id: p.id, titleAr: p.nameAr, relation: 'logo' });
   for (const l of db.leadership) if (l.photoId === assetId) refs.push({ entity: 'leadership', id: l.id, titleAr: l.nameAr, relation: 'photo' });
   for (const d of db.documents) if (d.assetId === assetId) refs.push({ entity: 'document', id: d.id, titleAr: d.titleAr, relation: 'file' });
+  for (const f of db.feedback ?? []) if (f.mediaId === assetId) refs.push({ entity: 'beneficiaryFeedback', id: f.id, titleAr: f.authorAr, relation: 'media' });
   for (const c of db.contactChannels) if (c.iconId === assetId) refs.push({ entity: 'contact-channel', id: c.id, titleAr: c.labelAr, relation: 'icon' });
   return refs;
 }
@@ -1667,6 +1668,143 @@ settingValidators['licence.number'] = () => {
 
 db.settings['org.location'] = { lat: 24.7136, lng: 46.6753, zoom: 15, labelAr: 'مقر الجمعية، الرياض', labelEn: 'Association HQ, Riyadh', provider: 'osm' };
 syncLicenceNumber();
+
+// ---- BE-4 beneficiary feedback ----
+const feedbackPhoto = asset({ originalName: 'حفل-التخرج.jpg', mime: 'image/jpeg', altAr: 'طالبات يحملن شهادات إتمام البرنامج', altEn: 'Students holding their programme certificates', width: 1200, height: 900 });
+const feedbackPortrait = asset({ originalName: 'ام-محمد.jpg', mime: 'image/jpeg', altAr: 'صورة ولية الأمر أم محمد', altEn: 'Portrait of Umm Mohammed, a parent', width: 400, height: 400 });
+const feedbackNoAlt = asset({ originalName: 'بلا-نص-بديل.jpg', mime: 'image/jpeg', altAr: null, altEn: null });
+db.media.push(feedbackPhoto, feedbackPortrait, feedbackNoAlt);
+const feedbackVideo = db.media.find((m) => m.kind === 'youtube');
+const feedbackProgram = db.programs[0];
+
+const LONG_QUOTE =
+  'التحق ابني بالبرنامج وهو متردد في المشاركة داخل الفصل، وبعد أسابيع قليلة صار يطرح الأسئلة ويشرح التجارب لإخوته في البيت. ' +
+  'أكثر ما لفتني هو صبر المدربين واهتمامهم بكل طالب على حدة، والتواصل المستمر معنا نحن أولياء الأمور. ' +
+  'لاحظنا تحسنًا واضحًا في درجاته وفي ثقته بنفسه، وأصبح يخطط للمشاركة في مسابقة العلوم القادمة. ' +
+  'نشكر الجمعية على هذا الجهد، ونتمنى أن يستمر البرنامج ويتوسع ليشمل مدارس أكثر في المنطقة.';
+
+db.feedback = [
+  { kind: 'text', authorAr: 'أم محمد', authorEn: 'Umm Mohammed', roleAr: 'ولية أمر', roleEn: 'Parent', quoteAr: LONG_QUOTE, quoteEn: null, mediaId: feedbackPortrait.id, programId: feedbackProgram?.id ?? null },
+  { kind: 'video', authorAr: 'عبدالله', authorEn: 'Abdullah', roleAr: 'طالب', roleEn: 'Student', quoteAr: 'تجربتي في نجوم العلوم', quoteEn: 'My Science Stars experience', mediaId: feedbackVideo?.id ?? null, programId: feedbackProgram?.id ?? null },
+  { kind: 'image', authorAr: 'مدرسة الرواد', authorEn: 'Al-Rowad School', roleAr: 'شريك تعليمي', roleEn: 'Education partner', quoteAr: 'حفل تخريج الدفعة الأولى', quoteEn: 'The first cohort’s graduation', mediaId: feedbackPhoto.id, programId: null },
+  ...Array.from({ length: 8 }, (_, i) => ({
+    kind: 'text',
+    authorAr: `مستفيد ${i + 1}`,
+    authorEn: null,
+    roleAr: i % 2 ? 'معلمة' : 'طالبة',
+    roleEn: null,
+    quoteAr: 'استفدت كثيرًا من البرنامج، وتعلمت مهارات جديدة أستخدمها في دراستي كل يوم.',
+    quoteEn: i === 0 ? 'I learned a great deal and use the new skills every day.' : null,
+    mediaId: null,
+    programId: null,
+  })),
+  { kind: 'image', authorAr: 'فريق التطوع', authorEn: 'Volunteer team', roleAr: null, roleEn: null, quoteAr: null, quoteEn: null, mediaId: feedbackPhoto.id, programId: null },
+].map((f, i) => ({ id: nid(), consent: true, published: true, sort: i, createdAt: now(), updatedAt: now(), ...f }));
+// A draft without consent — must never reach the public page.
+db.feedback.push({ id: nid(), kind: 'text', authorAr: 'مسودة بلا موافقة', authorEn: null, roleAr: null, roleEn: null, quoteAr: 'لا يُنشر', quoteEn: null, mediaId: null, programId: null, consent: false, published: false, sort: db.feedback.length, createdAt: now(), updatedAt: now() });
+
+function feedbackProgramRef(programId, publicOnly) {
+  const p = programId && db.programs.find((x) => x.id === programId);
+  if (!p || (publicOnly && !p.published)) return null;
+  return { slug: p.slug, titleAr: p.titleAr, titleEn: p.titleEn ?? null };
+}
+const feedbackDto = (f, publicOnly = true) => ({
+  id: f.id,
+  kind: f.kind,
+  authorAr: f.authorAr,
+  authorEn: f.authorEn ?? null,
+  roleAr: f.roleAr ?? null,
+  roleEn: f.roleEn ?? null,
+  quoteAr: f.quoteAr ?? null,
+  quoteEn: f.quoteEn ?? null,
+  media: assetRef(f.mediaId),
+  program: feedbackProgramRef(f.programId, publicOnly),
+  sort: f.sort,
+});
+const adminFeedbackDto = (f) => ({ ...feedbackDto(f, false), mediaId: f.mediaId ?? null, programId: f.programId ?? null, consent: !!f.consent, published: !!f.published, createdAt: f.createdAt, updatedAt: f.updatedAt });
+const sortedFeedback = () => [...db.feedback].sort((a, b) => a.sort - b.sort);
+const FEEDBACK_KINDS = ['text', 'image', 'video'];
+const FEEDBACK_MEDIA_KIND = { text: 'image', image: 'image', video: 'youtube' };
+
+/** The API's gates, on the MERGED state (backend-session-notes.md, BE-4). */
+function validateFeedback(row) {
+  const fields = {};
+  if (!FEEDBACK_KINDS.includes(row.kind)) fields.kind = 'kind must be one of text, image, video';
+  if (!String(row.authorAr ?? '').trim()) fields.authorAr = 'authorAr should not be empty';
+  if (row.programId && !db.programs.some((p) => p.id === row.programId)) fields.programId = 'programId must reference an existing program';
+  const media = row.mediaId ? db.media.find((m) => m.id === row.mediaId) : null;
+  if (row.mediaId && !media) fields.mediaId = 'mediaId must reference an existing asset';
+  if (Object.keys(fields).length) throw new ApiError(400, 'VALIDATION_FAILED', 'Validation failed', { fields });
+  if (media && media.kind !== FEEDBACK_MEDIA_KIND[row.kind]) {
+    throw new ApiError(400, 'MEDIA_KIND_MISMATCH', `A ${row.kind} card takes a ${FEEDBACK_MEDIA_KIND[row.kind]} asset`, { fields: { mediaId: `must be a ${FEEDBACK_MEDIA_KIND[row.kind]} asset` } });
+  }
+  if (!row.published) return;
+  if (!row.consent) throw new ApiError(400, 'CONSENT_REQUIRED', 'Consent is required to publish', { fields: { consent: 'consent must be true to publish' } });
+  if (row.kind === 'text' && !String(row.quoteAr ?? '').trim()) throw new ApiError(400, 'VALIDATION_FAILED', 'Validation failed', { fields: { quoteAr: 'quoteAr is required to publish a text card' } });
+  if (row.kind !== 'text' && !media) throw new ApiError(400, 'VALIDATION_FAILED', 'Validation failed', { fields: { mediaId: 'mediaId is required to publish this card' } });
+  if (media) assertPublishable([media.id]);
+}
+
+on('GET', '/beneficiaries/feedback', (req, res, { query }) => {
+  let items = sortedFeedback().filter((f) => f.published);
+  if (query.kind) items = items.filter((f) => f.kind === query.kind);
+  sendJson(res, 200, paged(items.map((f) => feedbackDto(f)), query.page, query.size ?? 12));
+});
+
+on('GET', '/admin/beneficiary-feedback', (req, res, { query }) => {
+  requireAuth(req);
+  let items = sortedFeedback();
+  if (query.kind) items = items.filter((f) => f.kind === query.kind);
+  if (query.published !== undefined) items = items.filter((f) => String(f.published) === query.published);
+  sendJson(res, 200, paged(items.map(adminFeedbackDto), query.page, query.size));
+});
+
+on('POST', '/admin/beneficiary-feedback', (req, res, { body }) => {
+  const actor = requireAuth(req);
+  const row = { id: nid(), authorEn: null, roleAr: null, roleEn: null, quoteAr: null, quoteEn: null, mediaId: null, programId: null, consent: false, published: false, ...body, sort: db.feedback.length, createdAt: now(), updatedAt: now() };
+  validateFeedback(row);
+  db.feedback.push(row);
+  recordAudit(actor, 'feedback.create', 'beneficiary_feedback', row.id);
+  sendJson(res, 201, adminFeedbackDto(row));
+});
+
+on('PATCH', '/admin/beneficiary-feedback/reorder', (req, res, { body }) => {
+  const actor = requireAuth(req);
+  const ids = body?.ids;
+  if (!Array.isArray(ids) || ids.length !== db.feedback.length || !db.feedback.every((f) => ids.includes(f.id))) {
+    throw new ApiError(400, 'REORDER_INCOMPLETE', 'The full ordered list must be sent');
+  }
+  ids.forEach((id, i) => (db.feedback.find((f) => f.id === id).sort = i));
+  recordAudit(actor, 'feedback.reorder', 'beneficiary_feedback', null);
+  sendJson(res, 200, { reordered: ids.length });
+});
+
+on('GET', '/admin/beneficiary-feedback/:id', (req, res, { params }) => {
+  requireAuth(req);
+  const row = db.feedback.find((f) => f.id === params.id);
+  if (!row) throw new ApiError(404, 'NOT_FOUND', 'Feedback not found');
+  sendJson(res, 200, adminFeedbackDto(row));
+});
+
+on('PATCH', '/admin/beneficiary-feedback/:id', (req, res, { params, body }) => {
+  const actor = requireAuth(req);
+  const row = db.feedback.find((f) => f.id === params.id);
+  if (!row) throw new ApiError(404, 'NOT_FOUND', 'Feedback not found');
+  validateFeedback({ ...row, ...body });
+  Object.assign(row, body, { updatedAt: now() });
+  recordAudit(actor, 'feedback.update', 'beneficiary_feedback', row.id);
+  sendJson(res, 200, adminFeedbackDto(row));
+});
+
+on('DELETE', '/admin/beneficiary-feedback/:id', (req, res, { params }) => {
+  const actor = requireAuth(req);
+  const idx = db.feedback.findIndex((f) => f.id === params.id);
+  if (idx === -1) throw new ApiError(404, 'NOT_FOUND', 'Feedback not found');
+  db.feedback.splice(idx, 1);
+  recordAudit(actor, 'feedback.delete', 'beneficiary_feedback', params.id);
+  res.writeHead(204);
+  res.end();
+});
 
 // ---------------------------------------------------------------------------
 // HTTP plumbing: JSON body parsing, a tiny multipart/form-data parser (upload only), cookies.
