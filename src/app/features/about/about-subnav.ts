@@ -19,5 +19,6 @@ export class AboutSubnav {
     { path: '/about/assembly', label: this.i18n.pick('الجمعية العمومية', 'General assembly') },
     { path: '/about/beneficiaries', label: this.i18n.pick('المستفيدون', 'Beneficiaries') },
     { path: '/about/websites', label: this.i18n.pick('المواقع المرتبطة', 'Linked websites') },
+    { path: '/about/licensing', label: this.i18n.pick('التراخيص', 'Licences') },
   ];
 }

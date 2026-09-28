@@ -1,0 +1,107 @@
+:host {
+  display: block;
+  container-type: inline-size;
+}
+
+.loc-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+  margin-block-start: var(--space-4);
+  align-items: start;
+}
+
+@container (width >= 760px) {
+  .loc-grid {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+}
+
+.paste-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.paste-row input {
+  flex: 1 1 14rem;
+  min-inline-size: 0;
+}
+
+.paste-msg {
+  font-size: 0.82rem;
+  margin: var(--space-1) 0 0;
+  min-block-size: 1.2em;
+}
+
+.paste-msg.ok {
+  color: var(--c-text);
+}
+
+.paste-msg.bad {
+  color: var(--c-danger);
+}
+
+.zoom {
+  inline-size: 100%;
+  min-block-size: 44px;
+  accent-color: var(--c-brand-strong);
+}
+
+.zoom-out {
+  display: inline-block;
+  min-inline-size: 2ch;
+  margin-inline-start: var(--space-2);
+  color: var(--c-accent-strong);
+}
+
+.provider {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-inline-size: 0;
+}
+
+.provider legend,
+.label-like {
+  display: block;
+  font-weight: 500;
+  font-size: 0.92rem;
+  margin-block-end: var(--space-2);
+  padding: 0;
+}
+
+/* Radios inside a .field would otherwise get the global text-input box. */
+.provider input[type='radio'] {
+  flex: none;
+  inline-size: 1.15rem;
+  block-size: 1.15rem;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+  accent-color: var(--c-brand-strong);
+}
+
+.muted.inline {
+  display: inline;
+  color: var(--c-muted);
+}
+
+.field-errors:empty {
+  display: none;
+}
+
+.state,
+.field-hint {
+  color: var(--c-muted);
+  font-size: 0.8rem;
+  margin: var(--space-1) 0 0;
+}
+
+/* Match the channel panels on this screen (admin-crud.css's .panel carries a border they don't). */
+.panel {
+  border: 0;
+  padding: var(--space-6);
+  margin-block-end: 0;
+}

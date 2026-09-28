@@ -170,7 +170,10 @@
             }
             @if (licenceNumber(); as licence) {
               <dt>{{ licenceLabel }}</dt>
-              <dd class="mono" dir="ltr">{{ licence }}</dd>
+              <!-- CR-01 FE-3: the number now leads to the licensing page, where the document is. -->
+              <dd class="mono" dir="ltr">
+                <a class="channel-value" routerLink="/about/licensing" [attr.aria-label]="licenceLinkLabel(licence)">{{ licence }}</a>
+              </dd>
             }
           </dl>
         }
@@ -191,9 +194,27 @@
           </ul>
         }
 
-        <!-- Placeholder, exactly as in the prototype: no map provider is specified anywhere in the
-             requirements, and picking one is a dependency plus a third-party privacy decision. -->
-        <p class="map-placeholder">{{ mapLabel }}</p>
+        <!-- CR-01 FE-3 / ADR-010: the location an admin set (org.location), click-to-load. Deferred on
+             viewport, so the map component's code isn't in this page's initial bundle; the placeholder
+             takes the same 4:3 box, so nothing moves when it swaps. The directions link sits OUTSIDE
+             the defer — it is in the prerendered HTML and works with no JavaScript and no iframe. -->
+        @if (location(); as loc) {
+          <div class="map-block">
+            @defer (on viewport) {
+              <ta-map-embed [location]="loc" [label]="mapTitle()" />
+            } @placeholder {
+              <p class="map-placeholder">{{ mapLabel }}</p>
+            }
+            @if (directionsUrl(); as href) {
+              <a class="directions" [href]="href" target="_blank" rel="noopener noreferrer">
+                {{ directionsLabel }}<span class="visually-hidden"> {{ newTabNote }}</span>
+              </a>
+            }
+          </div>
+        } @else {
+          <!-- No location set in the admin yet: the prototype's placeholder, as before. -->
+          <p class="map-placeholder">{{ mapLabel }}</p>
+        }
       </aside>
     </div>
   </div>

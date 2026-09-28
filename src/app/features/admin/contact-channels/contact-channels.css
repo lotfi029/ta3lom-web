@@ -1,13 +1,13 @@
 .layout {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-5);
   align-items: start;
 }
 
 @media (width >= 900px) {
   .layout {
-    grid-template-columns: 2fr 1fr;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
   }
 }
 
@@ -182,4 +182,37 @@
   border: 1px solid var(--c-border);
   border-radius: var(--rp);
   color: var(--c-text);
+}
+
+/* CR-01 FE-3: the licence number (read-only here) and the location card, above the channels. */
+.org-cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+  margin-block-end: var(--space-5);
+}
+
+@media (width >= 900px) {
+  .org-cards {
+    grid-template-columns: minmax(14rem, 1fr) minmax(0, 3fr);
+    align-items: start;
+  }
+}
+
+.licence-card h2 {
+  font-size: 1.05rem;
+  margin: 0 0 var(--space-2);
+}
+
+.licence-number {
+  font-size: 1.4rem;
+  margin: 0 0 var(--space-2);
+  color: var(--c-text);
+}
+
+.licence-card .link-btn {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  margin-block-start: var(--space-2);
 }

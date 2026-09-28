@@ -76,3 +76,54 @@ test.describe('CR-01 FE-2 admin', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('سجل البريد');
   });
 });
+
+test.describe('CR-01 FE-3 admin', () => {
+  test('licences: the primary is marked, cannot be deleted, and moving it is confirmed first', async ({ page }) => {
+    await loginAs(page);
+    await go(page, '/ar/admin/licenses');
+    await expect(page.getByRole('radio', { name: 'الترخيص الأساسي: ترخيص الجمعية' })).toBeChecked();
+    await expect(page.getByRole('button', { name: 'حذف ترخيص الجمعية' })).toBeDisabled();
+    // The image licence expires in 40 days (seeded relative to today).
+    await expect(page.locator('ta-reorder-list')).toContainText('ينتهي خلال 60 يومًا');
+    await page.getByRole('radio', { name: 'الترخيص الأساسي: ترخيص وزارة التعليم' }).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByRole('heading')).toHaveText('تغيير الترخيص الأساسي؟');
+    await expect(dialog).toContainText('MOE-2023-0457');
+    // Cancelled, not confirmed: the public specs read the primary's number.
+    await dialog.getByRole('button', { name: 'إلغاء' }).click();
+    await expect(page.getByRole('radio', { name: 'الترخيص الأساسي: ترخيص الجمعية' })).toBeChecked();
+  });
+
+  test('licences: a licence without its document cannot be published', async ({ page }) => {
+    await loginAs(page);
+    await go(page, '/ar/admin/licenses');
+    await page.getByRole('button', { name: 'تعديل تصريح قيد المراجعة' }).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByText('لا يمكن النشر قبل إرفاق الوثيقة.')).toBeVisible();
+    await dialog.getByRole('button', { name: 'إلغاء' }).click();
+  });
+
+  test('contact details: the licence number is read-only here, the location parses a Maps link', async ({ page }) => {
+    await loginAs(page);
+    await go(page, '/ar/admin/contact-channels');
+    const licence = page.locator('.licence-card');
+    await expect(licence.locator('.licence-number')).toHaveText('1234');
+    await expect(licence.getByRole('link', { name: 'تعديل في «التراخيص»' })).toHaveAttribute('href', /\/admin\/licenses$/);
+    await expect(page.locator('#loc-lat')).toHaveValue('24.7136');
+
+    await page.fill('#loc-paste', 'https://maps.app.goo.gl/abc123');
+    await page.getByRole('button', { name: 'استخرج الإحداثيات' }).click();
+    await expect(page.locator('#loc-paste-msg')).toContainText('الروابط المختصرة');
+
+    await page.fill('#loc-paste', 'https://www.google.com/maps/place/X/@21.4858,39.1925,12z/data=!3m1!4b1');
+    await page.getByRole('button', { name: 'استخرج الإحداثيات' }).click();
+    await expect(page.locator('#loc-lat')).toHaveValue('21.4858');
+    await expect(page.locator('#loc-lng')).toHaveValue('39.1925');
+    await expect(page.locator('#loc-zoom')).toHaveValue('12');
+    // The preview follows (after its pause) — an allow-listed embed, built from the numbers.
+    await expect(page.locator('ta-admin-location-card iframe')).toHaveAttribute('src', /openstreetmap\.org\/export\/embed\.html\?bbox=.*marker=21\.4858%2C39\.1925/);
+    // Not saved: the public contact spec reads the seeded location.
+    await page.getByRole('button', { name: 'تراجع' }).click();
+    await expect(page.locator('#loc-lat')).toHaveValue('24.7136');
+  });
+});

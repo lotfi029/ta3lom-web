@@ -63,6 +63,12 @@ export const routes: Routes = [
         path: 'about/websites',
         loadComponent: () => import('./features/about/websites/websites').then((m) => m.Websites),
       },
+      // CR-01 FE-3. Static route: prerendered by app.routes.server.ts's `**` Prerender entry, listed
+      // in scripts/routes.mjs STATIC_ROUTES (→ routes.txt, sitemap.xml, the a11y sweep).
+      {
+        path: 'about/licensing',
+        loadComponent: () => import('./features/about/licensing/licensing').then((m) => m.Licensing),
+      },
       {
         path: 'programs',
         loadComponent: () => import('./features/programs/programs-list/programs-list').then((m) => m.ProgramsList),

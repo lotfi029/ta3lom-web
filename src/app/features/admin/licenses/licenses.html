@@ -1,0 +1,211 @@
+<ta-admin-page-header [heading]="title" [description]="lede" [addLabel]="i18n.pick('+ ترخيص', '+ Licence')" (add)="startCreate()" />
+
+<ta-dialog [open]="isOpen()" labelledBy="lic-editor-title" (closed)="close()">
+  @if (isOpen()) {
+    <section class="edbox">
+      <h2 class="edbox-title" id="lic-editor-title">{{ editing() ? i18n.pick('تعديل الترخيص', 'Edit licence') : i18n.pick('ترخيص جديد', 'New licence') }}</h2>
+      <form class="form edgrid" [formRoot]="licenseForm" (submit)="onSubmit()">
+        @if (licenseForm().errors().length > 0) {
+          <p class="form-banner full" role="alert">{{ licenseForm().errors()[0].message }}</p>
+        }
+
+        <div class="field">
+          <label for="lic-title-ar">{{ i18n.pick('العنوان (عربي)', 'Title (Arabic)') }} <span class="req" aria-hidden="true">*</span></label>
+          <input
+            id="lic-title-ar"
+            type="text"
+            [formField]="licenseForm.titleAr"
+            aria-required="true"
+            [attr.aria-invalid]="licenseForm.titleAr().touched() && !licenseForm.titleAr().valid()"
+            [attr.aria-describedby]="licenseForm.titleAr().touched() && !licenseForm.titleAr().valid() ? 'lic-title-ar-error' : null"
+          />
+          <ul class="field-errors" id="lic-title-ar-error" aria-live="polite">
+            @if (licenseForm.titleAr().touched() && !licenseForm.titleAr().valid()) {
+              @for (err of licenseForm.titleAr().errors(); track $index) {
+                <li>{{ err.message }}</li>
+              }
+            }
+          </ul>
+        </div>
+        <div class="field">
+          <label for="lic-title-en">{{ i18n.pick('العنوان (English)', 'Title (English)') }}</label>
+          <input id="lic-title-en" type="text" dir="ltr" [formField]="licenseForm.titleEn" />
+        </div>
+
+        <div class="field">
+          <label for="lic-number">{{ i18n.pick('رقم الترخيص', 'Licence number') }} <span class="req" aria-hidden="true">*</span></label>
+          <input
+            id="lic-number"
+            type="text"
+            dir="ltr"
+            class="mono"
+            [formField]="licenseForm.number"
+            aria-required="true"
+            [attr.aria-invalid]="licenseForm.number().touched() && !licenseForm.number().valid()"
+            [attr.aria-describedby]="(editing()?.isPrimary ? 'lic-number-hint ' : '') + (licenseForm.number().touched() && !licenseForm.number().valid() ? 'lic-number-error' : '')"
+          />
+          @if (editing()?.isPrimary) {
+            <p class="field-hint" id="lic-number-hint">
+              {{ i18n.pick('هذا هو الترخيص الأساسي: رقمه يظهر في صفحة التواصل والتذييل.', 'This is the primary licence: its number is shown on the contact page and in the footer.') }}
+            </p>
+          }
+          <ul class="field-errors" id="lic-number-error" aria-live="polite">
+            @if (licenseForm.number().touched() && !licenseForm.number().valid()) {
+              @for (err of licenseForm.number().errors(); track $index) {
+                <li>{{ err.message }}</li>
+              }
+            }
+          </ul>
+        </div>
+        <div class="field">
+          <label for="lic-issuer-ar">{{ i18n.pick('جهة الإصدار (عربي)', 'Issued by (Arabic)') }}</label>
+          <input id="lic-issuer-ar" type="text" [formField]="licenseForm.issuerAr" />
+        </div>
+        <div class="field">
+          <label for="lic-issuer-en">{{ i18n.pick('جهة الإصدار (English)', 'Issued by (English)') }}</label>
+          <input id="lic-issuer-en" type="text" dir="ltr" [formField]="licenseForm.issuerEn" />
+        </div>
+        <div class="field">
+          <label for="lic-issued">{{ i18n.pick('تاريخ الإصدار', 'Issued on') }}</label>
+          <input id="lic-issued" type="date" dir="ltr" [formField]="licenseForm.issuedOn" />
+        </div>
+        <div class="field">
+          <label for="lic-expires">{{ i18n.pick('تاريخ الانتهاء', 'Expires on') }}</label>
+          <input id="lic-expires" type="date" dir="ltr" [formField]="licenseForm.expiresOn" aria-describedby="lic-expires-hint" />
+          <p class="field-hint" id="lic-expires-hint">{{ i18n.pick('اتركه فارغًا إن لم يكن للترخيص تاريخ انتهاء.', 'Leave empty if the licence does not expire.') }}</p>
+        </div>
+
+        <div class="field full">
+          <span class="label-like">{{ i18n.pick('الوثيقة (PDF أو صورة)', 'Document (PDF or image)') }}</span>
+          <div class="doc-row">
+            @if (document(); as doc) {
+              @if (doc.kind === 'image' && doc.url) {
+                <img class="doc-thumb" [src]="doc.url" alt="" />
+              } @else {
+                <span class="file-chip">PDF</span>
+              }
+              <ta-button type="button" variant="ghost" size="sm" (click)="pickDocument()">{{ i18n.pick('تغيير', 'Change') }}</ta-button>
+              <ta-button type="button" variant="ghost" size="sm" (click)="clearDocument()">{{ i18n.pick('إزالة', 'Remove') }}</ta-button>
+            } @else {
+              <ta-button type="button" variant="lite" size="sm" (click)="pickDocument()">{{ i18n.pick('اختيار ملف', 'Choose a file') }}</ta-button>
+            }
+          </div>
+          @if (documentError(); as err) {
+            <p class="field-errors" role="alert">{{ err }}</p>
+          }
+          <p class="field-hint">{{ i18n.pick('الصورة تحتاج نصًا بديلًا بالعربية قبل النشر (من مكتبة الوسائط).', 'An image needs Arabic alt text before it can be published (set it in the media library).') }}</p>
+        </div>
+
+        <div class="check-row full">
+          <label class="check" [class.disabled]="!document()">
+            <input type="checkbox" [formField]="licenseForm.published" [attr.aria-describedby]="!document() ? 'lic-publish-hint' : null" />
+            {{ i18n.pick('منشور', 'Published') }}
+          </label>
+          @if (!document()) {
+            <p class="field-hint" id="lic-publish-hint">{{ i18n.pick('لا يمكن النشر قبل إرفاق الوثيقة.', 'Attach the document before publishing.') }}</p>
+          }
+        </div>
+
+        <div class="full edbox-foot">
+          <ta-button type="button" variant="ghost" size="sm" (click)="close()">{{ i18n.pick('إلغاء', 'Cancel') }}</ta-button>
+          <ta-button type="submit" variant="primary" size="sm" [loading]="saving()">{{ i18n.pick('حفظ', 'Save') }}</ta-button>
+        </div>
+      </form>
+    </section>
+  }
+</ta-dialog>
+
+<ta-resource-state [loading]="data.list.isLoading() && !data.list.value()" [error]="!!data.list.error()" (retry)="data.list.reload()">
+  @if (items().length === 0) {
+    <p class="state">{{ i18n.pick('لا توجد تراخيص بعد — أول ترخيص تضيفه يصبح الأساسي.', 'No licences yet — the first one you add becomes the primary.') }}</p>
+  } @else {
+    <fieldset class="primary-group">
+      <legend class="visually-hidden">{{ i18n.pick('الترخيص الأساسي', 'Primary licence') }}</legend>
+      <ta-reorder-list [items]="items()" [caption]="title" (reordered)="onReorder($event)">
+        <ng-template #item let-license>
+          <div class="list-row">
+            <label class="primary-pick" [title]="i18n.pick('الترخيص الأساسي', 'Primary licence')">
+              <input
+                type="radio"
+                name="primary-licence"
+                [checked]="license.isPrimary"
+                [attr.aria-label]="i18n.pick('الترخيص الأساسي: ' + license.titleAr, 'Primary licence: ' + name(license))"
+                (click)="$event.preventDefault(); askPrimary(license)"
+                (keydown.space)="$event.preventDefault(); askPrimary(license)"
+              />
+            </label>
+            <div class="grow">
+              <b>{{ license.titleAr }}</b>
+              @if (license.isPrimary) {
+                <span class="primary-chip">{{ i18n.pick('أساسي', 'Primary') }}</span>
+              }
+              <span class="muted"><span class="mono" dir="ltr">{{ license.number }}</span> · {{ license.issuerAr ?? '—' }}</span>
+              <span class="muted">{{ i18n.pick('ينتهي:', 'Expires:') }} {{ formatDate(license.expiresOn) }}</span>
+            </div>
+            @if (expiryNote(license); as note) {
+              <ta-status-pill state="warning" [warningReason]="note" />
+            }
+            <ta-status-pill [state]="license.published ? 'published' : !license.assetId ? 'warning' : 'draft'" [warningReason]="!license.assetId ? i18n.pick('بلا وثيقة', 'No document') : undefined" />
+            <div class="row-actions">
+              @if (data.fileHref(license); as href) {
+                <a class="link-btn" [href]="href" target="_blank" rel="noopener noreferrer">{{ i18n.pick('عرض', 'View') }}</a>
+              }
+              <button type="button" class="link-btn" [attr.aria-label]="i18n.pick('تعديل ' + license.titleAr, 'Edit ' + name(license))" (click)="startEdit(license)">
+                {{ i18n.pick('تعديل', 'Edit') }}
+              </button>
+              <button
+                type="button"
+                class="link-btn danger"
+                [disabled]="license.isPrimary"
+                [attr.aria-label]="i18n.pick('حذف ' + license.titleAr, 'Delete ' + name(license))"
+                [attr.aria-describedby]="license.isPrimary ? 'primary-delete-hint' : null"
+                (click)="requestDelete(license)"
+              >
+                {{ i18n.pick('حذف', 'Delete') }}
+              </button>
+            </div>
+          </div>
+        </ng-template>
+      </ta-reorder-list>
+    </fieldset>
+    <p class="field-hint" id="primary-delete-hint">
+      {{ i18n.pick('لا يمكن حذف الترخيص الأساسي أو إلغاء تعيينه — اجعل ترخيصًا آخر أساسيًا أولًا.', "The primary licence can't be deleted or un-marked — make another licence primary first.") }}
+    </p>
+  }
+</ta-resource-state>
+
+<ta-dialog [open]="primaryCandidate() !== null" labelledBy="primary-title" (closed)="primaryCandidate.set(null)">
+  @if (primaryCandidate(); as license) {
+    <div class="modal-box">
+      <h2 id="primary-title">{{ i18n.pick('تغيير الترخيص الأساسي؟', 'Change the primary licence?') }}</h2>
+      <p>
+        {{ i18n.pick(
+          'سيصبح «' + license.titleAr + '» الترخيص الأساسي، ويظهر رقمه ' + license.number + ' في صفحة التواصل والتذييل بدل الرقم الحالي.',
+          '"' + name(license) + '" becomes the primary licence, and its number ' + license.number + ' replaces the current one on the contact page and in the footer.') }}
+      </p>
+      @if (primaryError(); as message) {
+        <p class="form-banner" role="alert">{{ message }}</p>
+      }
+      <div class="dialog-actions">
+        <ta-button type="button" variant="ghost" size="sm" (click)="primaryCandidate.set(null)">{{ i18n.pick('إلغاء', 'Cancel') }}</ta-button>
+        <ta-button type="button" variant="primary" size="sm" [loading]="primaryBusy()" (click)="confirmPrimary()">{{ i18n.pick('اجعله الأساسي', 'Make it primary') }}</ta-button>
+      </div>
+    </div>
+  }
+</ta-dialog>
+
+<ta-dialog [open]="deleteTarget() !== null" labelledBy="del-lic-title" (closed)="cancelDelete()">
+  @if (deleteTarget(); as target) {
+    <div class="modal-box">
+      <h2 id="del-lic-title">{{ i18n.pick('حذف الترخيص؟', 'Delete this licence?') }}</h2>
+      <p>{{ i18n.pick('سيُحذف «' + target.titleAr + '» نهائيًا.', 'This will permanently delete "' + name(target) + '".') }}</p>
+      @if (deleteError(); as message) {
+        <p class="form-banner" role="alert">{{ message }}</p>
+      }
+      <div class="dialog-actions">
+        <ta-button type="button" variant="ghost" size="sm" (click)="cancelDelete()">{{ i18n.pick('إلغاء', 'Cancel') }}</ta-button>
+        <ta-button type="button" variant="primary" size="sm" [loading]="deleting()" (click)="confirmDelete()">{{ i18n.pick('حذف', 'Delete') }}</ta-button>
+      </div>
+    </div>
+  }
+</ta-dialog>

@@ -1508,6 +1508,166 @@ on('PATCH', '/admin/settings', (req, res, { body }) => {
   res.end();
 });
 
+// ---- BE-3 licences, the licence number, org.location ----
+const licenceScan = asset({ originalName: 'ترخيص-وزارة-التعليم.png', altAr: 'صورة ترخيص وزارة التعليم', altEn: 'Scan of the Ministry of Education licence', width: 1200, height: 900 });
+const licencePdf = asset({ kind: 'pdf', mime: 'application/pdf', originalName: 'ترخيص-الجمعية.pdf', altAr: null, altEn: null, width: null, height: null, sizeBytes: MIN_PDF.length });
+db.media.push(licenceScan, licencePdf);
+
+db.licenses = [
+  { id: 'b1000000-0000-4000-8000-000000000001', titleAr: 'ترخيص الجمعية', titleEn: 'Association licence', number: '1234', issuerAr: 'المركز الوطني لتنمية القطاع غير الربحي', issuerEn: 'National Center for Non-Profit Sector Development', issuedOn: '2019-05-01', expiresOn: null, assetId: licencePdf.id, isPrimary: true, published: true, sort: 0 },
+  { id: 'b1000000-0000-4000-8000-000000000002', titleAr: 'ترخيص وزارة التعليم', titleEn: null, number: 'MOE-2023-0457', issuerAr: 'وزارة التعليم', issuerEn: 'Ministry of Education', issuedOn: '2023-02-14', expiresOn: new Date(Date.now() + 40 * 86400000).toISOString().slice(0, 10), assetId: licenceScan.id, isPrimary: false, published: true, sort: 1 },
+  { id: 'b1000000-0000-4000-8000-000000000003', titleAr: 'تصريح قيد المراجعة', titleEn: 'Permit under review', number: 'TMP-01', issuerAr: null, issuerEn: null, issuedOn: null, expiresOn: null, assetId: null, isPrimary: false, published: false, sort: 2 },
+].map((l) => ({ ...l, createdAt: now(), updatedAt: now() }));
+
+function licenseDto(l) {
+  const ref = assetRef(l.assetId);
+  const a = db.media.find((m) => m.id === l.assetId);
+  return {
+    id: l.id,
+    titleAr: l.titleAr,
+    titleEn: l.titleEn,
+    number: l.number,
+    issuerAr: l.issuerAr,
+    issuerEn: l.issuerEn,
+    issuedOn: l.issuedOn,
+    expiresOn: l.expiresOn,
+    isPrimary: l.isPrimary,
+    asset: ref ? { ...ref, mime: a?.mime ?? null } : null,
+    fileUrl: l.assetId ? `/licenses/${l.id}/file` : null,
+    sort: l.sort,
+  };
+}
+const adminLicenseDto = (l) => ({ ...licenseDto(l), assetId: l.assetId, published: l.published, createdAt: l.createdAt, updatedAt: l.updatedAt });
+const sortedLicenses = () => [...db.licenses].sort((a, b) => a.sort - b.sort);
+
+/** R2 write-through: the primary's number IS settings['licence.number']. */
+function syncLicenceNumber() {
+  const primary = db.licenses.find((l) => l.isPrimary);
+  if (primary) db.settings['licence.number'] = { value: primary.number };
+}
+
+function makePrimary(id) {
+  for (const l of db.licenses) l.isPrimary = l.id === id;
+  syncLicenceNumber();
+}
+
+function validateLicense(row) {
+  const fields = {};
+  if (!String(row?.titleAr ?? '').trim()) fields.titleAr = 'titleAr should not be empty';
+  if (!String(row?.number ?? '').trim()) fields.number = 'number should not be empty';
+  for (const key of ['issuedOn', 'expiresOn']) {
+    if (row?.[key] && !/^\d{4}-\d{2}-\d{2}$/.test(row[key])) fields[key] = `${key} must be YYYY-MM-DD`;
+  }
+  if (row?.assetId) {
+    const a = db.media.find((m) => m.id === row.assetId);
+    if (!a || (a.kind !== 'pdf' && a.kind !== 'image')) fields.assetId = 'must be an uploaded PDF or image';
+  }
+  if (Object.keys(fields).length) throw new ApiError(400, 'VALIDATION_FAILED', 'Validation failed', { fields });
+  if (row.published) {
+    if (!row.assetId) throw new ApiError(400, 'FILE_REQUIRED', 'A licence cannot be published without its document');
+    assertPublishable([row.assetId]);
+  }
+}
+
+on('GET', '/licenses', (req, res, { query }) => {
+  const items = sortedLicenses().filter((l) => l.published).map(licenseDto);
+  sendJson(res, 200, paged(items, query.page, query.size ?? 12));
+});
+
+on('GET', '/licenses/:id/file', (req, res, { params }) => {
+  const l = db.licenses.find((x) => x.id === params.id && x.published);
+  const a = l && db.media.find((m) => m.id === l.assetId);
+  if (!l || !a) throw new ApiError(404, 'NOT_FOUND', 'Licence file not found');
+  res.writeHead(200, { 'Content-Type': a.mime ?? 'application/octet-stream', 'Content-Disposition': `inline; filename*=UTF-8''${encodeURIComponent(a.originalName ?? 'licence')}` });
+  res.end(a.kind === 'pdf' ? MIN_PDF : MIN_PNG);
+});
+
+on('GET', '/admin/licenses', (req, res, { query }) => {
+  requireAuth(req);
+  let items = sortedLicenses();
+  if (query.published !== undefined) items = items.filter((l) => String(l.published) === query.published);
+  sendJson(res, 200, paged(items.map(adminLicenseDto), query.page, query.size));
+});
+
+on('POST', '/admin/licenses', (req, res, { body }) => {
+  const actor = requireAuth(req);
+  const row = { id: nid(), titleEn: null, issuerAr: null, issuerEn: null, issuedOn: null, expiresOn: null, assetId: null, isPrimary: false, published: false, ...body, sort: db.licenses.length, createdAt: now(), updatedAt: now() };
+  validateLicense(row);
+  db.licenses.push(row);
+  if (row.isPrimary) makePrimary(row.id);
+  recordAudit(actor, 'license.create', 'licenses', row.id);
+  sendJson(res, 201, adminLicenseDto(row));
+});
+
+on('PATCH', '/admin/licenses/reorder', (req, res, { body }) => {
+  const actor = requireAuth(req);
+  const ids = body?.ids;
+  if (!Array.isArray(ids) || ids.length !== db.licenses.length || !db.licenses.every((l) => ids.includes(l.id))) {
+    throw new ApiError(400, 'REORDER_INCOMPLETE', 'The full ordered list must be sent');
+  }
+  ids.forEach((id, i) => (db.licenses.find((l) => l.id === id).sort = i));
+  recordAudit(actor, 'license.reorder', 'licenses', null);
+  sendJson(res, 200, { reordered: ids.length });
+});
+
+on('PATCH', '/admin/licenses/:id/primary', (req, res, { params }) => {
+  const actor = requireAuth(req);
+  const row = db.licenses.find((l) => l.id === params.id);
+  if (!row) throw new ApiError(404, 'NOT_FOUND', 'Licence not found');
+  makePrimary(row.id);
+  recordAudit(actor, 'license.primary', 'licenses', row.id);
+  sendJson(res, 200, adminLicenseDto(row));
+});
+
+on('PATCH', '/admin/licenses/:id', (req, res, { params, body }) => {
+  const actor = requireAuth(req);
+  const row = db.licenses.find((l) => l.id === params.id);
+  if (!row) throw new ApiError(404, 'NOT_FOUND', 'Licence not found');
+  if (row.isPrimary && body?.isPrimary === false) {
+    throw new ApiError(409, 'PRIMARY_LICENCE', 'The primary licence cannot be un-marked — make another licence primary instead');
+  }
+  const merged = { ...row, ...body };
+  validateLicense(merged);
+  Object.assign(row, body, { updatedAt: now() });
+  if (body?.isPrimary) makePrimary(row.id);
+  else if (row.isPrimary) syncLicenceNumber();
+  recordAudit(actor, 'license.update', 'licenses', row.id);
+  sendJson(res, 200, adminLicenseDto(row));
+});
+
+on('DELETE', '/admin/licenses/:id', (req, res, { params }) => {
+  const actor = requireAuth(req);
+  const idx = db.licenses.findIndex((l) => l.id === params.id);
+  if (idx === -1) throw new ApiError(404, 'NOT_FOUND', 'Licence not found');
+  if (db.licenses[idx].isPrimary) throw new ApiError(409, 'PRIMARY_LICENCE', 'The primary licence cannot be deleted — make another licence primary first');
+  db.licenses.splice(idx, 1);
+  recordAudit(actor, 'license.delete', 'licenses', params.id);
+  res.writeHead(204);
+  res.end();
+});
+
+// org.location — numbers + a provider only; any extra property (an `embed` iframe, say) is refused.
+const ORG_LOCATION_KEYS = ['lat', 'lng', 'zoom', 'labelAr', 'labelEn', 'provider'];
+settingValidators['org.location'] = (value) => {
+  const fields = {};
+  for (const key of Object.keys(value)) if (!ORG_LOCATION_KEYS.includes(key)) fields[`value.${key}`] = `property ${key} should not exist`;
+  if (typeof value.lat !== 'number' || Math.abs(value.lat) > 90) fields['value.lat'] = 'lat must be a number between -90 and 90';
+  if (typeof value.lng !== 'number' || Math.abs(value.lng) > 180) fields['value.lng'] = 'lng must be a number between -180 and 180';
+  if (!Number.isInteger(value.zoom) || value.zoom < 3 || value.zoom > 19) fields['value.zoom'] = 'zoom must be an integer between 3 and 19';
+  if (typeof value.labelAr !== 'string' || !value.labelAr.trim() || value.labelAr.length > 120) fields['value.labelAr'] = 'labelAr must be 1–120 characters';
+  if (value.labelEn != null && (typeof value.labelEn !== 'string' || value.labelEn.length > 120)) fields['value.labelEn'] = 'labelEn must be at most 120 characters';
+  if (!['osm', 'google'].includes(value.provider)) fields['value.provider'] = 'provider must be one of osm, google';
+  if (Object.keys(fields).length) throw new ApiError(400, 'VALIDATION_FAILED', 'Validation failed', { fields });
+};
+settingValidators['licence.number'] = () => {
+  if (db.licenses.some((l) => l.isPrimary)) {
+    throw new ApiError(400, 'MANAGED_BY_LICENCE', 'The licence number is managed by the primary licence (/admin/licenses)');
+  }
+};
+
+db.settings['org.location'] = { lat: 24.7136, lng: 46.6753, zoom: 15, labelAr: 'مقر الجمعية، الرياض', labelEn: 'Association HQ, Riyadh', provider: 'osm' };
+syncLicenceNumber();
+
 // ---------------------------------------------------------------------------
 // HTTP plumbing: JSON body parsing, a tiny multipart/form-data parser (upload only), cookies.
 // ---------------------------------------------------------------------------

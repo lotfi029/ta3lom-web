@@ -1,4 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { FormField, FormRoot, disabled, form, maxLength, required, submit, validate } from '@angular/forms/signals';
 import {
   AdminContactChannelsData,
@@ -7,6 +8,7 @@ import {
   CreateContactChannelDto,
 } from '../../../core/admin-contact-channels.data';
 import { I18nService } from '../../../core/i18n';
+import { SettingsData } from '../../../core/settings.data';
 import { SeoService } from '../../../core/seo.service';
 import { mapSubmissionError } from '../../../core/signal-forms.util';
 import { createDeleteFlow } from '../../../core/delete-flow';
@@ -17,6 +19,7 @@ import { Icon } from '../../../shared/ui/icon/icon';
 import { ICON_NAMES, IconName, isIconName } from '../../../shared/ui/icon/icon.data';
 import { ReorderList } from '../../../shared/ui/reorder-list/reorder-list';
 import { ResourceState } from '../../../shared/ui/resource-state/resource-state';
+import { LocationCard } from './location-card/location-card';
 
 interface ChannelFormModel {
   type: ContactChannelType;
@@ -56,13 +59,15 @@ function channelUrlError(type: ContactChannelType, url: string): string | null {
  *  checkable without leaving the screen. */
 @Component({
   selector: 'ta-admin-contact-channels',
-  imports: [AdminPageHeader, Button, Dialog, FormField, FormRoot, Icon, ReorderList, ResourceState],
+  imports: [AdminPageHeader, Button, Dialog, FormField, FormRoot, Icon, LocationCard, ReorderList, ResourceState, RouterLink],
   templateUrl: './contact-channels.html',
   styleUrl: './contact-channels.css',
 })
 export class ContactChannels {
   private readonly seo = inject(SeoService);
   protected readonly data = inject(AdminContactChannelsData);
+  /** CR-01 FE-3: the read-only licence number card (edited on the primary licence) and org.location. */
+  protected readonly settings = inject(SettingsData);
   protected readonly i18n = inject(I18nService);
 
   protected readonly title = this.i18n.pick('بيانات التواصل', 'Contact details');

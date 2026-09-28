@@ -75,12 +75,27 @@
   }
 }
 
-/* Placeholder only — see the note in contact.html. */
+/* CR-01 FE-3: the map and its directions link. */
+.map-block {
+  margin-block: var(--space-5) 0;
+}
+
+.directions {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  margin-block-start: var(--space-2);
+  color: var(--c-link);
+  font-weight: 500;
+}
+
+/* The map's placeholder — before a location is set, and while the deferred map loads. */
 .map-placeholder {
   display: grid;
   place-items: center;
   aspect-ratio: 4 / 3;
   margin-block: var(--space-5) 0;
+  max-width: none;
 
   /* The dashed border keeps --brand: at 3.11:1 on --tint it clears the 3:1 non-text minimum.
      The TEXT does not — --brand is 3.11:1 and even --brand-700 is 4.44:1, both under 4.5:1, which
@@ -92,4 +107,8 @@
   color: var(--c-muted-2);
   font-size: 0.85rem;
   text-align: center;
+}
+
+.map-block .map-placeholder {
+  margin-block: 0;
 }

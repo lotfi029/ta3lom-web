@@ -70,6 +70,21 @@ export function localizedCodeMessage(body: ApiErrorBody, i18n: I18nService): str
     }
     case 'LAST_ADMIN':
       return i18n.pick('لا يمكن إزالة آخر مشرف في النظام.', 'The last remaining admin cannot be removed.');
+    // CR-01
+    case 'PRIMARY_LICENCE':
+      return i18n.pick(
+        'لا يمكن حذف الترخيص الأساسي أو إلغاء تعيينه — اجعل ترخيصًا آخر أساسيًا أولًا.',
+        "The primary licence can't be deleted or un-marked — make another licence primary first.",
+      );
+    case 'MANAGED_BY_LICENCE':
+      return i18n.pick(
+        'رقم الترخيص يُدار الآن من صفحة «التراخيص» — عدّل رقم الترخيص الأساسي هناك.',
+        'The licence number is now managed in Licences — edit the primary licence’s number there.',
+      );
+    case 'CONSENT_REQUIRED':
+      return i18n.pick('لا يمكن النشر دون موافقة صاحب الرأي.', "Can't publish without the person’s consent.");
+    case 'MEDIA_KIND_MISMATCH':
+      return i18n.pick('نوع الوسائط لا يناسب نوع البطاقة.', 'That media type does not fit this kind of card.');
     default:
       return null;
   }

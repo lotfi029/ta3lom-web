@@ -23,6 +23,7 @@ export function buildNavGroups(i18n: I18nService): NavGroup[] {
         { label: i18n.pick('الهوية والرسالة', 'Identity & mission'), path: '/about/identity' },
         { label: i18n.pick('الهيكل الإداري', 'Administrative structure'), path: '/about/leadership' },
         { label: i18n.pick('المواقع المرتبطة', 'Linked websites'), path: '/about/websites' },
+        { label: i18n.pick('التراخيص', 'Licences'), path: '/about/licensing' },
       ],
     },
     /**

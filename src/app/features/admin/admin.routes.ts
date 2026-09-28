@@ -35,6 +35,7 @@ export const ADMIN_ROUTES: Routes = [
       { path: 'websites', loadComponent: () => import('./websites/websites').then((m) => m.Websites) },
       { path: 'leadership-types', loadComponent: () => import('./leadership-types/leadership-types').then((m) => m.LeadershipTypes) },
       { path: 'leadership', loadComponent: () => import('./leadership/leadership').then((m) => m.Leadership) },
+      { path: 'licenses', loadComponent: () => import('./licenses/licenses').then((m) => m.Licenses) },
       { path: 'about', loadComponent: () => import('./about/about').then((m) => m.About) },
       { path: 'contact-channels', loadComponent: () => import('./contact-channels/contact-channels').then((m) => m.ContactChannels) },
     ],

@@ -1,0 +1,138 @@
+<ta-page-head [heading]="title" [lede]="lede" [crumbs]="crumbs" />
+<ta-about-subnav />
+
+<section>
+  <div class="wrap">
+    @if (!data.licenses.hasValue() && data.licenses.isLoading()) {
+      <p class="state">…</p>
+    } @else if (!data.licenses.hasValue() && data.licenses.error()) {
+      <p class="state">{{ i18n.pick('تعذر تحميل التراخيص.', 'Could not load the licences.') }}</p>
+    } @else if (data.items().length === 0) {
+      <p class="state">{{ i18n.pick('لا توجد تراخيص منشورة بعد.', 'No licences have been published yet.') }}</p>
+    } @else {
+      @if (data.primary(); as primary) {
+        <!-- The primary licence: the number the whole site quotes (contact page, footer). -->
+        <article class="primary-band" aria-labelledby="primary-title" taReveal>
+          <div class="band-text">
+            <p class="eyebrow-sm">{{ i18n.pick('الترخيص الأساسي', 'Primary licence') }}</p>
+            <h2 id="primary-title">{{ name(primary) }}</h2>
+            <p class="band-number">
+              <span class="visually-hidden">{{ i18n.pick('رقم الترخيص:', 'Licence number:') }}</span>
+              <span class="mono" dir="ltr">{{ primary.number }}</span>
+            </p>
+            <dl class="band-meta">
+              @if (issuer(primary); as by) {
+                <div>
+                  <dt>{{ i18n.pick('جهة الإصدار', 'Issued by') }}</dt>
+                  <dd>{{ by }}</dd>
+                </div>
+              }
+              @if (date(primary.issuedOn); as issued) {
+                <div>
+                  <dt>{{ i18n.pick('تاريخ الإصدار', 'Issued') }}</dt>
+                  <dd>{{ issued }}</dd>
+                </div>
+              }
+              @if (date(primary.expiresOn); as expires) {
+                <div>
+                  <dt>{{ i18n.pick('تاريخ الانتهاء', 'Expires') }}</dt>
+                  <dd>{{ expires }}</dd>
+                </div>
+              }
+            </dl>
+          </div>
+          @if (data.fileHref(primary); as href) {
+            <div class="band-actions">
+              @if (isImage(primary)) {
+                <button type="button" class="btn-like primary" [attr.aria-label]="viewLabel(primary)" (click)="viewing.set(primary)">
+                  {{ i18n.pick('عرض الوثيقة', 'View document') }}
+                </button>
+              } @else {
+                <a class="btn-like primary" [href]="href" target="_blank" rel="noopener noreferrer" [attr.aria-label]="viewLabel(primary) + i18n.pick(' (تفتح في نافذة جديدة)', ' (opens in a new tab)')">
+                  {{ i18n.pick('عرض الوثيقة', 'View document') }}
+                </a>
+              }
+            </div>
+          }
+        </article>
+      }
+
+      @if (data.items().length > 0) {
+        <h2 class="grid-title">{{ i18n.pick('جميع التراخيص', 'All licences') }}</h2>
+        <ul class="license-grid" role="list">
+          @for (license of data.items(); track license.id) {
+            <li class="license-card" taReveal>
+              <div class="thumb">
+                @if (isImage(license)) {
+                  <ta-image [src]="license.asset!.url!" [alt]="alt(license)" [width]="license.asset!.width ?? 400" [height]="license.asset!.height ?? 300" imgClass="img-contain" />
+                } @else {
+                  <svg class="pdf-icon" viewBox="0 0 38 44" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true" focusable="false">
+                    <path d="M4 2h20l10 10v30H4z" />
+                    <path d="M24 2v10h10" />
+                    <path d="M10 22h18M10 29h18M10 36h12" />
+                  </svg>
+                  <span class="pdf-tag" aria-hidden="true">PDF</span>
+                }
+              </div>
+              <div class="card-body">
+                <h3>{{ name(license) }}</h3>
+                @if (license.isPrimary) {
+                  <span class="primary-chip">{{ i18n.pick('أساسي', 'Primary') }}</span>
+                }
+                <dl class="card-meta">
+                  <div>
+                    <dt>{{ i18n.pick('الرقم', 'Number') }}</dt>
+                    <dd class="mono" dir="ltr">{{ license.number }}</dd>
+                  </div>
+                  @if (issuer(license); as by) {
+                    <div>
+                      <dt>{{ i18n.pick('جهة الإصدار', 'Issued by') }}</dt>
+                      <dd>{{ by }}</dd>
+                    </div>
+                  }
+                  @if (date(license.issuedOn); as issued) {
+                    <div>
+                      <dt>{{ i18n.pick('تاريخ الإصدار', 'Issued') }}</dt>
+                      <dd>{{ issued }}</dd>
+                    </div>
+                  }
+                </dl>
+                @if (data.fileHref(license); as href) {
+                  <div class="card-actions">
+                    @if (isImage(license)) {
+                      <button type="button" class="action" [attr.aria-label]="viewLabel(license)" (click)="viewing.set(license)">
+                        {{ i18n.pick('عرض', 'View') }}
+                      </button>
+                    } @else {
+                      <a class="action" [href]="href" target="_blank" rel="noopener noreferrer" [attr.aria-label]="viewLabel(license) + i18n.pick(' (تفتح في نافذة جديدة)', ' (opens in a new tab)')">
+                        {{ i18n.pick('عرض', 'View') }}
+                      </a>
+                    }
+                    <button type="button" class="action" [attr.aria-label]="downloadLabel(license)" [attr.aria-busy]="downloading() === license.id ? 'true' : null" (click)="download(license)">
+                      {{ i18n.pick('تحميل', 'Download') }} ↓
+                    </button>
+                  </div>
+                }
+              </div>
+            </li>
+          }
+        </ul>
+      }
+    }
+  </div>
+</section>
+
+<!-- Image documents open here (the dialog traps focus and returns it; Escape closes). -->
+<ta-dialog [open]="viewing() !== null" labelledBy="lightbox-title" (closed)="viewing.set(null)">
+  @if (viewing(); as license) {
+    <div class="lightbox">
+      <div class="lightbox-head">
+        <h2 id="lightbox-title">{{ name(license) }}</h2>
+        <button type="button" class="lightbox-close" [attr.aria-label]="i18n.pick('إغلاق', 'Close')" (click)="viewing.set(null)">
+          <span aria-hidden="true">×</span>
+        </button>
+      </div>
+      <ta-image [src]="license.asset!.url!" [alt]="alt(license)" [width]="license.asset!.width ?? 1200" [height]="license.asset!.height ?? 900" imgClass="img-contain" />
+    </div>
+  }
+</ta-dialog>
