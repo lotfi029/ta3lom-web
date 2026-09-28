@@ -52,7 +52,8 @@ npm run types:pull       # copy api.types.ts from the API repo
 | Module-level detail for this repo | `docs/architecture/` |
 
 The visual design is settled — the approved prototype defines layout, colour, type and motion.
-Do not redesign. `src/styles/tokens.css` is the source of truth for every colour and spacing value.
+Do not redesign. `src/styles/tokens.css` is the source of truth for every colour and spacing value
+— components read its **semantic** tokens only (see Conventions).
 
 ---
 
@@ -135,9 +136,12 @@ the marquee and the statistics count-up all stop.
 **10. Budgets are not advisory.** `angular.json` fails the build past 400 KB transfer or
 150 KB initial JS. Do not raise them to make a build pass — fix the cause.
 
-**11. Never `bypassSecurityTrustHtml`.** Lint-enforced. The API sanitises Markdown on write and
-returns `bodyArHtml`; bind that with `[innerHTML]` and let Angular sanitise again. If something
-you need is being stripped, widen the allow-list **in the API**, deliberately.
+**11. Never `bypassSecurityTrust*`.** ESLint bans every `bypassSecurityTrust…` call. The one
+exception is `core/trusted-frame-url.ts`, the single audited `bypassSecurityTrustResourceUrl` for
+iframes: https, no userinfo, an exact-origin allow-list with a path prefix per host. Every iframe
+`src` goes through `TrustedFrameUrl.trust()`. The API sanitises Markdown on write and returns
+`bodyArHtml`; bind that with `[innerHTML]` and let Angular sanitise again. If something you need
+is being stripped, widen the allow-list **in the API**, deliberately.
 
 **12. Alt text comes from the asset, never a hardcoded string.** Every image is a `MediaAsset`
 with `altAr`/`altEn`. If an image has no alt, the fix is in the media library, not the template.
@@ -150,6 +154,18 @@ change**. Never hardcode a category array.
 `h2` — the page owns its `h1`. Check it in RTL: list markers on the right, blockquote border on
 the right, tables scrollable at 320 px.
 
+**15. The CSP is enforced, and `script-src` stays hash-only.** `deploy/.htaccess` sends a full
+Content-Security-Policy with **no `'unsafe-inline'`** for scripts. The inline theme script, the
+event-dispatch contract and the (canonicalised) bootstrap are allowed by sha256 hash.
+`scripts/check-csp.mjs` runs in every build and fails on:
+- an inline script whose hash isn't listed;
+- a listed hash no page uses;
+- any inline `on*=` handler.
+
+If you change the theme script, update its hash in `.htaccess` — the build tells you which. A new
+third-party frame host goes into **both** `frame-src` and `core/trusted-frame-url.ts`. See ADR-010
+and ADR-011.
+
 ---
 
 ## Conventions
@@ -161,7 +177,12 @@ the right, tables scrollable at 320 px.
 - **Control flow:** `@if`, `@for`, `@switch`, `@defer` — not `*ngIf`, `*ngFor`.
 - **Naming:** files `kebab-case.ts`; one component per file; selector prefix `ta-`.
 - **Styles:** component-scoped. Global styles only in `src/styles/`.
-- **Tokens:** every colour and spacing value from `tokens.css`. No hex literals in a component.
+- **Tokens: semantic tokens only.** Components use the semantic layer — `--c-*` (and `--chart-*`)
+  — never a palette token (`--ink`, `--brand-700`, `--gray`…) and never a colour literal (hex,
+  `rgb()`, named colours). Stylelint enforces all three outside `src/styles/tokens.css`, which is
+  the only file that holds colour values. This is what makes dark mode work: `tokens.css` remaps
+  the semantic layer under `:root[data-theme='dark']` (ADR-011), and `npm run lint` checks every
+  semantic text/surface pair for contrast in both themes (`scripts/contrast-check.mjs`).
 - **Images:** `NgOptimizedImage`, with `priority` on the LCP element only.
 
 ---
@@ -203,6 +224,7 @@ instantly live *everywhere*. See `ADR-002`.
 - [ ] `npm run build` passes the budgets
 - [ ] `npm run a11y` clean on affected routes
 - [ ] Renders correctly in **both** locales — check Arabic first
+- [ ] Renders correctly in **both** themes — light and dark (`npm run a11y` checks both)
 - [ ] No horizontal scroll at 320 px
 - [ ] Keyboard operable with a visible focus ring
 - [ ] `SeoService.set()` called on any new route

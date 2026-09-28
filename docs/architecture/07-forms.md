@@ -186,6 +186,25 @@ sees the reason inline, and enforced again by the API.
 Draft saves skip the publish rules entirely. An editor must be able to save a half-finished post
 without a thumbnail; that is the point of a draft.
 
+### CR-01 patterns
+
+- **Always send the link field.** The membership form always sends `fieldId`, the leader form
+  always sends `jobTitleId` (uuid, or `null` only for an already-unlinked leader, with that
+  leader's stored type and titles re-sent unchanged). A client that omitted them would fall into
+  the API's legacy rules. A 400 on `fields.fieldId` re-fetches the fields and asks for another.
+- **Write-only secrets.** The SMTP password is never prefilled or rendered. «محفوظة» and a
+  *Change* button reveal an empty `new-password` input, and the value is sent only when typed.
+  "Save then test" saves first, because the API tests the **saved** settings.
+- **Consent gates publish.** A feedback card's Published checkbox is disabled, with the reason,
+  until consent is ticked (and a photo or video card has its media); unticking consent clears it.
+  The API enforces the same (`CONSENT_REQUIRED`).
+- **Server errors on nested setting values.** `PATCH /admin/settings` reports `fields['value.lat']`
+  etc.; the location card strips the `value.` prefix onto its own inputs.
+- **Radio groups that open a dialog are buttons.** A native radio fires `click` on arrow keys, so
+  "make primary" (licences) is a toggle button with `aria-pressed`, not a radio.
+- **IN_USE with a count.** A 409 whose `references` is `{count, submissionIds}` shows "used by N —
+  unpublish instead". `delete-flow.ts` stores the count only, never the ids (PDPL).
+
 ---
 
 ## Unsaved changes
