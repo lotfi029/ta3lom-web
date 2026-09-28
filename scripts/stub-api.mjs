@@ -797,9 +797,14 @@ function websiteDto(w) {
 // Public mapper omits phone/email entirely when unset (Saudi PDPL) — confirmed against
 // leadership.mapper.ts. The admin mapper below always includes both as `string | null`, since
 // an editor needs the real value to edit it.
+/** BE-5: every member response carries `jobTitleId` and `jobTitle { id, nameAr, nameEn } | null`. */
+function jobTitleRef(id) {
+  const t = id && (db.jobTitles ?? []).find((x) => x.id === id);
+  return t ? { id: t.id, nameAr: t.nameAr, nameEn: t.nameEn ?? null } : null;
+}
 function leadershipDto(l) {
   const t = db.leadershipTypes.find((x) => x.id === l.typeId);
-  const out = { ...l, type: t ? { id: t.id, slug: t.slug, nameAr: t.nameAr, nameEn: t.nameEn } : null, photo: assetRef(l.photoId) };
+  const out = { ...l, jobTitleId: l.jobTitleId ?? null, jobTitle: jobTitleRef(l.jobTitleId), type: t ? { id: t.id, slug: t.slug, nameAr: t.nameAr, nameEn: t.nameEn } : null, photo: assetRef(l.photoId) };
   if (!out.phone) delete out.phone;
   if (!out.email) delete out.email;
   // The list and /leadership/structure carry NO body — only GET /leadership/:id does. Dropping
@@ -817,6 +822,8 @@ function adminLeadershipDto(l) {
   const t = db.leadershipTypes.find((x) => x.id === l.typeId);
   return {
     ...l,
+    jobTitleId: l.jobTitleId ?? null,
+    jobTitle: jobTitleRef(l.jobTitleId),
     type: t ? { id: t.id, slug: t.slug, nameAr: t.nameAr, nameEn: t.nameEn } : null,
     photo: assetRef(l.photoId),
     phone: l.phone ?? null,
@@ -1804,6 +1811,260 @@ on('DELETE', '/admin/beneficiary-feedback/:id', (req, res, { params }) => {
   recordAudit(actor, 'feedback.delete', 'beneficiary_feedback', params.id);
   res.writeHead(204);
   res.end();
+});
+
+// ---- BE-5 job titles, the leader link, the org chart ----
+// The client's image, 4 levels (backend-session-notes.md "Smoke test"):
+//   رئيس المجلس → نائب مجلس الإدارة → المدير التنفيذي → 5 staff; and أعضاء مجلس الإدارة beside the vice chair.
+const JOB_TITLE_MAX_DEPTH = 5;
+const jt = (o) => ({ id: nid(), nameEn: null, chartLabelAr: null, chartLabelEn: null, parentId: null, tone: 'auto', showHolders: false, inChart: true, published: true, sort: 0, createdAt: now(), updatedAt: now(), ...o });
+const chairTitle = jt({ nameAr: 'رئيس مجلس الإدارة', nameEn: 'Board Chair', chartLabelAr: 'رئيس المجلس', chartLabelEn: 'Chair', typeId: boardType.id, showHolders: true });
+const viceTitle = jt({ nameAr: 'نائب الرئيس', nameEn: 'Vice Chair', chartLabelAr: 'نائب مجلس الإدارة', chartLabelEn: 'Vice Chair', typeId: boardType.id, parentId: chairTitle.id });
+const boardMemberTitle = jt({ nameAr: 'عضو', nameEn: 'Board member', chartLabelAr: 'أعضاء مجلس الإدارة', chartLabelEn: 'Board members', typeId: boardType.id, parentId: chairTitle.id, sort: 1 });
+const directorTitle = jt({ nameAr: 'المدير التنفيذي', nameEn: 'Executive Director', typeId: execType.id, parentId: viceTitle.id, showHolders: true });
+const staffTitles = [
+  ['المحاسب', 'Accountant'],
+  ['العلاقات العامة والإعلام', 'Public relations and media'],
+  ['سكرتير تنفيذي', 'Executive secretary'],
+  ['صانعة محتوى', 'Content creator'],
+  ['مصمم محتوى', 'Content designer'],
+].map(([nameAr, nameEn], i) => jt({ nameAr, nameEn, typeId: opsType.id, parentId: directorTitle.id, sort: i }));
+// Not in the image: kept out of the chart (inChart=false), as the real seed does.
+const treasurerTitle = jt({ nameAr: 'أمين الصندوق', nameEn: 'Treasurer', typeId: boardType.id, inChart: false, sort: 2 });
+db.jobTitles = [chairTitle, viceTitle, boardMemberTitle, directorTitle, ...staffTitles, treasurerTitle];
+
+// Link the seeded members, and add one legacy member with no job title (the admin's pill + filter).
+const linkBy = (titleAr, title) => {
+  const m = db.leadership.find((l) => l.titleAr === titleAr);
+  if (m) m.jobTitleId = title.id;
+};
+linkBy('المدير التنفيذي', directorTitle);
+linkBy('رئيس مجلس الإدارة', chairTitle);
+linkBy('عضو مجلس إدارة', boardMemberTitle);
+for (const m of db.leadership) {
+  if (m.jobTitleId === undefined) m.jobTitleId = null;
+  const t = db.jobTitles.find((x) => x.id === m.jobTitleId);
+  if (t) Object.assign(m, { typeId: t.typeId, titleAr: t.nameAr, titleEn: t.nameEn });
+}
+db.leadership.push({ id: nid(), typeId: opsType.id, jobTitleId: null, nameAr: 'أ. نورة الحربي', nameEn: 'Ms. Noura Al-Harbi', titleAr: 'منسقة برامج', titleEn: 'Programs coordinator', phone: null, email: null, briefAr: '', briefEn: '', bodyAr: '', bodyEn: '', photoId: null, published: true, sort: 0 });
+
+const TONES = ['neutral', 'sky', 'green', 'brand'];
+const resolveTone = (tone, depth) => (tone && tone !== 'auto' ? tone : TONES[Math.min(depth, 3)]);
+const typeRef = (id) => {
+  const t = db.leadershipTypes.find((x) => x.id === id);
+  return t ? { id: t.id, slug: t.slug, nameAr: t.nameAr, nameEn: t.nameEn } : null;
+};
+const jobTitleDto = (t) => ({ id: t.id, nameAr: t.nameAr, nameEn: t.nameEn, typeId: t.typeId, parentId: t.parentId, sort: t.sort });
+const adminJobTitleDto = (t) => ({
+  ...jobTitleDto(t),
+  chartLabelAr: t.chartLabelAr,
+  chartLabelEn: t.chartLabelEn,
+  type: typeRef(t.typeId),
+  tone: t.tone,
+  showHolders: t.showHolders,
+  inChart: t.inChart,
+  published: t.published,
+  memberCount: db.leadership.filter((m) => m.jobTitleId === t.id).length,
+  createdAt: t.createdAt,
+  updatedAt: t.updatedAt,
+});
+const byTitleSort = (a, b) => a.sort - b.sort;
+
+/** R5: a type is visible when it and every ancestor is published. */
+function typeVisible(typeId) {
+  let t = db.leadershipTypes.find((x) => x.id === typeId);
+  while (t) {
+    if (!t.published) return false;
+    t = t.parentId ? db.leadershipTypes.find((x) => x.id === t.parentId) : null;
+  }
+  return true;
+}
+
+function chartNode(t, depth, visible) {
+  const node = { id: t.id, label: { ar: t.chartLabelAr || t.nameAr, en: t.chartLabelEn || t.nameEn || null }, tone: resolveTone(t.tone, depth), children: [] };
+  if (t.showHolders) {
+    node.holders = db.leadership
+      .filter((m) => m.jobTitleId === t.id && m.published && typeVisible(m.typeId))
+      .sort((a, b) => a.sort - b.sort)
+      .map((m) => ({ id: m.id, nameAr: m.nameAr, nameEn: m.nameEn ?? null }));
+  }
+  node.children = visible.filter((c) => c.parentId === t.id).sort(byTitleSort).map((c) => chartNode(c, depth + 1, visible));
+  return node;
+}
+
+on('GET', '/job-titles/chart', (req, res) => {
+  const visible = db.jobTitles.filter((t) => t.published && t.inChart);
+  // A title whose parent isn't in the visible set is dropped with its whole branch.
+  const roots = visible.filter((t) => t.parentId === null).sort(byTitleSort);
+  sendJson(res, 200, roots.map((t) => chartNode(t, 0, visible)));
+});
+
+on('GET', '/job-titles', (req, res, { query }) => {
+  let items = db.jobTitles.filter((t) => t.published);
+  if (query.typeId) items = items.filter((t) => t.typeId === query.typeId);
+  sendJson(res, 200, paged(items.sort(byTitleSort).map(jobTitleDto), query.page, query.size));
+});
+
+on('GET', '/admin/job-titles', (req, res, { query }) => {
+  requireAuth(req);
+  let items = [...db.jobTitles];
+  if (query.typeId) items = items.filter((t) => t.typeId === query.typeId);
+  if (query.published !== undefined) items = items.filter((t) => String(t.published) === query.published);
+  // The envelope carries the whole tree — not paged down.
+  sendJson(res, 200, { items: items.sort(byTitleSort).map(adminJobTitleDto), total: items.length, page: 1, size: items.length });
+});
+
+const titleDepth = (id) => {
+  let depth = 0;
+  let t = db.jobTitles.find((x) => x.id === id);
+  while (t?.parentId) {
+    depth += 1;
+    t = db.jobTitles.find((x) => x.id === t.parentId);
+  }
+  return depth;
+};
+const subtreeDepthOf = (id) => {
+  const children = db.jobTitles.filter((t) => t.parentId === id);
+  return children.length ? 1 + Math.max(...children.map((c) => subtreeDepthOf(c.id))) : 0;
+};
+
+/** tree-guard.ts, cap 5, both ways; then typeId must exist. */
+function validateJobTitle(candidate, selfId) {
+  const fields = {};
+  if (!String(candidate.nameAr ?? '').trim()) fields.nameAr = 'nameAr should not be empty';
+  if (!db.leadershipTypes.some((t) => t.id === candidate.typeId)) fields.typeId = 'typeId must reference an existing leadership type';
+  if (candidate.tone && !['auto', ...TONES].includes(candidate.tone)) fields.tone = 'tone must be one of auto, neutral, sky, green, brand';
+  const parentId = candidate.parentId ?? null;
+  if (parentId !== null) {
+    if (parentId === selfId) fields.parentId = 'A job title cannot report to itself';
+    else if (!db.jobTitles.some((t) => t.id === parentId)) fields.parentId = 'parent job title not found';
+    else {
+      let cursor = db.jobTitles.find((t) => t.id === parentId);
+      while (cursor) {
+        if (cursor.id === selfId) {
+          fields.parentId = 'This would create a cycle';
+          break;
+        }
+        cursor = cursor.parentId ? db.jobTitles.find((t) => t.id === cursor.parentId) : null;
+      }
+      if (!fields.parentId) {
+        const depth = titleDepth(parentId) + 1 + (selfId ? subtreeDepthOf(selfId) : 0);
+        if (depth >= JOB_TITLE_MAX_DEPTH) fields.parentId = `The chart is limited to ${JOB_TITLE_MAX_DEPTH} levels`;
+      }
+    }
+  }
+  if (Object.keys(fields).length) throw new ApiError(400, 'VALIDATION_FAILED', 'Validation failed', { fields });
+}
+
+on('POST', '/admin/job-titles', (req, res, { body }) => {
+  const actor = requireAuth(req);
+  validateJobTitle(body, null);
+  const siblings = db.jobTitles.filter((t) => t.parentId === (body.parentId ?? null));
+  const row = jt({ ...body, parentId: body.parentId ?? null, sort: siblings.length ? Math.max(...siblings.map((s) => s.sort)) + 1 : 0 });
+  db.jobTitles.push(row);
+  recordAudit(actor, 'job-title.create', 'job_titles', row.id);
+  sendJson(res, 201, adminJobTitleDto(row));
+});
+
+on('PATCH', '/admin/job-titles/reorder', (req, res, { body }) => {
+  const actor = requireAuth(req);
+  const ids = body?.ids;
+  const first = Array.isArray(ids) ? db.jobTitles.find((t) => t.id === ids[0]) : null;
+  const group = first ? db.jobTitles.filter((t) => t.parentId === first.parentId) : [];
+  if (!first || ids.length !== group.length || !group.every((t) => ids.includes(t.id))) {
+    throw new ApiError(400, 'REORDER_INCOMPLETE', "The full ordered list of one parent's children must be sent");
+  }
+  ids.forEach((id, i) => (db.jobTitles.find((t) => t.id === id).sort = i));
+  recordAudit(actor, 'job-title.reorder', 'job_titles', null);
+  sendJson(res, 200, { reordered: ids.length });
+});
+
+on('PATCH', '/admin/job-titles/:id', (req, res, { params, body }) => {
+  const actor = requireAuth(req);
+  const row = db.jobTitles.find((t) => t.id === params.id);
+  if (!row) throw new ApiError(404, 'NOT_FOUND', 'Job title not found');
+  const merged = { ...row, ...body };
+  validateJobTitle(merged, row.id);
+  const reparented = 'parentId' in (body ?? {}) && (body.parentId ?? null) !== row.parentId;
+  Object.assign(row, body, { updatedAt: now() });
+  if (reparented) {
+    const siblings = db.jobTitles.filter((t) => t.parentId === row.parentId && t.id !== row.id);
+    row.sort = siblings.length ? Math.max(...siblings.map((s) => s.sort)) + 1 : 0;
+  }
+  // Rename / type change reach every linked member in the same "transaction".
+  for (const m of db.leadership.filter((l) => l.jobTitleId === row.id)) Object.assign(m, { typeId: row.typeId, titleAr: row.nameAr, titleEn: row.nameEn });
+  recordAudit(actor, 'job-title.update', 'job_titles', row.id);
+  sendJson(res, 200, adminJobTitleDto(row));
+});
+
+on('DELETE', '/admin/job-titles/:id', (req, res, { params }) => {
+  const actor = requireAuth(req);
+  const idx = db.jobTitles.findIndex((t) => t.id === params.id);
+  if (idx === -1) throw new ApiError(404, 'NOT_FOUND', 'Job title not found');
+  const t = db.jobTitles[idx];
+  const references = [
+    ...db.leadership.filter((m) => m.jobTitleId === t.id).map((m) => ({ entity: 'leadershipMember', id: m.id, titleAr: m.nameAr, relation: 'member' })),
+    ...db.jobTitles.filter((c) => c.parentId === t.id).map((c) => ({ entity: 'jobTitle', id: c.id, titleAr: c.nameAr, relation: 'childTitle' })),
+  ];
+  if (references.length) throw new ApiError(409, 'IN_USE', `Cannot delete: ${references.length} item(s) reference this`, { references });
+  db.jobTitles.splice(idx, 1);
+  recordAudit(actor, 'job-title.delete', 'job_titles', params.id);
+  res.writeHead(204);
+  res.end();
+});
+
+// Leader writes gain jobTitleId (BE-5): linked → typeId/titleAr/titleEn come from the title and any
+// sent values are ignored; null → unlinked, text kept; absent → the old rules (typeId + titleAr).
+// These go to the FRONT of the route table so they win over standardFive('leadership').
+function frontRoute(method, pattern, handler) {
+  on(method, pattern, handler);
+  routes.unshift(routes.pop());
+}
+function applyJobTitle(target, body) {
+  if (!('jobTitleId' in (body ?? {}))) return;
+  if (body.jobTitleId === null) {
+    target.jobTitleId = null;
+    return;
+  }
+  const t = db.jobTitles.find((x) => x.id === body.jobTitleId);
+  if (!t) throw new ApiError(400, 'VALIDATION_FAILED', 'Validation failed', { fields: { jobTitleId: 'jobTitleId must reference an existing job title' } });
+  Object.assign(target, { jobTitleId: t.id, typeId: t.typeId, titleAr: t.nameAr, titleEn: t.nameEn });
+}
+function validateLegacyLeader(row) {
+  const fields = {};
+  if (!String(row.nameAr ?? '').trim()) fields.nameAr = 'nameAr should not be empty';
+  if (!row.jobTitleId) {
+    if (!db.leadershipTypes.some((t) => t.id === row.typeId)) fields.typeId = 'typeId is required without a job title';
+    if (!String(row.titleAr ?? '').trim()) fields.titleAr = 'titleAr is required without a job title';
+  }
+  if (Object.keys(fields).length) throw new ApiError(400, 'VALIDATION_FAILED', 'Validation failed', { fields });
+}
+frontRoute('POST', '/admin/leadership', (req, res, { body }) => {
+  const actor = requireAuth(req);
+  const row = { id: nid(), jobTitleId: null, sort: db.leadership.length, createdAt: now(), updatedAt: now(), published: false, ...body };
+  applyJobTitle(row, body);
+  validateLegacyLeader(row);
+  if (row.published) assertPublishable([row.photoId]);
+  db.leadership.push(row);
+  recordAudit(actor, 'leadership.create', 'leadership', row.id);
+  sendJson(res, 201, adminLeadershipDto(row));
+});
+const leadershipReorder = routes.find((r) => r.method === 'PATCH' && r.regex.test('/admin/leadership/reorder'));
+frontRoute('PATCH', '/admin/leadership/:id', (req, res, ctx) => {
+  if (ctx.params.id === 'reorder') return leadershipReorder.handler(req, res, ctx);
+  const actor = requireAuth(req);
+  const row = db.leadership.find((l) => l.id === ctx.params.id);
+  if (!row) throw new ApiError(404, 'NOT_FOUND', 'leadership not found');
+  const { jobTitleId: _ignored, ...rest } = ctx.body ?? {};
+  const merged = { ...row, ...rest };
+  applyJobTitle(merged, ctx.body);
+  // Still linked (sent or kept): the derived fields win over anything sent.
+  if (merged.jobTitleId && !('jobTitleId' in (ctx.body ?? {}))) applyJobTitle(merged, { jobTitleId: merged.jobTitleId });
+  validateLegacyLeader(merged);
+  if (merged.published) assertPublishable([merged.photoId]);
+  Object.assign(row, merged, { updatedAt: now() });
+  recordAudit(actor, 'leadership.update', 'leadership', row.id);
+  sendJson(res, 200, adminLeadershipDto(row));
 });
 
 // ---------------------------------------------------------------------------

@@ -110,3 +110,42 @@
   gap: var(--space-3);
   margin-inline-start: auto;
 }
+
+/* CR-01 FE-5: the "missing job title" filter, and the filtered (non-reorderable) list. */
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-block-end: var(--space-4);
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: 44px;
+  font-size: 0.9rem;
+}
+
+.check input {
+  flex: none;
+  inline-size: 1.15rem;
+  block-size: 1.15rem;
+  margin: 0;
+  accent-color: var(--c-brand-strong);
+}
+
+.plain-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plain-list > li {
+  padding: var(--space-3);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r);
+}

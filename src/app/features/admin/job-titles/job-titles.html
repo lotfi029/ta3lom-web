@@ -1,0 +1,218 @@
+<ta-admin-page-header [heading]="title" [description]="lede" [addLabel]="i18n.pick('+ مسمى جذري', '+ Top title')" (add)="startCreateRoot()" />
+
+<ta-dialog [open]="isOpen()" labelledBy="jt-editor-title" [lightDismiss]="false" (closed)="close()">
+  @if (isOpen()) {
+    <section class="edbox">
+      <h2 class="edbox-title" id="jt-editor-title">{{ editing() ? i18n.pick('تعديل المسمى', 'Edit title') : i18n.pick('مسمى جديد', 'New title') }}</h2>
+      <form class="form edgrid" [formRoot]="titleForm" (submit)="onSubmit()">
+        @if (titleForm().errors().length > 0) {
+          <p class="form-banner full" role="alert">{{ titleForm().errors()[0].message }}</p>
+        }
+        @if (createParent(); as parent) {
+          <p class="field-hint parent-hint full">{{ i18n.pick('يرفع إلى: ', 'Reports to: ') }}<b>{{ parent.nameAr }}</b></p>
+        }
+
+        <div class="field">
+          <label for="jt-name-ar">{{ i18n.pick('المسمى (عربي)', 'Title (Arabic)') }} <span class="req" aria-hidden="true">*</span></label>
+          <input
+            id="jt-name-ar"
+            type="text"
+            [formField]="titleForm.nameAr"
+            aria-required="true"
+            [attr.aria-invalid]="titleForm.nameAr().touched() && !titleForm.nameAr().valid()"
+            [attr.aria-describedby]="titleForm.nameAr().touched() && !titleForm.nameAr().valid() ? 'jt-name-ar-error' : null"
+          />
+          <ul class="field-errors" id="jt-name-ar-error" aria-live="polite">
+            @if (titleForm.nameAr().touched() && !titleForm.nameAr().valid()) {
+              @for (err of titleForm.nameAr().errors(); track $index) {
+                <li>{{ err.message }}</li>
+              }
+            }
+          </ul>
+        </div>
+        <div class="field">
+          <label for="jt-name-en">{{ i18n.pick('المسمى (English)', 'Title (English)') }}</label>
+          <input id="jt-name-en" type="text" dir="ltr" [formField]="titleForm.nameEn" />
+        </div>
+
+        <div class="field">
+          <label for="jt-label-ar">{{ i18n.pick('الاسم في المخطط (عربي)', 'Chart label (Arabic)') }}</label>
+          <input id="jt-label-ar" type="text" [formField]="titleForm.chartLabelAr" aria-describedby="jt-label-hint" />
+          <p class="field-hint" id="jt-label-hint">
+            {{ i18n.pick('اختياري. للمسميات المشتركة استخدم الجمع، مثل: أعضاء مجلس الإدارة.', 'Optional. For a shared title use a plural, e.g. «أعضاء مجلس الإدارة» (Board members).') }}
+          </p>
+        </div>
+        <div class="field">
+          <label for="jt-label-en">{{ i18n.pick('الاسم في المخطط (English)', 'Chart label (English)') }}</label>
+          <input id="jt-label-en" type="text" dir="ltr" [formField]="titleForm.chartLabelEn" />
+        </div>
+
+        <div class="field">
+          <label for="jt-type">{{ i18n.pick('نوع القيادة', 'Leadership type') }} <span class="req" aria-hidden="true">*</span></label>
+          <select
+            id="jt-type"
+            [formField]="titleForm.typeId"
+            aria-required="true"
+            [attr.aria-invalid]="titleForm.typeId().touched() && !titleForm.typeId().valid()"
+            [attr.aria-describedby]="'jt-type-hint' + (titleForm.typeId().touched() && !titleForm.typeId().valid() ? ' jt-type-error' : '')"
+          >
+            <option value="">{{ i18n.pick('اختر نوعًا', 'Choose a type') }}</option>
+            @for (opt of typeOptions(); track opt.type.id) {
+              <option [value]="opt.type.id">{{ '—'.repeat(opt.depth) }} {{ opt.type.nameAr }}</option>
+            }
+          </select>
+          <p class="field-hint" id="jt-type-hint">{{ i18n.pick('القسم الذي يظهر فيه أصحاب هذا المسمى في صفحة الهيكل الإداري.', 'The section its holders appear under on the leadership page.') }}</p>
+          <ul class="field-errors" id="jt-type-error" aria-live="polite">
+            @if (titleForm.typeId().touched() && !titleForm.typeId().valid()) {
+              @for (err of titleForm.typeId().errors(); track $index) {
+                <li>{{ err.message }}</li>
+              }
+            }
+          </ul>
+        </div>
+
+        <div class="field">
+          <label for="jt-parent">{{ i18n.pick('يرفع إلى', 'Reports to') }}</label>
+          <select
+            id="jt-parent"
+            [formField]="titleForm.parentId"
+            [attr.aria-invalid]="titleForm.parentId().errors().length > 0"
+            [attr.aria-describedby]="'jt-parent-hint' + (titleForm.parentId().errors().length > 0 ? ' jt-parent-error' : '')"
+          >
+            <option value="">{{ i18n.pick('— لا أحد (أعلى المخطط) —', '— No one (top of the chart) —') }}</option>
+            @for (opt of parentOptions(); track opt.title.id) {
+              <option [value]="opt.title.id">{{ '—'.repeat(opt.depth) }} {{ opt.title.nameAr }}</option>
+            }
+          </select>
+          <p class="field-hint" id="jt-parent-hint">{{ i18n.pick('حتى خمسة مستويات. لا يظهر هنا المسمى نفسه ولا من يرفعون إليه.', 'Up to five levels. The title itself and those reporting to it are not offered.') }}</p>
+          @if (titleForm.parentId().errors().length > 0) {
+            <p class="field-hint error" id="jt-parent-error" role="alert">{{ titleForm.parentId().errors()[0].message }}</p>
+          }
+        </div>
+
+        <fieldset class="field full tones">
+          <legend>{{ i18n.pick('لون الصندوق', 'Box colour') }}</legend>
+          <div class="tone-row">
+            @for (t of tones; track t.value) {
+              <label class="check tone-pick">
+                <input type="radio" name="jt-tone" [checked]="model().tone === t.value" (change)="setTone(t.value)" />
+                <span class="swatch" [class]="'swatch tone-' + t.value" aria-hidden="true"></span>
+                <span>{{ t.label }}</span>
+              </label>
+            }
+          </div>
+        </fieldset>
+
+        <div class="flags full">
+          <label class="check">
+            <input type="checkbox" [checked]="model().showHolders" (change)="setFlag('showHolders', $any($event.target).checked)" />
+            <span>{{ i18n.pick('إظهار أسماء أصحاب المسمى تحته', 'List the holders’ names under the box') }}</span>
+          </label>
+          <label class="check">
+            <input type="checkbox" [checked]="model().inChart" (change)="setFlag('inChart', $any($event.target).checked)" aria-describedby="jt-inchart-hint" />
+            <span>{{ i18n.pick('يظهر في المخطط', 'Shown on the chart') }}</span>
+          </label>
+          <p class="field-hint" id="jt-inchart-hint">{{ i18n.pick('إخفاؤه يخفي الفرع كاملًا من المخطط (كل من يرفع إليه).', 'Hiding it hides its whole branch from the chart (everyone reporting to it).') }}</p>
+          <label class="check">
+            <input type="checkbox" [checked]="model().published" (change)="setFlag('published', $any($event.target).checked)" />
+            <span>{{ i18n.pick('منشور', 'Published') }}</span>
+          </label>
+        </div>
+
+        <div class="full draft-preview">
+          <span class="label-like">{{ i18n.pick('معاينة المخطط بعد هذا التعديل', 'The chart with this change') }}</span>
+          <ta-org-chart [nodes]="draftChart()" [caption]="i18n.pick('معاينة المخطط بعد التعديل', 'Chart preview with this change')" />
+        </div>
+
+        <div class="full edbox-foot">
+          <ta-button type="button" variant="ghost" size="sm" (click)="close()">{{ i18n.pick('إلغاء', 'Cancel') }}</ta-button>
+          <ta-button type="submit" variant="primary" size="sm" [loading]="saving()">{{ i18n.pick('حفظ', 'Save') }}</ta-button>
+        </div>
+      </form>
+    </section>
+  }
+</ta-dialog>
+
+<div class="jt-layout">
+  <div class="panel">
+    <div class="filters">
+      <label for="jt-filter">{{ i18n.pick('نوع القيادة', 'Leadership type') }}</label>
+      <select id="jt-filter" [value]="typeFilter()" (change)="typeFilter.set($any($event.target).value)" aria-describedby="jt-filter-hint">
+        <option value="">{{ i18n.pick('الكل', 'All') }}</option>
+        @for (opt of typeOptions(); track opt.type.id) {
+          <option [value]="opt.type.id">{{ '—'.repeat(opt.depth) }} {{ opt.type.nameAr }}</option>
+        }
+      </select>
+    </div>
+    @if (!canReorder()) {
+      <p class="field-hint" id="jt-filter-hint">{{ i18n.pick('الترتيب متاح عند عرض الكل فقط.', 'Reordering is available when showing all types.') }}</p>
+    }
+
+    <ta-resource-state [loading]="data.list.isLoading() && !data.list.value()" [error]="!!data.list.error()" (retry)="data.list.reload()">
+      @if (roots().length === 0) {
+        <p class="state">{{ i18n.pick('لا توجد مسميات بعد.', 'No job titles yet.') }}</p>
+      } @else {
+        <ol class="type-tree" [attr.aria-label]="title">
+          @for (node of roots(); track node.title.id; let i = $index, count = $count) {
+            <li class="child-li">
+              @if (canReorder()) {
+                <span class="reorder-buttons">
+                  <button type="button" [attr.aria-label]="i18n.pick('نقل ' + node.title.nameAr + ' للأعلى', 'Move up')" [disabled]="i === 0" (click)="onReorder(moveRoot(i, -1))">↑</button>
+                  <button type="button" [attr.aria-label]="i18n.pick('نقل ' + node.title.nameAr + ' للأسفل', 'Move down')" [disabled]="i === count - 1" (click)="onReorder(moveRoot(i, 1))">↓</button>
+                </span>
+              }
+              <ta-job-title-node
+                class="child-node"
+                [node]="node"
+                [canReorder]="canReorder()"
+                (editTitle)="startEdit($event)"
+                (addChild)="startCreateChild($event)"
+                (deleteTitle)="requestDelete($event)"
+                (reorderChildren)="onReorder($event)"
+              />
+            </li>
+          }
+        </ol>
+      }
+    </ta-resource-state>
+  </div>
+
+  <aside class="panel jt-preview" aria-labelledby="jt-preview-title">
+    <h2 id="jt-preview-title">{{ i18n.pick('المخطط كما سيظهر', 'The chart as it will appear') }}</h2>
+    <p class="field-hint">{{ i18n.pick('المسميات المنشورة والظاهرة في المخطط فقط. يصل التغيير للزوار عند تحميل الصفحة التالي.', 'Published, on-chart titles only. A change reaches visitors on their next page load.') }}</p>
+    @if (chart().length > 0) {
+      <ta-org-chart [nodes]="chart()" />
+    } @else {
+      <p class="state">{{ i18n.pick('لا شيء في المخطط بعد.', 'Nothing on the chart yet.') }}</p>
+    }
+  </aside>
+</div>
+
+<ta-dialog [open]="deleteTarget() !== null" labelledBy="del-jt-title" (closed)="cancelDelete()">
+  @if (deleteTarget(); as target) {
+    <div class="modal-box">
+      @if (deleteReferences(); as refs) {
+        <h2 id="del-jt-title">{{ i18n.pick('لا يمكن حذف هذا المسمى', 'Cannot delete this title') }}</h2>
+        <p>{{ i18n.pick('مرتبط بـ ' + refs.length + ' عنصر — انقلهم أولًا:', 'Linked to ' + refs.length + ' item(s) — move them first:') }}</p>
+        <ul class="ref-list">
+          @for (ref of refs; track ref.id) {
+            <li>{{ ref.titleAr }} <span class="muted">({{ ref.relation === 'member' ? i18n.pick('عضو', 'member') : i18n.pick('مسمى تابع', 'reporting title') }})</span></li>
+          }
+        </ul>
+        <div class="dialog-actions">
+          <ta-button type="button" variant="primary" size="sm" (click)="cancelDelete()">{{ i18n.pick('حسنًا', 'OK') }}</ta-button>
+        </div>
+      } @else {
+        <h2 id="del-jt-title">{{ i18n.pick('حذف المسمى؟', 'Delete this title?') }}</h2>
+        <p>{{ i18n.pick('سيُحذف «' + target.nameAr + '» نهائيًا.', 'This will permanently delete "' + (target.nameEn || target.nameAr) + '".') }}</p>
+        @if (deleteError(); as message) {
+          <p class="form-banner" role="alert">{{ message }}</p>
+        }
+        <div class="dialog-actions">
+          <ta-button type="button" variant="ghost" size="sm" (click)="cancelDelete()">{{ i18n.pick('إلغاء', 'Cancel') }}</ta-button>
+          <ta-button type="button" variant="primary" size="sm" [loading]="deleting()" (click)="confirmDelete()">{{ i18n.pick('حذف', 'Delete') }}</ta-button>
+        </div>
+      }
+    </div>
+  }
+</ta-dialog>

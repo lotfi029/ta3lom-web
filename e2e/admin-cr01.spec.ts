@@ -151,3 +151,38 @@ test.describe('CR-01 FE-4 admin', () => {
     await dialog.getByRole('button', { name: 'إلغاء' }).click();
   });
 });
+
+test.describe('CR-01 FE-5 admin', () => {
+  test('job titles: tree + live chart; "reports to" never offers the title itself or its descendants', async ({ page }) => {
+    await loginAs(page);
+    await go(page, '/ar/admin/job-titles');
+    await expect(page.locator('.jt-preview ta-org-chart .box')).toHaveCount(9);
+    await page.getByRole('button', { name: 'تعديل نائب الرئيس' }).click();
+    const dialog = page.getByRole('dialog');
+    const options = await dialog.locator('#jt-parent option').allTextContents();
+    const names = options.map((o) => o.replace(/—/g, '').trim());
+    expect(names).toContain('رئيس مجلس الإدارة');
+    for (const hidden of ['نائب الرئيس', 'المدير التنفيذي', 'المحاسب']) expect(names).not.toContain(hidden);
+    await expect(dialog.getByText('إخفاؤه يخفي الفرع كاملًا من المخطط')).toBeVisible();
+    // The in-dialog preview follows the unsaved change: hiding the vice chair drops its branch.
+    await expect(dialog.locator('.draft-preview .box')).toHaveCount(9);
+    await dialog.getByRole('checkbox', { name: 'يظهر في المخطط' }).uncheck();
+    await expect(dialog.locator('.draft-preview .box')).toHaveCount(2);
+    await dialog.getByRole('button', { name: 'إلغاء' }).click();
+  });
+
+  test('leaders: the unlinked pill and filter; the form picks a job title, type shown read-only', async ({ page }) => {
+    await loginAs(page);
+    await go(page, '/ar/admin/leadership');
+    await expect(page.locator('.member-row').filter({ hasText: 'أ. نورة الحربي' })).toContainText('لم يُحدد المسمى الوظيفي');
+    await page.getByRole('checkbox', { name: /بدون مسمى وظيفي فقط/ }).check();
+    await expect(page.locator('.member-row')).toHaveCount(1);
+    await page.getByRole('checkbox', { name: /بدون مسمى وظيفي فقط/ }).uncheck();
+    await page.getByRole('button', { name: 'تعديل م. عبدالله السالم' }).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.locator('#member-title-ar')).toHaveCount(0);
+    await expect(dialog.locator('#member-job-title optgroup')).not.toHaveCount(0);
+    await expect(dialog.locator('#member-job-title-hint')).toContainText('الإدارة التنفيذية');
+    await dialog.getByRole('button', { name: 'إلغاء' }).click();
+  });
+});

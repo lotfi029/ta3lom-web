@@ -92,47 +92,12 @@
   color: var(--c-accent-strong);
 }
 
-/* One diagram per top-level unit. The gap has to be large enough that two diagrams never read as
-   one tall stack — that misreading is the whole reason they were split apart. */
-.orgcharts {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-9);
-  margin-block-start: 30px;
+/* CR-01 FE-5: the job-title chart closes the page — the structure, after the people. */
+.chart-band {
+  margin-block-start: var(--space-9);
+  padding-block: 0;
 }
 
-/* Prototype `.orgchart` (line 160): levels stacked and centred, joined by short connectors. */
-.orgchart {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-.lvl {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 12px;
-}
-
-.box {
-  background: var(--c-surface-2);
-  border-radius: 12px;
-  padding-block: 10px;
-  padding-inline: 18px;
-  font-weight: 500;
-  font-size: 0.92rem;
-  text-align: center;
-  min-inline-size: 150px;
-}
-
-.box.top {
-  background: var(--c-brand);
-  color: var(--c-on-brand);
-}
-
-.v {
-  inline-size: 1px;
-  block-size: 26px;
-  background: var(--c-border);
+.chart-band .org-title {
+  margin-block-end: var(--space-6);
 }

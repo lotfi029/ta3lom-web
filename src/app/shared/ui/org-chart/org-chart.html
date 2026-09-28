@@ -1,0 +1,31 @@
+@if (!empty()) {
+  <p class="visually-hidden" [id]="captionId">{{ caption() }}</p>
+  <!-- Focusable so a keyboard user can scroll it when the tree is wider than its column. -->
+  <div class="scroller" tabindex="0" role="region" [attr.aria-labelledby]="captionId">
+    <ul class="tree forest" role="list">
+      <ng-container [ngTemplateOutlet]="branch" [ngTemplateOutletContext]="{ $implicit: nodes() }" />
+    </ul>
+  </div>
+}
+
+<ng-template #branch let-nodes>
+  @for (node of nodes; track node.id) {
+    <li>
+      <div class="box" [class]="'tone-' + node.tone">
+        <span class="box-label">{{ label(node) }}</span>
+        @if (node.holders?.length) {
+          <ul class="holders" role="list">
+            @for (holder of node.holders; track holder.id) {
+              <li>{{ holderName(holder) }}</li>
+            }
+          </ul>
+        }
+      </div>
+      @if (node.children.length > 0) {
+        <ul class="tree" role="list" [attr.aria-label]="under(node)">
+          <ng-container [ngTemplateOutlet]="branch" [ngTemplateOutletContext]="{ $implicit: node.children }" />
+        </ul>
+      }
+    </li>
+  }
+</ng-template>

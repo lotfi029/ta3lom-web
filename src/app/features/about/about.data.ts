@@ -5,6 +5,7 @@ import { refreshAfterHydration } from '../../core/refresh-after-hydration';
 import { Locale, pick } from '../../core/i18n';
 import { PagedData } from '../../core/paged-data';
 import { formatBytes } from '../../shared/util/format-bytes';
+import type { ChartNode } from '../../shared/util/chart-forest';
 
 export interface AssetRef {
   id: string;
@@ -60,6 +61,10 @@ export interface LeadershipMember {
   phone?: string;
   email?: string;
   sort: number;
+  /** CR-01 BE-5, additive: the job title a member is linked to (null while unlinked). The API
+   *  already derives titleAr/titleEn from it; the page prefers the title's own name. */
+  jobTitleId?: string | null;
+  jobTitle?: { id: string; nameAr: string; nameEn: string | null } | null;
 }
 
 /** Deliberately the same shape as the API's LeadershipTypeRefDto — the unit a member belongs to,
@@ -132,6 +137,9 @@ export class AboutData {
 
   readonly leadershipStructure = httpResource<LeadershipTypeNode[]>(() => `${this.api}/leadership/structure`);
 
+  /** CR-01 FE-5: the job-title org chart — a forest, tones already resolved by the API. */
+  readonly jobTitleChart = httpResource<ChartNode[]>(() => `${this.api}/job-titles/chart`);
+
   constructor() {
     refreshAfterHydration(
       this.governanceDocs,
@@ -141,6 +149,7 @@ export class AboutData {
       this.stats,
       this.aboutItems,
       this.leadershipStructure,
+      this.jobTitleChart,
     );
   }
 

@@ -10,7 +10,7 @@ import { Image } from '../../../../shared/ui/image/image';
 import { Reveal } from '../../../../shared/util/reveal.directive';
 import { avatarInitial } from '../../../../shared/util/avatar-initial';
 import { AboutData } from '../../about.data';
-import { telHref } from '../leadership.util';
+import { memberTitle, telHref } from '../leadership.util';
 
 /**
  * A leadership member's own page. Not in the approved prototype — added at the client's request,
@@ -55,7 +55,8 @@ export class LeaderDetail {
 
   protected readonly title = computed(() => {
     const member = this.resource.value();
-    return member ? this.i18n.pick(member.titleAr, member.titleEn) : '';
+    // CR-01 FE-5: the linked job title's name, else the legacy free-text title.
+    return member ? memberTitle(member, (ar, en) => this.i18n.pick(ar, en)) : '';
   });
 
   protected readonly brief = computed(() => {

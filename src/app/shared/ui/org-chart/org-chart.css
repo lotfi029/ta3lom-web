@@ -1,0 +1,218 @@
+/* CR-01 FE-5 — the client's chart: rounded, softly raised boxes, white bold text, tone fills, and
+   connectors from pseudo-elements. Logical properties only, so RTL mirrors (first child on the
+   right in Arabic). Tokens only: --chart-* (tuned for dark in tokens.css). */
+
+:host {
+  display: block;
+  container-type: inline-size;
+
+  --oc-gap: 20px;
+  --oc-line: 2px solid var(--chart-line);
+}
+
+.scroller {
+  border-radius: var(--r);
+}
+
+.scroller:focus-visible {
+  outline: 3px solid var(--c-focus);
+  outline-offset: 4px;
+}
+
+.tree {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tree > li {
+  position: relative;
+}
+
+.box {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-inline-size: 9.5rem;
+  max-inline-size: 15rem;
+  padding: 12px 18px;
+  border-radius: 14px;
+  color: var(--chart-on);
+  font-weight: 700;
+  font-size: 0.95rem;
+  line-height: 1.45;
+  text-align: center;
+
+  /* The image's raised look: a darker lip under the box, plus a soft drop shadow. */
+  box-shadow:
+    inset 0 -4px 0 var(--c-media-shade-22),
+    0 6px 14px var(--c-media-shade-22);
+}
+
+.tone-neutral {
+  background: var(--chart-neutral);
+}
+
+.tone-sky {
+  background: var(--chart-sky);
+}
+
+.tone-green {
+  background: var(--chart-green);
+}
+
+.tone-brand {
+  background: var(--chart-brand);
+}
+
+.holders {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.82rem;
+  font-weight: 500;
+}
+
+/* ---------- Wide: the horizontal tree ---------- */
+@container (width >= 700px) {
+  .scroller {
+    overflow-x: auto;
+    padding-block: var(--space-2) var(--space-4);
+  }
+
+  .forest {
+    display: flex;
+    justify-content: center;
+    gap: var(--space-7);
+    inline-size: max-content;
+    min-inline-size: 100%;
+  }
+
+  .tree .tree {
+    display: flex;
+    justify-content: center;
+    position: relative;
+    padding-block-start: var(--oc-gap);
+  }
+
+  /* Down from the parent box to the sibling bar. */
+  .tree .tree::before {
+    content: '';
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 50%;
+    block-size: var(--oc-gap);
+    border-inline-start: var(--oc-line);
+  }
+
+  .tree > li {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-inline: 8px;
+  }
+
+  .tree .tree > li {
+    padding-block-start: var(--oc-gap);
+  }
+
+  /* The sibling bar, in two halves, and the drop into each box from the end half's start edge. */
+  .tree .tree > li::before,
+  .tree .tree > li::after {
+    content: '';
+    position: absolute;
+    inset-block-start: 0;
+    inline-size: 50%;
+    block-size: var(--oc-gap);
+    border-block-start: var(--oc-line);
+  }
+
+  .tree .tree > li::before {
+    inset-inline-end: 50%;
+  }
+
+  .tree .tree > li::after {
+    inset-inline-start: 50%;
+    border-inline-start: var(--oc-line);
+  }
+
+  .tree .tree > li:first-child::before,
+  .tree .tree > li:last-child::after {
+    border-block-start: 0;
+  }
+
+  .tree .tree > li:last-child::before {
+    border-inline-end: var(--oc-line);
+  }
+
+  .tree .tree > li:last-child::after {
+    border-inline-start: 0;
+  }
+
+  .tree .tree > li:only-child::before {
+    border: 0;
+  }
+
+  .tree .tree > li:only-child::after {
+    border-block-start: 0;
+    border-inline-start: var(--oc-line);
+  }
+}
+
+/* 700–999: the same tree, scrolling in its own box, with a fade at inline-end hinting there's more. */
+@container (700px <= width < 1000px) {
+  .scroller {
+    --fade-to: to left;
+
+    mask-image: linear-gradient(var(--fade-to), transparent, var(--c-mask-solid) 48px);
+  }
+
+  :host-context([dir='rtl']) .scroller {
+    --fade-to: to right;
+  }
+}
+
+/* ---------- Narrow: a vertical indented tree, connector on inline-start ---------- */
+@container (width < 700px) {
+  .tree .tree {
+    margin-inline-start: 22px;
+    padding-inline-start: 22px;
+  }
+
+  .tree > li {
+    padding-block-start: 10px;
+  }
+
+  .box {
+    display: flex;
+    align-items: flex-start;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    text-align: start;
+  }
+
+  /* The vertical rail down the children's inline-start … */
+  .tree .tree > li::after {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: -22px;
+    border-inline-start: var(--oc-line);
+  }
+
+  .tree .tree > li:last-child::after {
+    inset-block-end: auto;
+    block-size: 34px;
+  }
+
+  /* … and a short arm from it into each box. */
+  .tree .tree > li::before {
+    content: '';
+    position: absolute;
+    inset-block-start: 34px;
+    inset-inline-start: -22px;
+    inline-size: 22px;
+    border-block-start: var(--oc-line);
+  }
+}

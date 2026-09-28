@@ -1,5 +1,7 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormField, FormRoot, email as emailValidator, form, maxLength, pattern, required, submit } from '@angular/forms/signals';
+import { AdminJobTitle, AdminJobTitlesData } from '../../../core/admin-job-titles.data';
 import { AssetRef } from '../../../core/admin-media.data';
 import { AdminLeadershipData, CreateLeadershipMemberDto, LeadershipMember } from '../../../core/admin-leadership.data';
 import { AdminLeadershipTypesData, LeadershipType } from '../../../core/admin-leadership-types.data';
@@ -15,13 +17,13 @@ import { MAX_CHARS, MarkdownEditor } from '../../../shared/ui/markdown-editor/ma
 import { MediaPickerService } from '../../../shared/ui/media-picker/media-picker.service';
 import { ReorderList } from '../../../shared/ui/reorder-list/reorder-list';
 import { ResourceState } from '../../../shared/ui/resource-state/resource-state';
+import { StatusPill } from '../../../shared/ui/status-pill/status-pill';
 
 interface MemberFormModel {
-  typeId: string;
+  /** '' = unlinked — offered only when editing a member who is ALREADY unlinked (see buildDto). */
+  jobTitleId: string;
   nameAr: string;
   nameEn: string;
-  titleAr: string;
-  titleEn: string;
   phone: string;
   email: string;
   briefAr: string;
@@ -45,10 +47,16 @@ interface TypeOption {
  * members only need "which type, in tree order", not the tree shape itself). The PDPL warning
  * is a persistent amber banner, not a tooltip (FR-38's explicit acceptance criterion) — phone
  * is personal data that will be scraped once published.
+ *
+ * CR-01 FE-5: a member's title is a JOB TITLE (/admin/job-titles), picked from a select grouped by
+ * leadership type; the type follows from it and shows read-only. The free-text title inputs are
+ * gone, and every save sends `jobTitleId`, so the API's legacy "unlink on a changed title" rule
+ * (C2) can never fire from this screen. A member still unlinked from the backfill shows the pill
+ * «لم يُحدد المسمى الوظيفي», and a filter lists just those so the client can finish linking.
  */
 @Component({
   selector: 'ta-admin-leadership',
-  imports: [AdminPageHeader, Button, Dialog, FormField, FormRoot, MarkdownEditor, ReorderList, ResourceState],
+  imports: [AdminPageHeader, Button, Dialog, FormField, FormRoot, MarkdownEditor, NgTemplateOutlet, ReorderList, ResourceState, StatusPill],
   templateUrl: './leadership.html',
   styleUrl: './leadership.css',
 })
@@ -58,6 +66,7 @@ export class Leadership {
   private readonly toast = inject(ToastService);
   protected readonly data = inject(AdminLeadershipData);
   protected readonly typesData = inject(AdminLeadershipTypesData);
+  protected readonly jobTitles = inject(AdminJobTitlesData).list;
   protected readonly i18n = inject(I18nService);
 
   protected readonly title = this.i18n.pick('القيادة', 'Leadership');
@@ -108,8 +117,47 @@ export class Leadership {
     return flat;
   });
 
+  /** "Missing job title" filter: just the members the backfill couldn't link. */
+  protected readonly onlyUnlinked = signal(false);
+  protected readonly unlinkedCount = computed(() => (this.data.list.value()?.items ?? []).filter((m) => !m.jobTitleId).length);
+  protected readonly unlinkedLabel = this.i18n.pick('لم يُحدد المسمى الوظيفي', 'No job title set');
+
+  /** The job-title select's groups: one per leadership type, in tree order, titles in tree order. */
+  protected readonly titleGroups = computed<{ type: LeadershipType; titles: { title: AdminJobTitle; depth: number }[] }[]>(() => {
+    const all = this.jobTitles.value()?.items ?? [];
+    const depthOf = (t: AdminJobTitle): number => {
+      let depth = 0;
+      let cursor = t;
+      while (cursor.parentId) {
+        const parent = all.find((x) => x.id === cursor.parentId);
+        if (!parent) break;
+        cursor = parent;
+        depth += 1;
+      }
+      return depth;
+    };
+    const ordered: AdminJobTitle[] = [];
+    const walk = (parentId: string | null) => {
+      for (const t of all.filter((x) => x.parentId === parentId).sort((a, b) => a.sort - b.sort)) {
+        ordered.push(t);
+        walk(t.id);
+      }
+    };
+    walk(null);
+    return this.typeOptions()
+      .map(({ type }) => ({ type, titles: ordered.filter((t) => t.typeId === type.id).map((title) => ({ title, depth: depthOf(title) })) }))
+      .filter((g) => g.titles.length > 0);
+  });
+
+  protected readonly selectedTitle = computed(() => (this.jobTitles.value()?.items ?? []).find((t) => t.id === this.model().jobTitleId) ?? null);
+  /** Editing a member the backfill left unlinked — the only case where "no job title" is offered. */
+  protected readonly editingUnlinked = computed(() => {
+    const m = this.editing();
+    return m !== null && !m.jobTitleId;
+  });
+
   protected readonly membersByType = computed<Map<string, LeadershipMember[]>>(() => {
-    const items = this.data.list.value()?.items ?? [];
+    const items = (this.data.list.value()?.items ?? []).filter((m) => !this.onlyUnlinked() || !m.jobTitleId);
     const map = new Map<string, LeadershipMember[]>();
     for (const member of items) {
       if (!map.has(member.typeId)) map.set(member.typeId, []);
@@ -121,11 +169,12 @@ export class Leadership {
 
   protected readonly model = signal<MemberFormModel>(this.emptyModel());
   protected readonly memberForm = form(this.model, (f) => {
-    required(f.typeId, { message: this.i18n.pick('النوع مطلوب.', 'Type is required.') });
+    required(f.jobTitleId, {
+      when: () => !this.editingUnlinked(),
+      message: this.i18n.pick('اختر المسمى الوظيفي.', 'Choose the job title.'),
+    });
     required(f.nameAr, { message: this.i18n.pick('الاسم بالعربية مطلوب.', 'The Arabic name is required.') });
     maxLength(f.nameAr, 160, { message: this.i18n.pick('160 حرفًا كحد أقصى.', 'Maximum 160 characters.') });
-    required(f.titleAr, { message: this.i18n.pick('المسمى الوظيفي بالعربية مطلوب.', 'The Arabic title is required.') });
-    maxLength(f.titleAr, 160, { message: this.i18n.pick('160 حرفًا كحد أقصى.', 'Maximum 160 characters.') });
     pattern(f.phone, PHONE_PATTERN, {
       message: this.i18n.pick('صيغة سعودية: 05X XXX XXXX', 'Saudi format: 05X XXX XXXX'),
       when: ({ value }) => value().length > 0,
@@ -141,7 +190,7 @@ export class Leadership {
   }
 
   private emptyModel(): MemberFormModel {
-    return { typeId: '', nameAr: '', nameEn: '', titleAr: '', titleEn: '', phone: '', email: '', briefAr: '', briefEn: '', photoId: null, published: true };
+    return { jobTitleId: '', nameAr: '', nameEn: '', phone: '', email: '', briefAr: '', briefEn: '', photoId: null, published: true };
   }
 
   protected membersFor(typeId: string): LeadershipMember[] {
@@ -155,7 +204,9 @@ export class Leadership {
     this.photo.set(null);
     this.bodyAr.set('');
     this.bodyEn.set('');
-    this.model.set({ ...this.emptyModel(), typeId: type.id });
+    // Start on the section's own title when it has exactly one (the common case: a board member).
+    const own = this.titleGroups().find((g) => g.type.id === type.id)?.titles ?? [];
+    this.model.set({ ...this.emptyModel(), jobTitleId: own.length === 1 ? own[0].title.id : '' });
   }
 
   protected startEdit(member: LeadershipMember): void {
@@ -166,13 +217,9 @@ export class Leadership {
     this.bodyAr.set(member.bodyAr ?? '');
     this.bodyEn.set(member.bodyEn ?? '');
     this.model.set({
-      // `?? ''` guards the FieldTree — see the note in videos.ts's startEdit. Falls back to the
-      // nested ref's id, since the API returns `type` even in versions that omit the scalar.
-      typeId: member.typeId ?? member.type?.id ?? '',
+      jobTitleId: member.jobTitleId ?? '',
       nameAr: member.nameAr,
       nameEn: member.nameEn ?? '',
-      titleAr: member.titleAr,
-      titleEn: member.titleEn ?? '',
       phone: member.phone ?? '',
       email: member.email ?? '',
       briefAr: member.briefAr ?? '',
@@ -200,13 +247,22 @@ export class Leadership {
     this.model.set({ ...this.model(), photoId: null });
   }
 
+  /**
+   * `jobTitleId` is ALWAYS sent. Linked: the API takes type and title from it. Left unlinked (only
+   * possible when editing a member who already was): `null`, plus that member's STORED type and
+   * titles re-sent unchanged, so the API's without-a-job-title validation passes and nothing moves.
+   */
   private buildDto(value: MemberFormModel): CreateLeadershipMemberDto {
+    const unlinked = this.editing();
+    const legacy =
+      !value.jobTitleId && unlinked
+        ? { typeId: unlinked.typeId ?? unlinked.type?.id, titleAr: unlinked.titleAr, titleEn: unlinked.titleEn ?? undefined }
+        : {};
     return {
-      typeId: value.typeId,
+      jobTitleId: value.jobTitleId || null,
+      ...legacy,
       nameAr: value.nameAr,
       nameEn: value.nameEn || undefined,
-      titleAr: value.titleAr,
-      titleEn: value.titleEn || undefined,
       phone: value.phone || undefined,
       email: value.email || undefined,
       briefAr: value.briefAr || undefined,

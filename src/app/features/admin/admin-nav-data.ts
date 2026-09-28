@@ -51,6 +51,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
       { key: 'partners', labelAr: 'الشركاء', labelEn: 'Partners', path: '/admin/partners' },
       { key: 'websites', labelAr: 'المواقع المرتبطة', labelEn: 'Linked websites', path: '/admin/websites' },
       { key: 'leadership-types', labelAr: 'أنواع القيادة', labelEn: 'Leadership types', path: '/admin/leadership-types' },
+      { key: 'job-titles', labelAr: 'المسميات الوظيفية', labelEn: 'Job titles', path: '/admin/job-titles' },
       { key: 'leadership', labelAr: 'القيادة', labelEn: 'Leadership', path: '/admin/leadership' },
     ],
   },
