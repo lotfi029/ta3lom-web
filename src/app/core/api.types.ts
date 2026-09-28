@@ -1016,6 +1016,86 @@ export interface paths {
         patch: operations["LeadershipAdminController_update"];
         trace?: never;
     };
+    "/job-titles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["JobTitlesController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/job-titles/chart": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["JobTitlesController_chart"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/job-titles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["JobTitlesAdminController_list"];
+        put?: never;
+        post: operations["JobTitlesAdminController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/job-titles/reorder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["JobTitlesAdminController_reorder"];
+        trace?: never;
+    };
+    "/admin/job-titles/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["JobTitlesAdminController_one"];
+        put?: never;
+        post?: never;
+        delete: operations["JobTitlesAdminController_remove"];
+        options?: never;
+        head?: never;
+        patch: operations["JobTitlesAdminController_update"];
+        trace?: never;
+    };
     "/contact/channels": {
         parameters: {
             query?: never;
@@ -1286,6 +1366,294 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["SettingsAdminController_update"];
+        trace?: never;
+    };
+    "/admin/mail-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["MailSettingsAdminController_get"];
+        put: operations["MailSettingsAdminController_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/mail-settings/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["MailSettingsAdminController_test"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/mail-log": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["MailLogAdminController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/mail-log/{id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["MailLogAdminController_retry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/membership/fields": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["MembershipFieldsController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/membership-fields": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["MembershipFieldsAdminController_list"];
+        put?: never;
+        post: operations["MembershipFieldsAdminController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/membership-fields/reorder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["MembershipFieldsAdminController_reorder"];
+        trace?: never;
+    };
+    "/admin/membership-fields/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["MembershipFieldsAdminController_one"];
+        put?: never;
+        post?: never;
+        delete: operations["MembershipFieldsAdminController_remove"];
+        options?: never;
+        head?: never;
+        patch: operations["MembershipFieldsAdminController_update"];
+        trace?: never;
+    };
+    "/licenses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["LicensesController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/licenses/{id}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["LicensesController_file"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/licenses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["LicensesAdminController_list"];
+        put?: never;
+        post: operations["LicensesAdminController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/licenses/reorder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["LicensesAdminController_reorder"];
+        trace?: never;
+    };
+    "/admin/licenses/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["LicensesAdminController_one"];
+        put?: never;
+        post?: never;
+        delete: operations["LicensesAdminController_remove"];
+        options?: never;
+        head?: never;
+        patch: operations["LicensesAdminController_update"];
+        trace?: never;
+    };
+    "/admin/licenses/{id}/primary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["LicensesAdminController_makePrimary"];
+        trace?: never;
+    };
+    "/beneficiaries/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["BeneficiaryFeedbackController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/beneficiary-feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["BeneficiaryFeedbackAdminController_list"];
+        put?: never;
+        post: operations["BeneficiaryFeedbackAdminController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/beneficiary-feedback/reorder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["BeneficiaryFeedbackAdminController_reorder"];
+        trace?: never;
+    };
+    "/admin/beneficiary-feedback/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["BeneficiaryFeedbackAdminController_one"];
+        put?: never;
+        post?: never;
+        delete: operations["BeneficiaryFeedbackAdminController_remove"];
+        options?: never;
+        head?: never;
+        patch: operations["BeneficiaryFeedbackAdminController_update"];
         trace?: never;
     };
     "/submissions/contact": {
@@ -1792,11 +2160,20 @@ export interface components {
             published?: boolean;
         };
         CreateLeadershipMemberDto: {
-            /** Format: uuid */
-            typeId: string;
+            /**
+             * Format: uuid
+             * @description When set, typeId/titleAr/titleEn come from the job title
+             */
+            jobTitleId?: string | null;
+            /**
+             * Format: uuid
+             * @description Required unless jobTitleId is given
+             */
+            typeId?: string;
             nameAr: string;
             nameEn?: string;
-            titleAr: string;
+            /** @description Required unless jobTitleId is given */
+            titleAr?: string;
             titleEn?: string;
             phone?: string;
             /** Format: email */
@@ -1812,10 +2189,19 @@ export interface components {
             published?: boolean;
         };
         UpdateLeadershipMemberDto: {
-            /** Format: uuid */
+            /**
+             * Format: uuid
+             * @description When set, typeId/titleAr/titleEn come from the job title
+             */
+            jobTitleId?: string | null;
+            /**
+             * Format: uuid
+             * @description Required unless jobTitleId is given
+             */
             typeId?: string;
             nameAr?: string;
             nameEn?: string;
+            /** @description Required unless jobTitleId is given */
             titleAr?: string;
             titleEn?: string;
             phone?: string;
@@ -1830,6 +2216,144 @@ export interface components {
             /** Format: uuid */
             photoId?: string | null;
             published?: boolean;
+        };
+        JobTitleDto: {
+            id: string;
+            nameAr: string;
+            nameEn: string | null;
+            typeId: string;
+            parentId: string | null;
+            sort: number;
+        };
+        JobTitlePageDto: {
+            items: components["schemas"]["JobTitleDto"][];
+            total: number;
+            page: number;
+            size: number;
+        };
+        ChartLabelDto: {
+            ar: string;
+            en: string | null;
+        };
+        ChartHolderDto: {
+            id: string;
+            nameAr: string;
+            nameEn: string | null;
+        };
+        JobTitleChartNodeDto: {
+            id: string;
+            label: components["schemas"]["ChartLabelDto"];
+            /**
+             * @description `auto` is resolved by depth: 0 neutral, 1 sky, 2 green, 3+ brand
+             * @enum {string}
+             */
+            tone: "neutral" | "sky" | "green" | "brand";
+            /** @description Only when the title has showHolders */
+            holders?: components["schemas"]["ChartHolderDto"][];
+            children: components["schemas"]["JobTitleChartNodeDto"][];
+        };
+        JobTitleTypeRefDto: {
+            id: string;
+            slug: string;
+            nameAr: string;
+            nameEn: string | null;
+        };
+        AdminJobTitleDto: {
+            /** @enum {string} */
+            tone: "auto" | "neutral" | "sky" | "green" | "brand";
+            chartLabelAr: string | null;
+            chartLabelEn: string | null;
+            type: components["schemas"]["JobTitleTypeRefDto"];
+            showHolders: boolean;
+            inChart: boolean;
+            published: boolean;
+            memberCount: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            id: string;
+            nameAr: string;
+            nameEn: string | null;
+            typeId: string;
+            parentId: string | null;
+            sort: number;
+        };
+        AdminJobTitleListDto: {
+            items: components["schemas"]["AdminJobTitleDto"][];
+            total: number;
+            page: number;
+            size: number;
+        };
+        CreateJobTitleDto: {
+            /** @example عضو مجلس الإدارة */
+            nameAr: string;
+            nameEn?: string | null;
+            /** @description Chart box label when it differs, e.g. the plural «أعضاء مجلس الإدارة» */
+            chartLabelAr?: string | null;
+            chartLabelEn?: string | null;
+            /**
+             * Format: uuid
+             * @description The leadership type this title belongs to (decision 3)
+             */
+            typeId: string;
+            /**
+             * Format: uuid
+             * @description Reports to — the chart line. Depth cap 5.
+             */
+            parentId?: string | null;
+            /**
+             * @default auto
+             * @enum {string}
+             */
+            tone: "auto" | "neutral" | "sky" | "green" | "brand";
+            /**
+             * @description List the holders' names under the chart box
+             * @default false
+             */
+            showHolders: boolean;
+            /**
+             * @description false hides this title (and anything under it) from the chart only
+             * @default true
+             */
+            inChart: boolean;
+            /** @default true */
+            published: boolean;
+        };
+        UpdateJobTitleDto: {
+            /** @example عضو مجلس الإدارة */
+            nameAr?: string;
+            nameEn?: string | null;
+            /** @description Chart box label when it differs, e.g. the plural «أعضاء مجلس الإدارة» */
+            chartLabelAr?: string | null;
+            chartLabelEn?: string | null;
+            /**
+             * Format: uuid
+             * @description The leadership type this title belongs to (decision 3)
+             */
+            typeId?: string;
+            /**
+             * Format: uuid
+             * @description Reports to — the chart line. Depth cap 5.
+             */
+            parentId?: string | null;
+            /**
+             * @default auto
+             * @enum {string}
+             */
+            tone: "auto" | "neutral" | "sky" | "green" | "brand";
+            /**
+             * @description List the holders' names under the chart box
+             * @default false
+             */
+            showHolders: boolean;
+            /**
+             * @description false hides this title (and anything under it) from the chart only
+             * @default true
+             */
+            inChart: boolean;
+            /** @default true */
+            published: boolean;
         };
         CreateContactChannelDto: {
             /** @enum {string} */
@@ -1898,6 +2422,358 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        MailRecipientsDto: {
+            membership: string[];
+            volunteer: string[];
+            contact: string[];
+        };
+        MailSettingsDto: {
+            enabled: boolean;
+            host: string;
+            port: number;
+            secure: boolean;
+            username: string;
+            hasPassword: boolean;
+            fromName: string;
+            fromAddress: string;
+            recipients: components["schemas"]["MailRecipientsDto"];
+            ackEnabled: boolean;
+            /** Format: date-time */
+            updatedAt: string | null;
+            updatedBy: string | null;
+        };
+        UpdateMailSettingsDto: {
+            enabled: boolean;
+            /** @example smtp.hostinger.com */
+            host: string;
+            /** @enum {number} */
+            port: 25 | 465 | 587 | 2525;
+            /** @description true = implicit TLS (465); false = STARTTLS (587), required */
+            secure: boolean;
+            /** @description Empty string = no SMTP authentication */
+            username: string;
+            /** @description Write-only. Omit to keep the stored password, "" to clear it, a value to replace it. */
+            password?: string;
+            /** @example جمعية التعلم الإلكتروني */
+            fromName: string;
+            /**
+             * Format: email
+             * @example no-reply@ta3lom.sa
+             */
+            fromAddress: string;
+            recipients: components["schemas"]["MailRecipientsDto"];
+            /** @description Send an automatic acknowledgement to the applicant */
+            ackEnabled: boolean;
+        };
+        TestMailDto: {
+            /**
+             * Format: email
+             * @example you@ta3lom.sa
+             */
+            to: string;
+        };
+        TestMailResultDto: {
+            ok: boolean;
+            /** @description The SMTP server's error message only, e.g. "Invalid login" */
+            error?: string;
+        };
+        MailLogDto: {
+            id: string;
+            submissionId: string | null;
+            /** @example notify.membership */
+            kind: string;
+            /** @description Comma-separated */
+            toAddresses: string;
+            subject: string;
+            /** @enum {string} */
+            status: "pending" | "sent" | "failed";
+            attempts: number;
+            lastError: string | null;
+            /** Format: date-time */
+            sentAt: string | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        MailLogPageDto: {
+            items: components["schemas"]["MailLogDto"][];
+            total: number;
+            page: number;
+            size: number;
+        };
+        MembershipFieldDto: {
+            id: string;
+            nameAr: string;
+            nameEn: string | null;
+            descAr: string | null;
+            descEn: string | null;
+            sort: number;
+        };
+        MembershipFieldListDto: {
+            items: components["schemas"]["MembershipFieldDto"][];
+        };
+        AdminMembershipFieldDto: {
+            id: string;
+            nameAr: string;
+            nameEn: string | null;
+            descAr: string | null;
+            descEn: string | null;
+            sort: number;
+            published: boolean;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        AdminMembershipFieldPageDto: {
+            items: components["schemas"]["AdminMembershipFieldDto"][];
+            total: number;
+            page: number;
+            size: number;
+        };
+        CreateMembershipFieldDto: {
+            /** @example التقنية التعليمية */
+            nameAr: string;
+            nameEn?: string | null;
+            /** @description Plain text, not Markdown */
+            descAr?: string | null;
+            /** @description Plain text, not Markdown */
+            descEn?: string | null;
+            /** @default true */
+            published: boolean;
+        };
+        UpdateMembershipFieldDto: {
+            /** @example التقنية التعليمية */
+            nameAr?: string;
+            nameEn?: string | null;
+            /** @description Plain text, not Markdown */
+            descAr?: string | null;
+            /** @description Plain text, not Markdown */
+            descEn?: string | null;
+            /** @default true */
+            published: boolean;
+        };
+        LicenseAssetDto: {
+            id: string;
+            /** @enum {string} */
+            kind: "image" | "pdf" | "youtube";
+            url: string | null;
+            externalId: string | null;
+            altAr: string | null;
+            altEn: string | null;
+            width: number | null;
+            height: number | null;
+            /** @example application/pdf */
+            mime: string | null;
+        };
+        LicenseDto: {
+            id: string;
+            titleAr: string;
+            titleEn: string | null;
+            number: string;
+            issuerAr: string | null;
+            issuerEn: string | null;
+            issuedOn: string | null;
+            expiresOn: string | null;
+            isPrimary: boolean;
+            asset: components["schemas"]["LicenseAssetDto"] | null;
+            fileUrl: string | null;
+            sort: number;
+        };
+        LicensePageDto: {
+            items: components["schemas"]["LicenseDto"][];
+            total: number;
+            page: number;
+            size: number;
+        };
+        AdminLicenseDto: {
+            id: string;
+            titleAr: string;
+            titleEn: string | null;
+            number: string;
+            issuerAr: string | null;
+            issuerEn: string | null;
+            issuedOn: string | null;
+            expiresOn: string | null;
+            isPrimary: boolean;
+            asset: components["schemas"]["LicenseAssetDto"] | null;
+            fileUrl: string | null;
+            sort: number;
+            assetId: string | null;
+            published: boolean;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        AdminLicensePageDto: {
+            items: components["schemas"]["AdminLicenseDto"][];
+            total: number;
+            page: number;
+            size: number;
+        };
+        CreateLicenseDto: {
+            /** @example ترخيص المركز الوطني لتنمية القطاع غير الربحي */
+            titleAr: string;
+            titleEn?: string | null;
+            /** @example 1234 */
+            number: string;
+            issuerAr?: string | null;
+            issuerEn?: string | null;
+            /**
+             * Format: date
+             * @example 2019-05-01
+             */
+            issuedOn?: string | null;
+            /** Format: date */
+            expiresOn?: string | null;
+            /**
+             * Format: uuid
+             * @description A PDF or image MediaAsset. Required to publish.
+             */
+            assetId?: string | null;
+            /** @description Makes this licence's number THE site-wide licence number */
+            isPrimary?: boolean;
+            /** @default false */
+            published: boolean;
+        };
+        UpdateLicenseDto: {
+            /** @example ترخيص المركز الوطني لتنمية القطاع غير الربحي */
+            titleAr?: string;
+            titleEn?: string | null;
+            /** @example 1234 */
+            number?: string;
+            issuerAr?: string | null;
+            issuerEn?: string | null;
+            /**
+             * Format: date
+             * @example 2019-05-01
+             */
+            issuedOn?: string | null;
+            /** Format: date */
+            expiresOn?: string | null;
+            /**
+             * Format: uuid
+             * @description A PDF or image MediaAsset. Required to publish.
+             */
+            assetId?: string | null;
+            /** @description Makes this licence's number THE site-wide licence number */
+            isPrimary?: boolean;
+            /** @default false */
+            published: boolean;
+        };
+        FeedbackProgramRefDto: {
+            slug: string;
+            titleAr: string;
+            titleEn: string | null;
+        };
+        BeneficiaryFeedbackDto: {
+            /** @enum {string} */
+            kind: "text" | "image" | "video";
+            id: string;
+            authorAr: string;
+            authorEn: string | null;
+            roleAr: string | null;
+            roleEn: string | null;
+            quoteAr: string | null;
+            quoteEn: string | null;
+            media: components["schemas"]["AssetRefDto"] | null;
+            program: components["schemas"]["FeedbackProgramRefDto"] | null;
+            sort: number;
+        };
+        BeneficiaryFeedbackPageDto: {
+            items: components["schemas"]["BeneficiaryFeedbackDto"][];
+            total: number;
+            page: number;
+            size: number;
+        };
+        AdminBeneficiaryFeedbackDto: {
+            /** @enum {string} */
+            kind: "text" | "image" | "video";
+            id: string;
+            authorAr: string;
+            authorEn: string | null;
+            roleAr: string | null;
+            roleEn: string | null;
+            quoteAr: string | null;
+            quoteEn: string | null;
+            media: components["schemas"]["AssetRefDto"] | null;
+            program: components["schemas"]["FeedbackProgramRefDto"] | null;
+            sort: number;
+            mediaId: string | null;
+            programId: string | null;
+            consent: boolean;
+            published: boolean;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        AdminBeneficiaryFeedbackPageDto: {
+            items: components["schemas"]["AdminBeneficiaryFeedbackDto"][];
+            total: number;
+            page: number;
+            size: number;
+        };
+        CreateBeneficiaryFeedbackDto: {
+            /** @enum {string} */
+            kind: "text" | "image" | "video";
+            /**
+             * @description May be initials or anonymised
+             * @example أم محمد
+             */
+            authorAr: string;
+            authorEn?: string | null;
+            /** @example ولية أمر — برنامج نجوم العلوم */
+            roleAr?: string | null;
+            roleEn?: string | null;
+            /** @description Plain text. Required to publish a text card. */
+            quoteAr?: string | null;
+            quoteEn?: string | null;
+            /**
+             * Format: uuid
+             * @description image and text cards: an image asset; video cards: a YouTube asset (client decision 5)
+             */
+            mediaId?: string | null;
+            /** Format: uuid */
+            programId?: string | null;
+            /**
+             * @description PDPL: written consent to publish was obtained
+             * @default false
+             */
+            consent: boolean;
+            /** @default false */
+            published: boolean;
+        };
+        UpdateBeneficiaryFeedbackDto: {
+            /** @enum {string} */
+            kind?: "text" | "image" | "video";
+            /**
+             * @description May be initials or anonymised
+             * @example أم محمد
+             */
+            authorAr?: string;
+            authorEn?: string | null;
+            /** @example ولية أمر — برنامج نجوم العلوم */
+            roleAr?: string | null;
+            roleEn?: string | null;
+            /** @description Plain text. Required to publish a text card. */
+            quoteAr?: string | null;
+            quoteEn?: string | null;
+            /**
+             * Format: uuid
+             * @description image and text cards: an image asset; video cards: a YouTube asset (client decision 5)
+             */
+            mediaId?: string | null;
+            /** Format: uuid */
+            programId?: string | null;
+            /**
+             * @description PDPL: written consent to publish was obtained
+             * @default false
+             */
+            consent: boolean;
+            /** @default false */
+            published: boolean;
+        };
         ContactSubmissionDto: {
             name: string;
             /** Format: email */
@@ -1922,11 +2798,18 @@ export interface components {
         };
         MembershipSubmissionDto: {
             name: string;
-            organisation: string;
+            organisation?: string;
             role?: string;
             /** Format: email */
             email: string;
             phone?: string;
+            /**
+             * Format: uuid
+             * @description A published membership field (GET /membership/fields)
+             */
+            fieldId?: string;
+            /** @description Plain text */
+            notes?: string;
             website?: string;
             elapsedMs: number;
         };
@@ -3995,6 +4878,179 @@ export interface operations {
             };
         };
     };
+    JobTitlesController_list: {
+        parameters: {
+            query?: {
+                page?: components["schemas"]["Object"];
+                size?: components["schemas"]["Object"];
+                typeId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobTitlePageDto"];
+                };
+            };
+        };
+    };
+    JobTitlesController_chart: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobTitleChartNodeDto"][];
+                };
+            };
+        };
+    };
+    JobTitlesAdminController_list: {
+        parameters: {
+            query?: {
+                typeId?: string;
+                published?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminJobTitleListDto"];
+                };
+            };
+        };
+    };
+    JobTitlesAdminController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateJobTitleDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminJobTitleDto"];
+                };
+            };
+        };
+    };
+    JobTitlesAdminController_reorder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReorderDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    JobTitlesAdminController_one: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminJobTitleDto"];
+                };
+            };
+        };
+    };
+    JobTitlesAdminController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    JobTitlesAdminController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateJobTitleDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminJobTitleDto"];
+                };
+            };
+        };
+    };
     ContactChannelsController_list: {
         parameters: {
             query?: {
@@ -4554,6 +5610,617 @@ export interface operations {
             };
         };
     };
+    MailSettingsAdminController_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailSettingsDto"];
+                };
+            };
+        };
+    };
+    MailSettingsAdminController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateMailSettingsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailSettingsDto"];
+                };
+            };
+        };
+    };
+    MailSettingsAdminController_test: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TestMailDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TestMailResultDto"];
+                };
+            };
+        };
+    };
+    MailLogAdminController_list: {
+        parameters: {
+            query?: {
+                page?: components["schemas"]["Object"];
+                size?: components["schemas"]["Object"];
+                status?: "pending" | "sent" | "failed";
+                kind?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailLogPageDto"];
+                };
+            };
+        };
+    };
+    MailLogAdminController_retry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailLogDto"];
+                };
+            };
+        };
+    };
+    MembershipFieldsController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MembershipFieldListDto"];
+                };
+            };
+        };
+    };
+    MembershipFieldsAdminController_list: {
+        parameters: {
+            query?: {
+                page?: components["schemas"]["Object"];
+                size?: components["schemas"]["Object"];
+                published?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminMembershipFieldPageDto"];
+                };
+            };
+        };
+    };
+    MembershipFieldsAdminController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateMembershipFieldDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminMembershipFieldDto"];
+                };
+            };
+        };
+    };
+    MembershipFieldsAdminController_reorder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReorderDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MembershipFieldsAdminController_one: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminMembershipFieldDto"];
+                };
+            };
+        };
+    };
+    MembershipFieldsAdminController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MembershipFieldsAdminController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateMembershipFieldDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminMembershipFieldDto"];
+                };
+            };
+        };
+    };
+    LicensesController_list: {
+        parameters: {
+            query?: {
+                page?: components["schemas"]["Object"];
+                size?: components["schemas"]["Object"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LicensePageDto"];
+                };
+            };
+        };
+    };
+    LicensesController_file: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    LicensesAdminController_list: {
+        parameters: {
+            query?: {
+                page?: components["schemas"]["Object"];
+                size?: components["schemas"]["Object"];
+                published?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminLicensePageDto"];
+                };
+            };
+        };
+    };
+    LicensesAdminController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateLicenseDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminLicenseDto"];
+                };
+            };
+        };
+    };
+    LicensesAdminController_reorder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReorderDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    LicensesAdminController_one: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminLicenseDto"];
+                };
+            };
+        };
+    };
+    LicensesAdminController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    LicensesAdminController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateLicenseDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminLicenseDto"];
+                };
+            };
+        };
+    };
+    LicensesAdminController_makePrimary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminLicenseDto"];
+                };
+            };
+        };
+    };
+    BeneficiaryFeedbackController_list: {
+        parameters: {
+            query?: {
+                page?: components["schemas"]["Object"];
+                size?: components["schemas"]["Object"];
+                kind?: "text" | "image" | "video";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BeneficiaryFeedbackPageDto"];
+                };
+            };
+        };
+    };
+    BeneficiaryFeedbackAdminController_list: {
+        parameters: {
+            query?: {
+                page?: components["schemas"]["Object"];
+                size?: components["schemas"]["Object"];
+                kind?: "text" | "image" | "video";
+                published?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminBeneficiaryFeedbackPageDto"];
+                };
+            };
+        };
+    };
+    BeneficiaryFeedbackAdminController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateBeneficiaryFeedbackDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminBeneficiaryFeedbackDto"];
+                };
+            };
+        };
+    };
+    BeneficiaryFeedbackAdminController_reorder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReorderDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    BeneficiaryFeedbackAdminController_one: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminBeneficiaryFeedbackDto"];
+                };
+            };
+        };
+    };
+    BeneficiaryFeedbackAdminController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    BeneficiaryFeedbackAdminController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateBeneficiaryFeedbackDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminBeneficiaryFeedbackDto"];
+                };
+            };
+        };
+    };
     SubmissionsController_contact: {
         parameters: {
             query?: never;
@@ -4624,6 +6291,7 @@ export interface operations {
                 size?: components["schemas"]["Object"];
                 kind?: "contact" | "volunteer" | "membership";
                 handled?: boolean;
+                fieldId?: string;
             };
             header?: never;
             path?: never;

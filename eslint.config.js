@@ -11,7 +11,7 @@ module.exports = defineConfig([
     // dist/ is build output, not source — without this, `**/*.html` below also matches
     // prerendered pages, and a rule like elements-content then fires on a heading that
     // happens to render empty in the build's initial (pre-interaction) state.
-    ignores: ['src/app/core/api.types.ts', 'dist/**'],
+    ignores: ['src/app/core/api.types.ts', 'dist/**', 'docs/**'],
   },
   {
     files: ['**/*.ts'],
