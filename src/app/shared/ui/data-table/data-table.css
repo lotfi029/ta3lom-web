@@ -5,6 +5,11 @@
 .data-table-scroll {
   overflow-x: auto;
   max-inline-size: 100%;
+
+  /* Positioned, so it is the containing block for the `.visually-hidden` (position: absolute)
+     "Actions" header cell several tables carry. Without it that cell escaped the scroll box and
+     widened the whole page at 320px — 430px of page scroll on the CR-01 mail log. */
+  position: relative;
 }
 
 .data-table {

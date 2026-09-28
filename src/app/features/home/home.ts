@@ -48,8 +48,9 @@ export class Home {
 
   protected readonly pillars: Pillar[] = [
     {
-      title: this.i18n.pick('عضوية المركز الإعلامي', 'Media membership'),
-      subtitle: this.i18n.pick('انضم كعضو إعلامي', 'Join as an accredited member'),
+      title: this.i18n.pick('عضوية الجمعية', 'Association membership'),
+      // CR-01 FE-2 — shortened from the approved page lede; the client may reword it.
+      subtitle: this.i18n.pick('اختر مجالك وساهم معنا', 'Choose your field and contribute'),
       path: '/get-involved/membership',
     },
     {

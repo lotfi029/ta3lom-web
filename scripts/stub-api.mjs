@@ -618,7 +618,20 @@ for (const kind of ['contact', 'volunteer', 'membership']) {
       sendJson(res, 202, { received: true });
       return;
     }
-    db.submissions.push({ id: nid(), kind, payload: body, handled: false, createdAt: now() });
+    let payload = body;
+    // CR-01 BE-2: a present fieldId must be a PUBLISHED field (draft and unknown look identical);
+    // the payload keeps a snapshot of its names so a later rename never rewrites an application.
+    if (kind === 'membership' && body?.fieldId !== undefined) {
+      const field = db.membershipFields.find((f) => f.id === body.fieldId && f.published);
+      if (!field) {
+        throw new ApiError(400, 'VALIDATION_FAILED', 'Validation failed', { fields: { fieldId: 'must reference a published membership field' } });
+      }
+      payload = { ...body, fieldNameAr: field.nameAr, fieldNameEn: field.nameEn };
+    }
+    if (kind === 'membership' && typeof body?.notes === 'string' && body.notes.length > 1000) {
+      throw new ApiError(400, 'VALIDATION_FAILED', 'Validation failed', { fields: { notes: 'must be at most 1000 characters' } });
+    }
+    db.submissions.push({ id: nid(), kind, payload, handled: false, createdAt: now() });
     sendJson(res, 202, { received: true });
   });
 }
@@ -1212,6 +1225,8 @@ on('GET', '/admin/submissions', (req, res, { query }) => {
   let items = db.submissions;
   if (query.kind) items = items.filter((s) => s.kind === query.kind);
   if (query.handled !== undefined) items = items.filter((s) => String(s.handled) === query.handled);
+  // CR-01 BE-2: ?fieldId= filters on the payload snapshot and forces kind=membership.
+  if (query.fieldId) items = items.filter((s) => s.kind === 'membership' && s.payload?.fieldId === query.fieldId);
   sendJson(res, 200, paged(items, query.page, query.size));
 });
 on('PATCH', '/admin/submissions/:id', (req, res, { params, body }) => {
@@ -1293,6 +1308,207 @@ on('DELETE', '/admin/editors/:id', (req, res, { params }) => {
 });
 
 // ---------------------------------------------------------------------------
+// CR-01 — shapes copied from ta3lom-api's backend-session-notes.md (BE-1 → BE-5). Every new
+// endpoint the CR-01 front end consumes is here, so CI never needs the real API.
+// ---------------------------------------------------------------------------
+
+// ---- BE-2 membership fields ----
+db.membershipFields = [
+  { id: 'a1000000-0000-4000-8000-000000000001', nameAr: 'التقنية التعليمية', nameEn: 'Educational technology', descAr: 'تصميم المحتوى الرقمي وأدوات التعلم عن بعد.', descEn: 'Digital content design and remote-learning tools.', sort: 0, published: true },
+  { id: 'a1000000-0000-4000-8000-000000000002', nameAr: 'الإعلام والتواصل', nameEn: 'Media and communication', descAr: 'التغطية الإعلامية وصناعة المحتوى لبرامج الجمعية.', descEn: null, sort: 1, published: true },
+  { id: 'a1000000-0000-4000-8000-000000000003', nameAr: 'التدريب وبناء القدرات', nameEn: null, descAr: null, descEn: null, sort: 2, published: true },
+  { id: 'a1000000-0000-4000-8000-000000000004', nameAr: 'مجال قيد الإعداد', nameEn: 'Draft field', descAr: null, descEn: null, sort: 3, published: false },
+].map((f) => ({ ...f, createdAt: now(), updatedAt: now() }));
+
+const membershipFieldDto = ({ id, nameAr, nameEn, descAr, descEn, sort }) => ({ id, nameAr, nameEn, descAr, descEn, sort });
+
+on('GET', '/membership/fields', (req, res) => {
+  const items = db.membershipFields.filter((f) => f.published).sort((a, b) => a.sort - b.sort).map(membershipFieldDto);
+  sendJson(res, 200, { items });
+});
+
+standardFive('membership-fields', db.membershipFields, {
+  defaultPublished: true,
+  allowDelete: false,
+  validate: (row) => {
+    if (!String(row?.nameAr ?? '').trim()) throw new ApiError(400, 'VALIDATION_FAILED', 'Validation failed', { fields: { nameAr: 'nameAr should not be empty' } });
+    if (String(row.nameAr).length > 120) throw new ApiError(400, 'VALIDATION_FAILED', 'Validation failed', { fields: { nameAr: 'nameAr must be at most 120 characters' } });
+  },
+});
+
+// DELETE → 409 IN_USE { references: { count, submissionIds (newest 20) } } — ids and a count only (PDPL).
+on('DELETE', '/admin/membership-fields/:id', (req, res, { params }) => {
+  const actor = requireAuth(req);
+  const idx = db.membershipFields.findIndex((f) => f.id === params.id);
+  if (idx === -1) throw new ApiError(404, 'NOT_FOUND', 'Membership field not found');
+  const using = db.submissions.filter((s) => s.kind === 'membership' && s.payload?.fieldId === params.id).reverse();
+  if (using.length) {
+    throw new ApiError(409, 'IN_USE', `Used by ${using.length} application(s)`, {
+      references: { count: using.length, submissionIds: using.slice(0, 20).map((s) => s.id) },
+    });
+  }
+  db.membershipFields.splice(idx, 1);
+  recordAudit(actor, 'membership-field.delete', 'membership-fields', params.id);
+  res.writeHead(204);
+  res.end();
+});
+
+// Two applications already pointing at the first field, so deleting it returns the 409.
+for (const [i, name] of ['سارة العتيبي', 'خالد الحربي'].entries()) {
+  const field = db.membershipFields[0];
+  db.submissions.push({
+    id: nid(),
+    kind: 'membership',
+    handled: i === 1,
+    createdAt: new Date(Date.now() - (i + 1) * 86400000).toISOString(),
+    payload: {
+      name,
+      organisation: i ? undefined : 'جامعة الملك سعود',
+      email: `member${i + 1}@example.sa`,
+      fieldId: field.id,
+      fieldNameAr: field.nameAr,
+      fieldNameEn: field.nameEn,
+      notes: i ? undefined : 'أرغب في المساهمة في تطوير المحتوى الرقمي لبرامج الجمعية، ولدي خبرة خمس سنوات في تصميم المقررات الإلكترونية وإدارة منصات التعلم.',
+    },
+  });
+}
+
+// ---- BE-1 mail (admin role only) ----
+db.mailSettings = {
+  enabled: false,
+  host: 'smtp.hostinger.com',
+  port: 465,
+  secure: true,
+  username: 'no-reply@ta3lom.sa',
+  password: null, // never leaves the stub — the DTO carries hasPassword only
+  fromName: 'جمعية التعلم الإلكتروني',
+  fromAddress: 'no-reply@ta3lom.sa',
+  recipients: { membership: [], volunteer: [], contact: [] },
+  ackEnabled: false,
+  updatedAt: null,
+  updatedBy: null,
+};
+// `password` is destructured OUT so it can never be sent — the DTO carries hasPassword only.
+const mailSettingsDto = ({ password, ...rest }) => ({ ...rest, hasPassword: !!password });
+const MAIL_PORTS = [25, 465, 587, 2525];
+const hasCrLf = (v) => /[\r\n]/.test(String(v ?? ''));
+const mailTestCalls = [];
+
+db.mailLogs = [
+  { id: nid(), submissionId: null, kind: 'notify.membership', toAddresses: 'info@ta3lom.sa', subject: 'طلب عضوية جديد — التقنية التعليمية', status: 'failed', attempts: 5, lastError: 'Invalid login: 535 5.7.8 Error: authentication failed', sentAt: null, createdAt: new Date(Date.now() - 2 * 86400000).toISOString() },
+  { id: nid(), submissionId: null, kind: 'notify.contact', toAddresses: 'info@ta3lom.sa, board@ta3lom.sa', subject: 'رسالة تواصل جديدة', status: 'sent', attempts: 1, lastError: null, sentAt: new Date(Date.now() - 3 * 86400000).toISOString(), createdAt: new Date(Date.now() - 3 * 86400000).toISOString() },
+  { id: nid(), submissionId: null, kind: 'ack.volunteer', toAddresses: 'applicant@example.sa', subject: 'شكرًا لتواصلك مع جمعية التعلم الإلكتروني', status: 'failed', attempts: 2, lastError: 'Connection timeout', sentAt: null, createdAt: new Date(Date.now() - 20 * 86400000).toISOString() },
+];
+
+on('GET', '/admin/mail-settings', (req, res) => {
+  requireAuth(req, 'admin');
+  sendJson(res, 200, mailSettingsDto(db.mailSettings));
+});
+
+on('PUT', '/admin/mail-settings', (req, res, { body }) => {
+  const actor = requireAuth(req, 'admin');
+  const fields = {};
+  if (!body?.host || /[/:\s]/.test(body.host)) fields.host = 'host must be a bare hostname';
+  if (!MAIL_PORTS.includes(Number(body?.port))) fields.port = 'port must be one of 25, 465, 587, 2525';
+  for (const key of ['fromName', 'username', 'fromAddress']) if (hasCrLf(body?.[key])) fields[key] = `${key} must not contain line breaks`;
+  for (const kind of ['membership', 'volunteer', 'contact']) {
+    const list = body?.recipients?.[kind] ?? [];
+    if (list.length > 10) fields[`recipients.${kind}`] = 'at most 10 recipients';
+    if (list.some(hasCrLf)) fields[`recipients.${kind}`] = 'must not contain line breaks';
+  }
+  if (typeof body?.password === 'string' && Buffer.byteLength(body.password) > 300) fields.password = 'password must be at most 300 bytes';
+  if (Object.keys(fields).length) throw new ApiError(400, 'VALIDATION_FAILED', 'Validation failed', { fields });
+  const norm = (list) => [...new Set((list ?? []).map((a) => String(a).trim().toLowerCase()).filter(Boolean))].slice(0, 10);
+  // password: omitted keeps it, "" clears it, a value replaces it.
+  const password = body.password === undefined ? db.mailSettings.password : body.password === '' ? null : body.password;
+  db.mailSettings = {
+    ...db.mailSettings,
+    enabled: !!body.enabled,
+    host: String(body.host).toLowerCase(),
+    port: Number(body.port),
+    secure: !!body.secure,
+    username: body.username ?? '',
+    password,
+    fromName: body.fromName ?? '',
+    fromAddress: String(body.fromAddress ?? '').toLowerCase(),
+    recipients: { membership: norm(body.recipients?.membership), volunteer: norm(body.recipients?.volunteer), contact: norm(body.recipients?.contact) },
+    ackEnabled: !!body.ackEnabled,
+    updatedAt: now(),
+    updatedBy: actor.email,
+  };
+  recordAudit(actor, 'mail-setting.update', 'mail-settings', null);
+  sendJson(res, 200, mailSettingsDto(db.mailSettings));
+});
+
+// Uses the SAVED settings. 5/min → 429. A host containing "fail", or no password, simulates an
+// SMTP rejection (the API returns the SMTP server's own message, never a stack).
+on('POST', '/admin/mail-settings/test', (req, res, { body }) => {
+  const actor = requireAuth(req, 'admin');
+  const cutoff = Date.now() - 60000;
+  while (mailTestCalls.length && mailTestCalls[0] < cutoff) mailTestCalls.shift();
+  if (mailTestCalls.length >= 5) throw new ApiError(429, 'TOO_MANY_REQUESTS', 'ThrottlerException: Too Many Requests');
+  mailTestCalls.push(Date.now());
+  if (!body?.to || hasCrLf(body.to) || !/^[^@\s]+@[^@\s]+$/.test(body.to)) {
+    throw new ApiError(400, 'VALIDATION_FAILED', 'Validation failed', { fields: { to: 'to must be an email' } });
+  }
+  recordAudit(actor, 'mail-settings.test', 'mail-settings', null);
+  if (!db.mailSettings.password) {
+    sendJson(res, 200, { ok: false, error: 'Invalid login: 535 5.7.8 Error: authentication failed' });
+    return;
+  }
+  if (db.mailSettings.host.includes('fail')) {
+    sendJson(res, 200, { ok: false, error: `getaddrinfo ENOTFOUND ${db.mailSettings.host}` });
+    return;
+  }
+  sendJson(res, 200, { ok: true });
+});
+
+on('GET', '/admin/mail-log', (req, res, { query }) => {
+  requireAuth(req, 'admin');
+  let items = [...db.mailLogs].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  if (query.status) items = items.filter((l) => l.status === query.status);
+  if (query.kind) items = items.filter((l) => l.kind === query.kind);
+  sendJson(res, 200, paged(items, query.page, query.size ?? 20));
+});
+
+on('POST', '/admin/mail-log/:id/retry', (req, res, { params }) => {
+  const actor = requireAuth(req, 'admin');
+  const row = db.mailLogs.find((l) => l.id === params.id);
+  if (!row) throw new ApiError(404, 'NOT_FOUND', 'Mail log entry not found');
+  if (row.status === 'sent') throw new ApiError(409, 'ALREADY_SENT', 'This message was already sent');
+  if (!db.mailSettings.enabled) throw new ApiError(409, 'MAIL_DISABLED', 'Mail is disabled');
+  row.attempts += 1;
+  if (db.mailSettings.password && !db.mailSettings.host.includes('fail')) {
+    Object.assign(row, { status: 'sent', sentAt: now(), lastError: null });
+  } else {
+    Object.assign(row, { status: 'failed', lastError: 'Invalid login: 535 5.7.8 Error: authentication failed' });
+  }
+  recordAudit(actor, 'mail-log.retry', 'mail-log', row.id);
+  sendJson(res, 200, row);
+});
+
+// ---- generic admin settings (PATCH /admin/settings has been in the real API since Session 2) ----
+/** Per-key validation (BE-3 adds org.location and licence.number). */
+const settingValidators = {};
+
+on('GET', '/admin/settings', (req, res) => {
+  requireAuth(req);
+  sendJson(res, 200, db.settings);
+});
+
+on('PATCH', '/admin/settings', (req, res, { body }) => {
+  const actor = requireAuth(req);
+  if (!body?.key || typeof body.value !== 'object' || body.value === null) {
+    throw new ApiError(400, 'VALIDATION_FAILED', 'Validation failed', { fields: { value: 'value must be an object' } });
+  }
+  settingValidators[body.key]?.(body.value);
+  db.settings[body.key] = body.value;
+  recordAudit(actor, 'setting.update', 'settings', body.key);
+  res.writeHead(200);
+  res.end();
+});
+
+// ---------------------------------------------------------------------------
 // HTTP plumbing: JSON body parsing, a tiny multipart/form-data parser (upload only), cookies.
 // ---------------------------------------------------------------------------
 
@@ -1346,7 +1562,7 @@ const server = createServer((req, res) => {
   res.setHeader('Access-Control-Allow-Origin', req.headers.origin ?? '*');
   res.setHeader('Access-Control-Allow-Credentials', 'true');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PATCH, DELETE, OPTIONS');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
   if (req.method === 'OPTIONS') {
     res.writeHead(204);
     res.end();

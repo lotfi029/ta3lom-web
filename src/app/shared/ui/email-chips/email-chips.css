@@ -1,0 +1,87 @@
+.chips-field {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: 44px;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r);
+  background: var(--c-surface);
+}
+
+.chips-field.has-error {
+  border-color: var(--c-danger);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding-inline: var(--space-3) 0;
+  border-radius: var(--rp);
+  background: var(--c-tint);
+  color: var(--c-accent-strong);
+  font-size: 0.85rem;
+}
+
+/* 44px target on a small chip: the button is the full chip height and 44px wide. */
+.chip-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--rp);
+  background: none;
+  color: inherit;
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+
+.chip-remove:hover {
+  background: var(--c-tint-2);
+}
+
+/* The input fills what is left of the row, and wraps to its own line when there's no room. */
+.chips-field input {
+  flex: 1 1 12rem;
+  min-inline-size: 0;
+  min-block-size: 40px;
+  border: 0;
+  background: none;
+  color: var(--c-text);
+  font: inherit;
+  font-size: 0.95rem;
+}
+
+/* The input keeps the site's standard focus ring (base.css input:focus-visible). */
+
+.chips-hint {
+  margin-block: var(--space-1) 0;
+  font-size: 0.8rem;
+  color: var(--c-muted);
+  max-width: none;
+}
+
+.chips-error {
+  margin: 0;
+  color: var(--c-danger);
+  font-size: 0.85rem;
+  max-width: none;
+}
+
+.chips-error:empty {
+  display: none;
+}

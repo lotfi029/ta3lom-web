@@ -25,6 +25,15 @@
   </div>
 }
 
+@if (isAdmin() && failedMailCount() > 0) {
+  <div class="adm-note warn mail-failed">
+    <p>
+      ⚠️ {{ failedMailMessage(failedMailCount()) }}
+      <a routerLink="/admin/mail-log">{{ i18n.pick('افتح سجل البريد', 'Open the mail log') }}</a>
+    </p>
+  </div>
+}
+
 <div class="panel">
   <h2>{{ rebuildTitle }}</h2>
   <p class="explanation">{{ rebuildExplanation }}</p>

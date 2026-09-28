@@ -796,7 +796,7 @@ html[dir='rtl'] .marquee .track {
 }
 
 /**
- * Forms (Part 9). Global because the three submission forms — volunteer, media membership
+ * Forms (Part 9). Global because the three submission forms — volunteer, association membership
  * and contact — repeat the same field/label/error shape, and every field carries a real
  * <label> (BR-10's rationale: the old site's forms had eight fields with no labels at all).
  */

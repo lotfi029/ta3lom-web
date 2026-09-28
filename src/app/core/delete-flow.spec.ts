@@ -123,4 +123,37 @@ describe('createDeleteFlow', () => {
 
     expect(remove).not.toHaveBeenCalled();
   });
+
+  /**
+   * CR-01: a membership field's 409 references APPLICATIONS — personal data — so the API sends
+   * `{ count, submissionIds }` instead of a list. The flow must surface the count, must not keep the
+   * ids anywhere a template could render them (PDPL), and must use the screen's own advice.
+   */
+  it('handles the { count, submissionIds } IN_USE shape: count kept, ids never exposed', async () => {
+    const i18n = setup('en');
+    const ids = ['s1', 's2', 's3'];
+    const remove = vi.fn().mockRejectedValue(httpError(409, { code: 'IN_USE', references: { count: 25, submissionIds: ids } }));
+    const flow = createDeleteFlow<{ id: string }>(remove, i18n, {
+      inUseMessage: (count) => `Used by ${count} applications — unpublish it instead.`,
+    });
+
+    flow.request({ id: 'field-1' });
+    await flow.confirm();
+
+    expect(flow.target()).toEqual({ id: 'field-1' });
+    expect(flow.referenceCount()).toBe(25);
+    expect(flow.references()).toBeNull();
+    expect(flow.error()).toBe('Used by 25 applications — unpublish it instead.');
+    expect(JSON.stringify({ e: flow.error(), r: flow.references(), c: flow.referenceCount() })).not.toContain('s1');
+  });
+
+  it('counts the list shape too, and falls back to the generic IN_USE text without an override', async () => {
+    const i18n = setup('en');
+    const refs = [{ entity: 'x', id: '1', titleAr: 'أ', relation: 'r' }, { entity: 'x', id: '2', titleAr: 'ب', relation: 'r' }];
+    const flow = createDeleteFlow<{ id: string }>(vi.fn().mockRejectedValue(httpError(409, { code: 'IN_USE', references: refs })), i18n);
+    flow.request({ id: 'a' });
+    await flow.confirm();
+    expect(flow.referenceCount()).toBe(2);
+    expect(flow.error()).toBe('In use by 2 item(s) — reassign them first.');
+  });
 });

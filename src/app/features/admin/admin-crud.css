@@ -1,0 +1,116 @@
+/*
+ * Shared by the CR-01 admin screens (membership fields, mail, licences, feedback, job titles) —
+ * the editor bits the older screens each carried a copy of (documents.css, partners.css …).
+ * Component-scoped like any styleUrl: each screen lists this file first, then its own.
+ */
+.field-hint {
+  font-size: 0.8rem;
+  color: var(--c-muted);
+  margin: var(--space-1) 0 0;
+  max-width: none;
+}
+
+.muted {
+  display: block;
+  color: var(--c-muted);
+  font-size: 0.8rem;
+}
+
+.row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  white-space: nowrap;
+}
+
+.check-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 0.9rem;
+  min-block-size: 44px;
+}
+
+.check.disabled {
+  color: var(--c-muted);
+}
+
+.panel {
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--rc);
+  padding: var(--space-5);
+  margin-block-end: var(--space-5);
+}
+
+.panel > h2 {
+  font-size: 1.05rem;
+  margin-block-end: var(--space-2);
+}
+
+.panel > .panel-lede {
+  color: var(--c-muted);
+  font-size: 0.88rem;
+  margin-block-end: var(--space-4);
+  max-width: 70ch;
+}
+
+.list-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  inline-size: 100%;
+}
+
+.list-row .grow {
+  flex: 1 1 14rem;
+  min-inline-size: 0;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin-block-end: var(--space-5);
+}
+
+.filters label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 0.9rem;
+  max-inline-size: 100%;
+}
+
+.filters select {
+  /* A long option ("Applicant acknowledgement — membership") would otherwise size the select past
+     a 320px screen. */
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 44px;
+  padding-inline: var(--space-3);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r);
+  background: var(--c-surface);
+  color: var(--c-text);
+  font: inherit;
+}
+
+.pdpl-notice {
+  background: var(--c-gold-tint);
+  border-radius: var(--r);
+  padding: var(--space-4) var(--space-5);
+  margin-block-end: var(--space-5);
+  color: var(--c-warn-text);
+  font-size: 0.9rem;
+  max-width: none;
+}

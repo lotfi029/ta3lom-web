@@ -2,6 +2,7 @@ import { HttpClient, httpResource } from '@angular/common/http';
 import { Injectable, computed, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { API_URL } from '../../core/api.token';
+import type { Schemas } from '../../core/api-schemas';
 import { refreshAfterHydration } from '../../core/refresh-after-hydration';
 
 /**
@@ -20,20 +21,14 @@ export interface VolunteerPayload {
   elapsedMs: number;
 }
 
-export interface MembershipPayload {
-  name: string;
-  organisation: string;
-  role?: string;
-  email: string;
-  phone?: string;
-  website: string;
-  elapsedMs: number;
-}
+/** CR-01 BE-2: `organisation` optional, `fieldId` + `notes` new. The form ALWAYS sends `fieldId`
+ *  (the API only enforces it once MEMBERSHIP_FIELD_REQUIRED is flipped after this deploy). */
+export type MembershipPayload = Schemas['MembershipSubmissionDto'];
 
-/**
- * One bilingual list row. Volunteering areas and membership benefits are stored identically, so
- * they share a shape rather than duplicating one.
- */
+/** One published membership field — GET /membership/fields, `{ items }`, sorted, no paging. */
+export type MembershipField = Schemas['MembershipFieldDto'];
+
+/** One bilingual list row, as the admin-managed volunteering areas are stored. */
 export interface BilingualItem {
   ar: string;
   en: string;
@@ -41,9 +36,6 @@ export interface BilingualItem {
 
 /** A volunteering area, as stored under the `volunteer.areas` setting. */
 export type VolunteerArea = BilingualItem;
-
-/** A membership benefit, as stored under the `membership.benefits` setting. */
-export type MembershipBenefit = BilingualItem;
 
 /**
  * `Setting.value` is a Json column, so the areas live inside it as `{ items: [...] }` — an OBJECT
@@ -56,7 +48,6 @@ export type SettingsMap = Record<
 >;
 
 export const VOLUNTEER_AREAS_KEY = 'volunteer.areas';
-export const MEMBERSHIP_BENEFITS_KEY = 'membership.benefits';
 
 /** FR-26 / FR-27 — both public write endpoints from ta3lom-api's submissions module. */
 @Injectable({ providedIn: 'root' })
@@ -72,14 +63,14 @@ export class GetInvolvedData {
   readonly volunteerAreas = computed<VolunteerArea[]>(() => this.listSetting(VOLUNTEER_AREAS_KEY));
 
   /**
-   * The benefits listed in the membership page's aside. Editable for the same reason the areas
-   * are: the prototype hardcodes four, and changing them should not need a developer. An empty
-   * list simply renders no list — the page still works.
+   * CR-01 FE-2: the fields an applicant chooses between (they replace the old `membership.benefits`
+   * list, which this app no longer reads — the API drops that key after this deploy). Admin-managed
+   * at /admin/membership-fields; published only, already sorted.
    */
-  readonly membershipBenefits = computed<MembershipBenefit[]>(() => this.listSetting(MEMBERSHIP_BENEFITS_KEY));
+  readonly membershipFields = httpResource<Schemas['MembershipFieldListDto']>(() => `${this.api}/membership/fields`);
 
   constructor() {
-    refreshAfterHydration(this.settings);
+    refreshAfterHydration(this.settings, this.membershipFields);
   }
 
   private listSetting(key: string): BilingualItem[] {

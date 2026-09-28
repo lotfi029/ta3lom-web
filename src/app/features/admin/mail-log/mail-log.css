@@ -1,0 +1,56 @@
+.settings-link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  margin-inline-start: auto;
+  color: var(--c-link);
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+.addresses,
+.error-cell {
+  font-size: 0.82rem;
+  overflow-wrap: anywhere;
+  min-inline-size: 10rem;
+}
+
+.error-cell {
+  color: var(--c-text-2);
+  text-align: start;
+}
+
+/* Status as a pill, and never colour alone — each state has its own word. */
+.mail-status {
+  display: inline-block;
+  padding: 2px var(--space-3);
+  border-radius: var(--rp);
+  border: 1px solid transparent;
+  font-size: 0.75rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.mail-status.sent {
+  background: var(--c-tint);
+  color: var(--c-accent-strong);
+}
+
+.mail-status.pending {
+  background: var(--c-surface-3);
+  color: var(--c-text-2);
+}
+
+.mail-status.failed {
+  border-color: var(--c-danger);
+  color: var(--c-danger);
+}
+
+.row-message {
+  margin: var(--space-1) 0 0;
+  font-size: 0.8rem;
+  color: var(--c-text-2);
+  max-width: 24ch;
+}

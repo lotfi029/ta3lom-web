@@ -1,0 +1,128 @@
+<ta-admin-page-header [heading]="title" [description]="lede" [addLabel]="i18n.pick('+ مجال', '+ Field')" (add)="startCreate()" />
+
+<ta-dialog [open]="isOpen()" labelledBy="mf-editor-title" (closed)="close()">
+  @if (isOpen()) {
+    <section class="edbox">
+      <h2 class="edbox-title" id="mf-editor-title">{{ editing() ? editTitle : newTitle }}</h2>
+      <form class="form edgrid" [formRoot]="fieldForm" (submit)="onSubmit()">
+        @if (fieldForm().errors().length > 0) {
+          <p class="form-banner full" role="alert">{{ fieldForm().errors()[0].message }}</p>
+        }
+
+        <div class="field">
+          <label for="mf-name-ar">{{ i18n.pick('الاسم (عربي)', 'Name (Arabic)') }} <span class="req" aria-hidden="true">*</span></label>
+          <input
+            id="mf-name-ar"
+            type="text"
+            [formField]="fieldForm.nameAr"
+            aria-required="true"
+            [attr.aria-invalid]="fieldForm.nameAr().touched() && !fieldForm.nameAr().valid()"
+            [attr.aria-describedby]="fieldForm.nameAr().touched() && !fieldForm.nameAr().valid() ? 'mf-name-ar-error' : null"
+          />
+          <ul class="field-errors" id="mf-name-ar-error" aria-live="polite">
+            @if (fieldForm.nameAr().touched() && !fieldForm.nameAr().valid()) {
+              @for (err of fieldForm.nameAr().errors(); track $index) {
+                <li>{{ err.message }}</li>
+              }
+            }
+          </ul>
+        </div>
+
+        <div class="field">
+          <label for="mf-name-en">{{ i18n.pick('الاسم (English)', 'Name (English)') }}</label>
+          <input id="mf-name-en" type="text" dir="ltr" [formField]="fieldForm.nameEn" />
+          <p class="field-hint">{{ i18n.pick('إن تُرك فارغًا تعرض النسخة الإنجليزية الاسم العربي.', 'Left empty, the English site shows the Arabic name.') }}</p>
+        </div>
+
+        <div class="field">
+          <label for="mf-desc-ar">{{ i18n.pick('الوصف (عربي)', 'Description (Arabic)') }}</label>
+          <textarea id="mf-desc-ar" rows="3" [formField]="fieldForm.descAr"></textarea>
+          <p class="field-hint">{{ i18n.pick('نص عادي يظهر تحت اسم المجال في بطاقته.', 'Plain text, shown under the field name on its card.') }}</p>
+        </div>
+
+        <div class="field">
+          <label for="mf-desc-en">{{ i18n.pick('الوصف (English)', 'Description (English)') }}</label>
+          <textarea id="mf-desc-en" rows="3" dir="ltr" [formField]="fieldForm.descEn"></textarea>
+        </div>
+
+        <div class="check-row full">
+          <label class="check">
+            <input type="checkbox" [formField]="fieldForm.published" />
+            {{ i18n.pick('منشور — يظهر في نموذج العضوية', 'Published — shown on the membership form') }}
+          </label>
+        </div>
+
+        <div class="full edbox-foot">
+          <ta-button type="button" variant="ghost" size="sm" (click)="close()">{{ i18n.pick('إلغاء', 'Cancel') }}</ta-button>
+          <ta-button type="submit" variant="primary" size="sm" [loading]="saving()">{{ i18n.pick('حفظ', 'Save') }}</ta-button>
+        </div>
+      </form>
+    </section>
+  }
+</ta-dialog>
+
+<ta-resource-state [loading]="data.list.isLoading() && !data.list.value()" [error]="!!data.list.error()" (retry)="data.list.reload()">
+  @if ((data.list.value()?.items ?? []).length === 0) {
+    <p class="state">{{ i18n.pick('لا توجد مجالات بعد — أضف أول مجال ليظهر في النموذج.', 'No fields yet — add the first one to show it on the form.') }}</p>
+  } @else {
+    <ta-reorder-list [items]="data.list.value()!.items" [caption]="title" (reordered)="onReorder($event)">
+      <ng-template #item let-field>
+        <div class="list-row">
+          <div class="grow">
+            <b>{{ field.nameAr }}</b>
+            <span class="muted">{{ field.nameEn || i18n.pick('لا يوجد اسم إنجليزي', 'No English name') }}</span>
+            @if (field.descAr) {
+              <span class="muted desc">{{ field.descAr }}</span>
+            }
+          </div>
+          <ta-status-pill [state]="field.published ? 'published' : 'draft'" />
+          <div class="row-actions">
+            <button type="button" class="link-btn" [attr.aria-label]="i18n.pick('تعديل ' + field.nameAr, 'Edit ' + name(field))" (click)="startEdit(field)">
+              {{ i18n.pick('تعديل', 'Edit') }}
+            </button>
+            <button
+              type="button"
+              class="link-btn"
+              [attr.aria-label]="(field.published ? i18n.pick('إلغاء نشر ', 'Unpublish ') : i18n.pick('نشر ', 'Publish ')) + name(field)"
+              (click)="togglePublished(field)"
+            >
+              {{ field.published ? i18n.pick('إلغاء النشر', 'Unpublish') : i18n.pick('نشر', 'Publish') }}
+            </button>
+            <button type="button" class="link-btn danger" [attr.aria-label]="i18n.pick('حذف ' + field.nameAr, 'Delete ' + name(field))" (click)="requestDelete(field)">
+              {{ i18n.pick('حذف', 'Delete') }}
+            </button>
+          </div>
+        </div>
+      </ng-template>
+    </ta-reorder-list>
+  }
+</ta-resource-state>
+
+<ta-dialog [open]="deleteTarget() !== null" labelledBy="del-mf-title" (closed)="cancelDelete()">
+  @if (deleteTarget(); as target) {
+    <div class="modal-box">
+      @if (deleteBlocked() !== null) {
+        <h2 id="del-mf-title">{{ i18n.pick('لا يمكن حذف هذا المجال', "This field can't be deleted") }}</h2>
+        <p class="form-banner" role="alert">{{ deleteError() }}</p>
+        <div class="dialog-actions">
+          <ta-button type="button" variant="ghost" size="sm" (click)="cancelDelete()">{{ i18n.pick('إغلاق', 'Close') }}</ta-button>
+          @if (target.published) {
+            <ta-button type="button" variant="primary" size="sm" (click)="unpublishInstead()">{{ i18n.pick('ألغِ النشر', 'Unpublish it') }}</ta-button>
+          }
+        </div>
+      } @else {
+        <h2 id="del-mf-title">{{ i18n.pick('حذف المجال؟', 'Delete this field?') }}</h2>
+        <p>
+          {{ i18n.pick('سيُحذف «' + target.nameAr + '» نهائيًا. لا يمكن التراجع عن هذا الإجراء.', 'This will permanently delete "' + name(target) + '". This cannot be undone.') }}
+        </p>
+        @if (deleteError(); as message) {
+          <p class="form-banner" role="alert">{{ message }}</p>
+        }
+        <div class="dialog-actions">
+          <ta-button type="button" variant="ghost" size="sm" (click)="cancelDelete()">{{ i18n.pick('إلغاء', 'Cancel') }}</ta-button>
+          <ta-button type="button" variant="primary" size="sm" [loading]="deleting()" (click)="confirmDelete()">{{ i18n.pick('حذف', 'Delete') }}</ta-button>
+        </div>
+      }
+    </div>
+  }
+</ta-dialog>

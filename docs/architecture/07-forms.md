@@ -138,7 +138,7 @@ Non-negotiable, and the source of most form accessibility failures:
 |---|---|---|
 | Contact | `POST /submissions/contact` | name, email, phone?, message type, message |
 | Volunteer | `POST /submissions/volunteer` | name, phone, email?, city?, area, weekly hours? |
-| Media membership | `POST /submissions/membership` | name, organisation, role?, email, phone? |
+| Association membership (CR-01; was "Media membership") | `POST /submissions/membership` | name, organisation?, role?, email, phone?, fieldId (always sent), notes? (≤ 1000) |
 | Donation | `POST /donations/intent` | type, amount — **Phase 6, blocked** |
 
 All three submission forms carry two anti-abuse fields the visitor never sees:

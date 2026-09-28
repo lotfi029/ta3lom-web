@@ -1,12 +1,11 @@
 import { Injectable } from '@angular/core';
 import { AdminSubmissionKindData } from './admin-submission-kind.data';
 
-/** The benefits listed in the public media-membership page's sidebar. */
-export const MEMBERSHIP_BENEFITS_KEY = 'membership.benefits';
-
 /**
- * Media-membership submissions for /admin/membership — the sibling of AdminVolunteersData.
- * The benefits editor on that screen goes through SettingsData, same as the volunteering areas.
+ * Association-membership applications (CR-01; was "media membership") for /admin/membership — the
+ * sibling of AdminVolunteersData. The old benefits editor (the `membership.benefits` setting) is
+ * gone: the applicant now picks a field (AdminMembershipFieldsData), and the API drops that key
+ * after this deploy.
  */
 @Injectable({ providedIn: 'root' })
 export class AdminMembershipData extends AdminSubmissionKindData {

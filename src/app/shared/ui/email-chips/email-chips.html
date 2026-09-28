@@ -1,0 +1,33 @@
+<div class="chips-field" [class.has-error]="error()">
+  @if (emails().length > 0) {
+    <ul class="chips" [attr.aria-label]="label()">
+      @for (email of emails(); track email) {
+        <li class="chip">
+          <span dir="ltr">{{ email }}</span>
+          <button type="button" class="chip-remove" [attr.aria-label]="removeLabel(email)" (click)="remove(email)">
+            <span aria-hidden="true">×</span>
+          </button>
+        </li>
+      }
+    </ul>
+  }
+  <input
+    #box
+    type="email"
+    dir="ltr"
+    autocomplete="off"
+    [id]="inputId()"
+    [value]="draft()"
+    [disabled]="full()"
+    [attr.aria-describedby]="inputId() + '-hint ' + inputId() + '-error'"
+    [attr.aria-invalid]="error() ? 'true' : null"
+    (input)="draft.set($any($event.target).value)"
+    (keydown)="onKeydown($event)"
+    (paste)="onPaste($event)"
+    (blur)="commit()"
+  />
+</div>
+<p class="chips-hint" [id]="inputId() + '-hint'">
+  <span class="mono" dir="ltr">{{ counter() }}</span> — {{ full() ? fullHint : addHint }}
+</p>
+<p class="chips-error" [id]="inputId() + '-error'" aria-live="polite">{{ error() }}</p>

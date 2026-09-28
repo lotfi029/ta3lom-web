@@ -1,0 +1,207 @@
+<ta-admin-page-header [heading]="title" [description]="lede" />
+
+<ta-resource-state [loading]="data.settings.isLoading() && !data.settings.value()" [error]="!!data.settings.error()" (retry)="data.settings.reload()">
+  <form class="form mail-form" [formRoot]="mailForm" (submit)="save()">
+    @if (mailForm().errors().length > 0) {
+      <p class="form-banner" role="alert">{{ mailForm().errors()[0].message }}</p>
+    }
+
+    <!-- Status -->
+    <section class="panel" aria-labelledby="mail-status-title">
+      <h2 id="mail-status-title">{{ i18n.pick('الحالة', 'Status') }}</h2>
+      <label class="check">
+        <input type="checkbox" [formField]="mailForm.enabled" />
+        {{ i18n.pick('تفعيل إرسال البريد', 'Send email') }}
+      </label>
+      <p class="field-hint">
+        {{ i18n.pick('عند التعطيل تُحفظ الطلبات كالمعتاد لكن لا يُرسل أي بريد.', 'While off, applications are still stored — no email is sent.') }}
+        {{ updatedLine() }}
+        <a routerLink="/admin/mail-log">{{ i18n.pick('سجل البريد', 'Mail log') }}</a>
+      </p>
+    </section>
+
+    <!-- SMTP server -->
+    <section class="panel" aria-labelledby="mail-smtp-title">
+      <div class="panel-head">
+        <h2 id="mail-smtp-title">{{ i18n.pick('خادم SMTP', 'SMTP server') }}</h2>
+        <ta-button type="button" variant="lite" size="sm" (click)="hostingerPreset()">{{ i18n.pick('إعدادات Hostinger', 'Hostinger preset') }}</ta-button>
+      </div>
+      <div class="edgrid">
+        <div class="field">
+          <label for="mail-host">{{ i18n.pick('الخادم', 'Host') }} <span class="req" aria-hidden="true">*</span></label>
+          <input
+            id="mail-host"
+            type="text"
+            dir="ltr"
+            autocomplete="off"
+            spellcheck="false"
+            [formField]="mailForm.host"
+            aria-required="true"
+            [attr.aria-invalid]="mailForm.host().touched() && !mailForm.host().valid()"
+            [attr.aria-describedby]="mailForm.host().touched() && !mailForm.host().valid() ? 'mail-host-error' : null"
+          />
+          <ul class="field-errors" id="mail-host-error" aria-live="polite">
+            @if (mailForm.host().touched() && !mailForm.host().valid()) {
+              @for (err of mailForm.host().errors(); track $index) {
+                <li>{{ err.message }}</li>
+              }
+            }
+          </ul>
+        </div>
+
+        <div class="field">
+          <label for="mail-port">{{ i18n.pick('المنفذ', 'Port') }}</label>
+          <select id="mail-port" dir="ltr" [formField]="mailForm.port">
+            @for (port of ports; track port) {
+              <option [value]="port">{{ port }}</option>
+            }
+          </select>
+        </div>
+
+        <fieldset class="field full security">
+          <legend>{{ i18n.pick('التشفير', 'Security') }}</legend>
+          <label class="check">
+            <input type="radio" name="mail-secure" [checked]="model().secure" (change)="setSecure(true)" />
+            <span>SSL/TLS <span class="muted inline">{{ i18n.pick('(المنفذ 465)', '(port 465)') }}</span></span>
+          </label>
+          <label class="check">
+            <input type="radio" name="mail-secure" [checked]="!model().secure" (change)="setSecure(false)" />
+            <span>STARTTLS <span class="muted inline">{{ i18n.pick('(المنفذ 587، التشفير إلزامي)', '(port 587, encryption required)') }}</span></span>
+          </label>
+        </fieldset>
+
+        <div class="field">
+          <label for="mail-user">{{ i18n.pick('اسم المستخدم', 'Username') }}</label>
+          <input id="mail-user" type="text" dir="ltr" autocomplete="off" spellcheck="false" [formField]="mailForm.username" />
+          <p class="field-hint">{{ i18n.pick('عادةً عنوان صندوق البريد نفسه.', 'Usually the mailbox address itself.') }}</p>
+        </div>
+
+        <!-- Write-only (ADR-009): never prefilled, never echoed. -->
+        <div class="field">
+          @if (changingPassword()) {
+            <label for="mail-password">{{ i18n.pick('كلمة المرور الجديدة', 'New password') }}</label>
+            <input
+              id="mail-password"
+              type="password"
+              dir="ltr"
+              autocomplete="new-password"
+              [value]="newPassword()"
+              (input)="newPassword.set($any($event.target).value)"
+              aria-describedby="mail-password-hint"
+            />
+            <p class="field-hint" id="mail-password-hint">
+              {{ hasPassword()
+                ? i18n.pick('تستبدل الكلمة المحفوظة عند الحفظ. اتركها فارغة للإبقاء عليها.', 'Replaces the saved one when you save. Leave empty to keep it.')
+                : i18n.pick('تُحفظ مشفّرة ولا تُعرض مرة أخرى.', 'Stored encrypted and never shown again.') }}
+            </p>
+            @if (hasPassword()) {
+              <button type="button" class="link-btn" (click)="cancelChangePassword()">{{ i18n.pick('إلغاء التغيير', 'Keep the saved password') }}</button>
+            }
+          } @else {
+            <span class="label-like" id="mail-password-label">{{ i18n.pick('كلمة المرور', 'Password') }}</span>
+            <div class="password-state">
+              @if (hasPassword()) {
+                <span class="saved-chip">{{ i18n.pick('محفوظة', 'Saved') }}</span>
+              } @else {
+                <span class="muted inline">{{ i18n.pick('لا توجد كلمة مرور محفوظة', 'No password saved') }}</span>
+              }
+              <ta-button type="button" variant="ghost" size="sm" (click)="startChangePassword()">
+                {{ hasPassword() ? i18n.pick('تغيير', 'Change') : i18n.pick('إضافة كلمة مرور', 'Add a password') }}
+              </ta-button>
+            </div>
+          }
+        </div>
+      </div>
+    </section>
+
+    <!-- Sender -->
+    <section class="panel" aria-labelledby="mail-sender-title">
+      <h2 id="mail-sender-title">{{ i18n.pick('المرسل', 'Sender') }}</h2>
+      <div class="edgrid">
+        <div class="field">
+          <label for="mail-from-name">{{ i18n.pick('اسم المرسل', 'From name') }} <span class="req" aria-hidden="true">*</span></label>
+          <input
+            id="mail-from-name"
+            type="text"
+            [formField]="mailForm.fromName"
+            aria-required="true"
+            [attr.aria-invalid]="mailForm.fromName().touched() && !mailForm.fromName().valid()"
+            [attr.aria-describedby]="mailForm.fromName().touched() && !mailForm.fromName().valid() ? 'mail-from-name-error' : null"
+          />
+          <ul class="field-errors" id="mail-from-name-error" aria-live="polite">
+            @if (mailForm.fromName().touched() && !mailForm.fromName().valid()) {
+              @for (err of mailForm.fromName().errors(); track $index) {
+                <li>{{ err.message }}</li>
+              }
+            }
+          </ul>
+        </div>
+        <div class="field">
+          <label for="mail-from-address">{{ i18n.pick('بريد المرسل', 'From address') }} <span class="req" aria-hidden="true">*</span></label>
+          <input
+            id="mail-from-address"
+            type="email"
+            dir="ltr"
+            [formField]="mailForm.fromAddress"
+            aria-required="true"
+            [attr.aria-invalid]="mailForm.fromAddress().touched() && !mailForm.fromAddress().valid()"
+            [attr.aria-describedby]="mailForm.fromAddress().touched() && !mailForm.fromAddress().valid() ? 'mail-from-address-error' : null"
+          />
+          <ul class="field-errors" id="mail-from-address-error" aria-live="polite">
+            @if (mailForm.fromAddress().touched() && !mailForm.fromAddress().valid()) {
+              @for (err of mailForm.fromAddress().errors(); track $index) {
+                <li>{{ err.message }}</li>
+              }
+            }
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Recipients -->
+    <section class="panel" aria-labelledby="mail-recipients-title">
+      <h2 id="mail-recipients-title">{{ i18n.pick('المستلمون', 'Recipients') }}</h2>
+      <p class="panel-lede">{{ i18n.pick('من يستلم كل نوع من الطلبات — حتى 10 عناوين لكل نوع.', 'Who receives each kind of application — up to 10 addresses each.') }}</p>
+      @for (item of recipientKinds; track item.kind) {
+        <div class="field">
+          <label [for]="'mail-rcpt-' + item.kind">{{ item.label }}</label>
+          <ta-email-chips [inputId]="'mail-rcpt-' + item.kind" [label]="item.label" [(emails)]="recipients[item.kind]" />
+        </div>
+      }
+    </section>
+
+    <!-- Applicant acknowledgement -->
+    <section class="panel" aria-labelledby="mail-ack-title">
+      <h2 id="mail-ack-title">{{ i18n.pick('إشعار المتقدّم', 'Applicant acknowledgement') }}</h2>
+      <label class="check">
+        <input type="checkbox" [formField]="mailForm.ackEnabled" />
+        {{ i18n.pick('إرسال رسالة تأكيد استلام للمتقدّم', 'Send the applicant a "we received it" email') }}
+      </label>
+      <p class="field-hint">{{ i18n.pick('نص ثابت يتضمن اسم المتقدّم فقط.', 'A fixed text that includes only the applicant’s name.') }}</p>
+    </section>
+
+    <div class="save-row">
+      <ta-button type="submit" variant="primary" [loading]="saving() && !testing()">{{ i18n.pick('حفظ', 'Save') }}</ta-button>
+    </div>
+
+    <!-- Test -->
+    <section class="panel test-panel" aria-labelledby="mail-test-title">
+      <h2 id="mail-test-title">{{ i18n.pick('رسالة تجريبية', 'Test message') }}</h2>
+      <p class="panel-lede">
+        {{ i18n.pick('تُرسل بالإعدادات المحفوظة، لذا يُحفظ النموذج أولًا. تعمل حتى والبريد معطّل.', 'Sent with the SAVED settings, so the form is saved first. Works even while mail is off.') }}
+      </p>
+      <div class="test-row">
+        <div class="field grow">
+          <label for="mail-test-to">{{ i18n.pick('أرسل إلى', 'Send to') }}</label>
+          <input id="mail-test-to" type="email" dir="ltr" [value]="testTo()" (input)="testTo.set($any($event.target).value)" />
+        </div>
+        <ta-button type="button" variant="cta" [loading]="testing()" (click)="saveThenTest()">
+          {{ i18n.pick('احفظ ثم أرسل رسالة تجريبية', 'Save, then send a test') }}
+        </ta-button>
+      </div>
+      <p class="test-result" [class.ok]="testResult()?.ok" [class.bad]="testResult() && !testResult()!.ok" role="status" aria-live="polite">
+        {{ testResult()?.message }}
+      </p>
+    </section>
+  </form>
+</ta-resource-state>

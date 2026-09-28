@@ -1,0 +1,21 @@
+.notes-cell {
+  min-inline-size: 12rem;
+}
+
+.note-preview {
+  display: block;
+  color: var(--c-text-2);
+  font-size: 0.85rem;
+}
+
+.notes-box {
+  max-inline-size: 560px;
+}
+
+/* An applicant's own words: keep their line breaks, wrap anything long. */
+.note-full {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--c-text);
+  max-width: none;
+}
