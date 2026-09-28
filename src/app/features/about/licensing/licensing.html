@@ -44,11 +44,11 @@
           @if (data.fileHref(primary); as href) {
             <div class="band-actions">
               @if (isImage(primary)) {
-                <button type="button" class="btn-like primary" [attr.aria-label]="viewLabel(primary)" (click)="viewing.set(primary)">
+                <button type="button" class="btn-like primary" [attr.aria-label]="bandViewLabel(primary)" (click)="viewing.set(primary)">
                   {{ i18n.pick('عرض الوثيقة', 'View document') }}
                 </button>
               } @else {
-                <a class="btn-like primary" [href]="href" target="_blank" rel="noopener noreferrer" [attr.aria-label]="viewLabel(primary) + i18n.pick(' (تفتح في نافذة جديدة)', ' (opens in a new tab)')">
+                <a class="btn-like primary" [href]="href" target="_blank" rel="noopener noreferrer" [attr.aria-label]="bandViewLabel(primary) + i18n.pick(' (تفتح في نافذة جديدة)', ' (opens in a new tab)')">
                   {{ i18n.pick('عرض الوثيقة', 'View document') }}
                 </a>
               }
@@ -109,7 +109,7 @@
                       </a>
                     }
                     <button type="button" class="action" [attr.aria-label]="downloadLabel(license)" [attr.aria-busy]="downloading() === license.id ? 'true' : null" (click)="download(license)">
-                      {{ i18n.pick('تحميل', 'Download') }} ↓
+                      {{ i18n.pick('تحميل', 'Download') }} <span aria-hidden="true">↓</span>
                     </button>
                   </div>
                 }

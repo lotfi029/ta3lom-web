@@ -119,21 +119,21 @@
   @if (items().length === 0) {
     <p class="state">{{ i18n.pick('لا توجد تراخيص بعد — أول ترخيص تضيفه يصبح الأساسي.', 'No licences yet — the first one you add becomes the primary.') }}</p>
   } @else {
-    <fieldset class="primary-group">
-      <legend class="visually-hidden">{{ i18n.pick('الترخيص الأساسي', 'Primary licence') }}</legend>
+    <div class="primary-group">
       <ta-reorder-list [items]="items()" [caption]="title" (reordered)="onReorder($event)">
         <ng-template #item let-license>
           <div class="list-row">
-            <label class="primary-pick" [title]="i18n.pick('الترخيص الأساسي', 'Primary licence')">
-              <input
-                type="radio"
-                name="primary-licence"
-                [checked]="license.isPrimary"
-                [attr.aria-label]="i18n.pick('الترخيص الأساسي: ' + license.titleAr, 'Primary licence: ' + name(license))"
-                (click)="$event.preventDefault(); askPrimary(license)"
-                (keydown.space)="$event.preventDefault(); askPrimary(license)"
-              />
-            </label>
+            <!-- A toggle button, not a radio: arrow keys inside a native radio group fire click, which
+                 would open the "change the primary licence?" confirmation on every arrow press. -->
+            <button
+              type="button"
+              class="primary-pick"
+              [attr.aria-pressed]="license.isPrimary"
+              [attr.aria-label]="i18n.pick('الترخيص الأساسي: ' + license.titleAr, 'Primary licence: ' + name(license))"
+              (click)="askPrimary(license)"
+            >
+              <span class="primary-dot" [class.on]="license.isPrimary" aria-hidden="true"></span>
+            </button>
             <div class="grow">
               <b>{{ license.titleAr }}</b>
               @if (license.isPrimary) {
@@ -148,7 +148,14 @@
             <ta-status-pill [state]="license.published ? 'published' : !license.assetId ? 'warning' : 'draft'" [warningReason]="!license.assetId ? i18n.pick('بلا وثيقة', 'No document') : undefined" />
             <div class="row-actions">
               @if (data.fileHref(license); as href) {
-                <a class="link-btn" [href]="href" target="_blank" rel="noopener noreferrer">{{ i18n.pick('عرض', 'View') }}</a>
+                <a
+                  class="link-btn"
+                  [href]="href"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  [attr.aria-label]="i18n.pick('عرض ' + license.titleAr + ' (تفتح في نافذة جديدة)', 'View ' + name(license) + ' (opens in a new tab)')"
+                  >{{ i18n.pick('عرض', 'View') }}</a
+                >
               }
               <button type="button" class="link-btn" [attr.aria-label]="i18n.pick('تعديل ' + license.titleAr, 'Edit ' + name(license))" (click)="startEdit(license)">
                 {{ i18n.pick('تعديل', 'Edit') }}
@@ -167,7 +174,7 @@
           </div>
         </ng-template>
       </ta-reorder-list>
-    </fieldset>
+    </div>
     <p class="field-hint" id="primary-delete-hint">
       {{ i18n.pick('لا يمكن حذف الترخيص الأساسي أو إلغاء تعيينه — اجعل ترخيصًا آخر أساسيًا أولًا.', "The primary licence can't be deleted or un-marked — make another licence primary first.") }}
     </p>

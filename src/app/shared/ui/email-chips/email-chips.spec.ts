@@ -45,20 +45,26 @@ describe('EmailChips', () => {
     expect(el.querySelector('.chips-error')?.textContent).toContain('already in the list');
   });
 
-  it('stops at the limit and disables the input when full', async () => {
+  it('stops at the limit; the full input goes read-only (not disabled, so it keeps focus)', async () => {
     const { host, input, type } = render();
     await type('a@x.sa, b@x.sa, c@x.sa', ',');
     expect(host.emails()).toEqual(['info@ta3lom.sa', 'a@x.sa', 'b@x.sa']);
     expect(input.value).toBe('c@x.sa');
-    expect(input.disabled).toBe(true);
+    expect(input.readOnly).toBe(true);
+    expect(input.disabled).toBe(false);
+    expect(input.getAttribute('aria-disabled')).toBe('true');
   });
 
   it('removes a chip with its own labelled button', async () => {
     const { host, el, fixture } = render();
     const button = el.querySelector('.chip-remove') as HTMLButtonElement;
     expect(button.getAttribute('aria-label')).toBe('Remove info@ta3lom.sa');
+    button.focus();
     button.click();
     await fixture.whenStable();
     expect(host.emails()).toEqual([]);
+    // The focused button is gone: focus lands on the text box, and the removal is announced.
+    expect(document.activeElement).toBe(el.querySelector('input'));
+    expect(el.querySelector('[role=status]')?.textContent).toContain('Removed info@ta3lom.sa');
   });
 });

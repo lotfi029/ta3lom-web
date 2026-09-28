@@ -35,13 +35,16 @@ describe('OrgChart', () => {
     expect(el.querySelector('[aria-hidden="true"]')).toBeNull();
   });
 
-  it('has a caption naming the focusable scroll region', () => {
+  it('names the tree by its caption; not a tab stop unless it actually scrolls', () => {
     const el = render(FOREST);
-    const region = el.querySelector('.scroller') as HTMLElement;
-    const caption = el.querySelector(`#${region.getAttribute('aria-labelledby')}`) as HTMLElement;
-    expect(region.getAttribute('tabindex')).toBe('0');
+    const tree = el.querySelector('ul.forest') as HTMLElement;
+    const caption = el.querySelector(`#${tree.getAttribute('aria-labelledby')}`) as HTMLElement;
     expect(caption.classList).toContain('visually-hidden');
     expect(caption.textContent).toContain('الهيكل التنظيمي');
+    // jsdom has no layout, so nothing overflows: no tabindex, no region.
+    const scroller = el.querySelector('.scroller') as HTMLElement;
+    expect(scroller.hasAttribute('tabindex')).toBe(false);
+    expect(scroller.hasAttribute('role')).toBe(false);
   });
 
   it('colours by the resolved tone and lists holders only where there are some', () => {

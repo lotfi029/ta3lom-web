@@ -80,6 +80,12 @@ export class Licensing {
     return this.i18n.pick(`عرض وثيقة ${this.name(license)}`, `View the ${this.name(license)} document`);
   }
 
+  /** The band's button reads «عرض الوثيقة» — its accessible name starts with exactly that (WCAG
+   *  2.5.3 label in name, so "click View document" works for voice control). */
+  protected bandViewLabel(license: License): string {
+    return this.i18n.pick(`عرض الوثيقة: ${this.name(license)}`, `View document: ${this.name(license)}`);
+  }
+
   protected downloadLabel(license: License): string {
     return this.i18n.pick(`تحميل وثيقة ${this.name(license)}`, `Download the ${this.name(license)} document`);
   }

@@ -165,6 +165,10 @@
   line-height: 1.4;
 }
 
+:host-context([dir='rtl']) .fb-who {
+  line-height: 1.7;
+}
+
 .fb-author {
   font-weight: 500;
 }

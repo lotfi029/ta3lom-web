@@ -50,6 +50,11 @@
     0 6px 14px var(--c-media-shade-22);
 }
 
+/* Arabic titles and names can wrap inside a box: give them the Arabic reading line-height. */
+:host-context([dir='rtl']) .box {
+  line-height: 1.7;
+}
+
 .tone-neutral {
   background: var(--chart-neutral);
 }

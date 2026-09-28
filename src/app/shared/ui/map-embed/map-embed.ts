@@ -42,6 +42,7 @@ export class MapEmbed {
   protected readonly privacyNote = computed(() =>
     this.i18n.pick(`تُحمَّل الخريطة من ${this.host()} عند الضغط فقط.`, `The map loads from ${this.host()} only when you press.`),
   );
+  protected readonly loadedNote = this.i18n.pick('تم تحميل الخريطة.', 'The map has loaded.');
   protected readonly unavailable = this.i18n.pick('الموقع غير متاح حاليًا.', 'The location is not available.');
 
   constructor() {

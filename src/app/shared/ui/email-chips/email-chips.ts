@@ -1,4 +1,4 @@
-import { Component, ElementRef, computed, inject, input, model, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, Injector, afterNextRender, computed, inject, input, model, signal, viewChild } from '@angular/core';
 import { I18nService } from '../../../core/i18n';
 
 /** Deliberately simple: one @, something either side, a dot in the domain, no spaces or line
@@ -20,6 +20,8 @@ const EMAIL = /^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/;
 })
 export class EmailChips {
   private readonly i18n = inject(I18nService);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
 
   readonly emails = model.required<string[]>();
   readonly inputId = input.required<string>();
@@ -29,6 +31,8 @@ export class EmailChips {
   protected readonly draft = signal('');
   private readonly box = viewChild<ElementRef<HTMLInputElement>>('box');
   protected readonly error = signal<string | null>(null);
+  /** Polite announcement of a removal — the chip that had focus is gone. */
+  protected readonly announcement = signal('');
   protected readonly full = computed(() => this.emails().length >= this.max());
 
   protected readonly addHint = this.i18n.pick('اضغط Enter أو فاصلة لإضافة العنوان.', 'Press Enter or a comma to add the address.');
@@ -91,8 +95,22 @@ export class EmailChips {
     return rejected.length === 0;
   }
 
+  /**
+   * Removing a chip destroys the button that had focus, so focus moves on explicitly — to the chip
+   * now in the same place, else the previous one, else the text box — and the removal is announced.
+   */
   remove(email: string): void {
+    const index = this.emails().indexOf(email);
     this.emails.set(this.emails().filter((e) => e !== email));
     this.error.set(null);
+    this.announcement.set(this.i18n.pick(`أُزيل ${email}`, `Removed ${email}`));
+    afterNextRender(
+      () => {
+        const buttons = this.host.nativeElement.querySelectorAll<HTMLButtonElement>('.chip-remove');
+        const next = buttons[Math.min(index, buttons.length - 1)];
+        (next ?? this.box()?.nativeElement)?.focus();
+      },
+      { injector: this.injector },
+    );
   }
 }

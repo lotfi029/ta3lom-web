@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, computed, inject, input } from '@angular/core';
+import { Component, DestroyRef, ElementRef, afterNextRender, computed, inject, input, signal, viewChild } from '@angular/core';
 import { I18nService } from '../../../core/i18n';
 import type { ChartHolder, ChartNode } from '../../util/chart-forest';
 
@@ -35,7 +35,27 @@ export class OrgChart {
   readonly caption = input(this.i18n.pick('الهيكل التنظيمي: كل مسمى تتبعه المسميات التي ترفع إليه.', 'Organisation chart: each title is followed by the titles that report to it.'));
 
   protected readonly captionId = `org-chart-caption-${nextId++}`;
+  /** Only a region that actually scrolls is a tab stop (and a named region): otherwise it's one
+   *  useless stop for every keyboard user. Measured after render and on every resize. */
+  protected readonly scrollable = signal(false);
+  private readonly scroller = viewChild<ElementRef<HTMLElement>>('scroller');
   protected readonly empty = computed(() => this.nodes().length === 0);
+
+  constructor() {
+    const destroyRef = inject(DestroyRef);
+    afterNextRender(() => {
+      const el = this.scroller()?.nativeElement;
+      if (!el) return;
+      const measure = () => this.scrollable.set(el.scrollWidth > el.clientWidth + 1);
+      measure();
+      if (typeof ResizeObserver === 'undefined') return;
+      const observer = new ResizeObserver(measure);
+      observer.observe(el);
+      // The tree itself too: the admin preview's content changes while the column's width doesn't.
+      if (el.firstElementChild) observer.observe(el.firstElementChild);
+      destroyRef.onDestroy(() => observer.disconnect());
+    });
+  }
 
   protected label(node: ChartNode): string {
     return this.i18n.pick(node.label.ar, node.label.en);

@@ -1,25 +1,39 @@
 .primary-group {
-  border: 0;
-  padding: 0;
-  margin: 0;
   min-inline-size: 0;
 }
 
-/* The radio's label is the 44px target. */
+/* The button is the 44px target; the dot inside draws the radio-like state. */
 .primary-pick {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex: none;
   min-inline-size: 44px;
   min-block-size: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--rp);
+  background: none;
   cursor: pointer;
 }
 
-.primary-pick input {
+.primary-pick:focus-visible {
+  outline: 2px solid var(--c-focus);
+  outline-offset: 2px;
+}
+
+.primary-dot {
   inline-size: 1.15rem;
   block-size: 1.15rem;
-  margin: 0;
-  accent-color: var(--c-brand-strong);
+  border: 2px solid var(--c-border-2);
+  border-radius: 50%;
+  background: var(--c-surface);
+}
+
+.primary-dot.on {
+  border-color: var(--c-brand-strong);
+  box-shadow: inset 0 0 0 3px var(--c-surface);
+  background: var(--c-brand-strong);
 }
 
 .primary-chip {

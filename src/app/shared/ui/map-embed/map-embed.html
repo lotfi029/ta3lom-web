@@ -21,3 +21,5 @@
     </button>
   }
 </div>
+<!-- The poster the visitor pressed is gone; say what replaced it (not for the admin's eager preview). -->
+<p class="visually-hidden" role="status">{{ clicked() ? loadedNote : '' }}</p>

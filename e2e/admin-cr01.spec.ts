@@ -81,17 +81,17 @@ test.describe('CR-01 FE-3 admin', () => {
   test('licences: the primary is marked, cannot be deleted, and moving it is confirmed first', async ({ page }) => {
     await loginAs(page);
     await go(page, '/ar/admin/licenses');
-    await expect(page.getByRole('radio', { name: 'الترخيص الأساسي: ترخيص الجمعية' })).toBeChecked();
+    await expect(page.getByRole('button', { name: 'الترخيص الأساسي: ترخيص الجمعية' })).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByRole('button', { name: 'حذف ترخيص الجمعية' })).toBeDisabled();
     // The image licence expires in 40 days (seeded relative to today).
     await expect(page.locator('ta-reorder-list')).toContainText('ينتهي خلال 60 يومًا');
-    await page.getByRole('radio', { name: 'الترخيص الأساسي: ترخيص وزارة التعليم' }).click();
+    await page.getByRole('button', { name: 'الترخيص الأساسي: ترخيص وزارة التعليم' }).click();
     const dialog = page.getByRole('dialog');
     await expect(dialog.getByRole('heading')).toHaveText('تغيير الترخيص الأساسي؟');
     await expect(dialog).toContainText('MOE-2023-0457');
     // Cancelled, not confirmed: the public specs read the primary's number.
     await dialog.getByRole('button', { name: 'إلغاء' }).click();
-    await expect(page.getByRole('radio', { name: 'الترخيص الأساسي: ترخيص الجمعية' })).toBeChecked();
+    await expect(page.getByRole('button', { name: 'الترخيص الأساسي: ترخيص الجمعية' })).toHaveAttribute('aria-pressed', 'true');
   });
 
   test('licences: a licence without its document cannot be published', async ({ page }) => {

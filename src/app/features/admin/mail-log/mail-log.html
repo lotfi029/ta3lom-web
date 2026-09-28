@@ -50,7 +50,8 @@
       <td>{{ entry.subject }}</td>
       <td><span class="mail-status" [class]="entry.status">{{ statusLabel(entry.status) }}</span></td>
       <td class="mono">{{ entry.attempts }}</td>
-      <td class="error-cell" dir="ltr">{{ entry.lastError ?? '—' }}</td>
+      <!-- dir=auto: SMTP errors are usually English, but a server may answer in Arabic. -->
+      <td class="error-cell" dir="auto">{{ entry.lastError ?? '—' }}</td>
       <td>
         @if (entry.status !== 'sent') {
           <button
