@@ -120,6 +120,28 @@ RewriteRule ^(ar|en)/admin(/.*)?$ /$1/index.html [L]
   </FilesMatch>
 </IfModule>
 
+# --- 6. Content-Security-Policy (CR-01 FE-1, ADR-010, ADR-011) --------------------------
+#
+# ONE line, parsed by scripts/lib/csp.mjs — scripts/check-csp.mjs (run by every build) and the
+# e2e server read the policy from here, so keep it a single `Header always set` line.
+#
+#   script-src   'self' plus the sha256 of each inline script the build emits — never
+#                'unsafe-inline'. Three today: the theme pre-paint script (src/index.html) and
+#                Angular's two event-replay bootstrap scripts. `npm run build` recomputes them
+#                from the built bytes and FAILS if one is missing here or listed but unused.
+#   style-src    'unsafe-inline' is required: Angular writes component styles as inline <style>
+#                elements in every prerendered page. Styles cannot run code (ADR-011).
+#   img-src      uploads are served by the API (PUBLIC_MEDIA_BASE = https://api.ta3lom.sa/media);
+#                YouTube thumbnails come from img.youtube.com / i.ytimg.com.
+#   frame-src    exactly core/trusted-frame-url.ts's allow-list: the privacy-enhanced YouTube
+#                player, the two map providers (ADR-010), and the API for admin PDF previews.
+#
+# Like the blocks above, this is skipped silently if mod_headers is missing — check it with
+# `curl -sI https://ta3lom.sa/ar/ | grep -i content-security` after every deploy.
+<IfModule mod_headers.c>
+  Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-zSqvmgMuMhIqFhxSZgJVjHU0wOQSWxj9iLyUfRvxzy8=' 'sha256-VM2mZqyEQZoLzoTrp5EigFvzQ0+f1wSeBuoOn95WHCg=' 'sha256-Rs1HrP+aChaQPyFHlpqUa6P+s+LjwwAYHdUOuT/gFnQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://api.ta3lom.sa https://img.youtube.com https://i.ytimg.com; font-src 'self'; connect-src 'self' https://api.ta3lom.sa; frame-src https://www.youtube-nocookie.com https://www.openstreetmap.org https://www.google.com https://api.ta3lom.sa; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
+</IfModule>
+
 # ---------------------------------------------------------------------------------------
 # KNOWN GAPS — not fixable from this repo, listed here rather than silently passed over.
 #

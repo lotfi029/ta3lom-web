@@ -1,5 +1,5 @@
 .hdr {
-  background: rgb(255 255 255 / 90%);
+  background: var(--c-header-glass);
   backdrop-filter: blur(14px);
   position: sticky;
   inset-block-start: 0;
@@ -9,8 +9,8 @@
 
 .hdr.scrolled {
   box-shadow:
-    0 1px 0 var(--line),
-    0 8px 30px rgb(19 101 120 / 7%);
+    0 1px 0 var(--c-border),
+    0 8px 30px var(--c-header-shadow);
 }
 
 .wrap {
@@ -28,7 +28,7 @@
   align-items: center;
   gap: var(--space-3);
   text-decoration: none;
-  color: var(--ink);
+  color: var(--c-text);
   flex: none;
 
   /* The mark is 46x40, so once the wordmark is hidden on small screens the home link would
@@ -57,8 +57,15 @@
 .sub {
   display: block;
   font-size: 0.7rem;
-  color: var(--muted);
+  color: var(--c-muted);
   font-weight: 400;
+}
+
+.acts {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-inline-start: auto;
 }
 
 /**
@@ -79,16 +86,29 @@
     display: none;
   }
 
+  /* CR-01 FE-1: this override used to sit ABOVE the base .acts rule, which (same specificity,
+     later in the file) silently won — the gap never actually tightened. With the theme toggle in
+     .acts the English row needs it: 3px over at 320px without it. */
   .acts {
     gap: var(--space-1);
   }
 }
 
-.acts {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin-inline-start: auto;
+/* CR-01 FE-1 — English only, desktop header. Readex Pro's Latin is a touch wider than IBM Plex
+   Sans (the nine English labels grew ~40px) and the theme toggle adds 52px, so at 1280px the row
+   ran 41px past the viewport. Measured (not guessed): 16px between the three groups and 4px
+   inside .acts clears it at every width ≥ 1280 with nothing overlapping and no label wrapping;
+   the nav's own item padding is trimmed in nav.css. Arabic still fits with the original spacing,
+   so it keeps it. :host-context, because an html[dir] ancestor in a component stylesheet never
+   matches under emulated encapsulation (see base.css .rtl-mirror). */
+@media (width >= 1280px) {
+  :host-context([dir='ltr']) .wrap {
+    gap: var(--space-4);
+  }
+
+  :host-context([dir='ltr']) .acts {
+    gap: var(--space-1);
+  }
 }
 
 @media (width >= 1280px) {
@@ -114,7 +134,7 @@
 .burger span {
   width: 20px;
   height: 2px;
-  background: var(--ink);
+  background: var(--c-text);
 }
 
 @media (width >= 1280px) {
@@ -124,8 +144,8 @@
 }
 
 .mnav {
-  background: #fff;
-  border-block-end: 1px solid var(--line);
+  background: var(--c-surface);
+  border-block-end: 1px solid var(--c-border);
   padding-block: 10px 18px;
   padding-inline: var(--space-6);
 }
@@ -133,16 +153,16 @@
 .mnav a {
   display: block;
   padding-block: 10px;
-  border-block-end: 1px solid var(--line);
+  border-block-end: 1px solid var(--c-border);
   text-decoration: none;
-  color: var(--ink);
+  color: var(--c-text);
   font-weight: 500;
   min-height: 44px;
 }
 
 .mnav .grp {
   font-size: 0.75rem;
-  color: var(--muted);
+  color: var(--c-muted);
   padding-block-start: 14px;
 }
 

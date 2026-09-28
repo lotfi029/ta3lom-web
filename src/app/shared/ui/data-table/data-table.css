@@ -13,7 +13,7 @@
 }
 
 .data-table tr {
-  border-block-end: 1px solid var(--line);
+  border-block-end: 1px solid var(--c-border);
 }
 
 .pager {
@@ -29,8 +29,8 @@
   min-width: 44px;
   padding-inline: var(--space-4);
   border-radius: var(--r);
-  border: 1px solid var(--line);
-  background: #fff;
+  border: 1px solid var(--c-border);
+  background: var(--c-surface);
   font: inherit;
   cursor: pointer;
 }
@@ -41,12 +41,12 @@
 }
 
 .pager-status {
-  color: var(--muted);
+  color: var(--c-muted);
   font-size: 0.85rem;
 }
 
 .empty {
-  color: var(--muted);
+  color: var(--c-muted);
   text-align: center;
   padding-block: var(--space-8);
 }

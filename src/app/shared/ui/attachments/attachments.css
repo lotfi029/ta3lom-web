@@ -16,7 +16,7 @@
 .gallery-item figcaption {
   margin-block-start: var(--space-2);
   font-size: 0.85rem;
-  color: var(--muted);
+  color: var(--c-muted);
 }
 
 .video-attachments {
@@ -36,9 +36,9 @@
   width: 100%;
   padding-inline: var(--space-4);
   border-radius: var(--rc);
-  border: 1px solid var(--line);
-  background: #fff;
-  color: var(--ink);
+  border: 1px solid var(--c-border);
+  background: var(--c-surface);
+  color: var(--c-text);
   font-size: 0.92rem;
   font-weight: 500;
   font-family: inherit;
@@ -48,10 +48,10 @@
 
 /* --brand text on white is only 3.4:1 — under the 4.5:1 AA minimum; --brand-700 is 4.86:1. */
 .video-attachment-btn:hover {
-  border-color: var(--brand);
-  color: var(--brand-700);
+  border-color: var(--c-accent);
+  color: var(--c-link);
 }
 
 .play-icon {
-  color: var(--brand);
+  color: var(--c-accent);
 }

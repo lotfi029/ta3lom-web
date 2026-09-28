@@ -21,7 +21,7 @@
 }
 
 .ta-dialog::backdrop {
-  background: rgb(15 38 46 / 80%);
+  background: var(--c-scrim-80);
   backdrop-filter: blur(8px);
 }
 

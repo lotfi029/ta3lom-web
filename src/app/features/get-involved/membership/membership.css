@@ -5,7 +5,7 @@
   padding-inline-start: 1.1em;
   margin: 0;
   font-size: 0.9rem;
-  color: var(--ink-2);
+  color: var(--c-text-2);
 }
 
 .benefit-list li + li {

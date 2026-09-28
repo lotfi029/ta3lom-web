@@ -10,20 +10,20 @@
   min-height: 44px;
   border-radius: var(--rp);
   border: none;
-  background: rgb(15 38 46 / 70%);
-  color: #fff;
+  background: var(--c-scrim-70);
+  color: var(--c-on-brand);
   font-size: 1.1rem;
   cursor: pointer;
 }
 
 .video-modal-close:hover {
-  background: rgb(15 38 46 / 90%);
+  background: var(--c-scrim-90);
 }
 
 .video-frame {
   aspect-ratio: 16 / 9;
   width: 100%;
-  background: var(--black);
+  background: var(--c-surface-dark);
 }
 
 .video-frame iframe {

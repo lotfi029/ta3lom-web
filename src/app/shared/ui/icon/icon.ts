@@ -1,5 +1,5 @@
 import { Component, computed, input } from '@angular/core';
-import { ICON_PATHS, IconName } from './icon.data';
+import { ICON_PATHS, IconName, UI_ICON_PATHS, UiIconName } from './icon.data';
 
 /**
  * One inline SVG glyph from the shipped set (icon.data.ts).
@@ -38,8 +38,11 @@ import { ICON_PATHS, IconName } from './icon.data';
   `,
 })
 export class Icon {
-  readonly name = input.required<IconName>();
+  readonly name = input.required<IconName | UiIconName>();
   readonly size = input(20);
 
-  protected readonly path = computed(() => ICON_PATHS[this.name()]);
+  protected readonly path = computed(() => {
+    const name = this.name();
+    return name in UI_ICON_PATHS ? UI_ICON_PATHS[name as UiIconName] : ICON_PATHS[name as IconName];
+  });
 }

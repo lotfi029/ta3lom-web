@@ -14,15 +14,21 @@
  * anything that needs the app to have booted).
  *
  * Serious/critical violations fail the run (exit 1). Moderate/minor are reported only.
+ *
+ * CR-01 FE-1: `A11Y_THEME=dark` (or `light`) pins the theme through the same localStorage key the
+ * site's pre-paint script reads, so the colour-contrast rule runs against the dark palette too —
+ * the gate runs both. The page is served under the production CSP (scripts/lib/csp.mjs).
  */
 import { chromium } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { readLocalCsp } from './lib/csp.mjs';
 import { startStaticServer } from './lib/static-server.mjs';
 
 const BROWSER_DIR = join(process.cwd(), 'dist', 'ta3lom', 'browser');
 const PORT = Number(process.env.A11Y_PORT ?? 4310);
+const THEME = process.env.A11Y_THEME === 'dark' ? 'dark' : 'light';
 
 function readRoutes() {
   if (!existsSync('routes.txt')) {
@@ -37,9 +43,9 @@ async function main() {
     process.exit(1);
   }
   const routes = readRoutes();
-  console.log(`a11y: checking ${routes.length} routes (both locales) against http://localhost:${PORT}`);
+  console.log(`a11y: checking ${routes.length} routes (both locales, ${THEME} theme) against http://localhost:${PORT}`);
 
-  const server = await startStaticServer(BROWSER_DIR, PORT);
+  const server = await startStaticServer(BROWSER_DIR, PORT, { csp: readLocalCsp() });
   const browser = await chromium.launch();
   let seriousOrCritical = 0;
   let moderateOrMinor = 0;
@@ -47,6 +53,13 @@ async function main() {
 
   try {
     const context = await browser.newContext();
+    await context.addInitScript((theme) => {
+      try {
+        localStorage.setItem('ta-theme', theme);
+      } catch {
+        /* the pre-paint script then follows the OS, which is light here */
+      }
+    }, THEME);
     for (const route of routes) {
       const page = await context.newPage();
       const response = await page.goto(`http://localhost:${PORT}${route}`, { waitUntil: 'load' });
@@ -94,7 +107,7 @@ async function main() {
     process.exit(1);
   }
 
-  console.log(`a11y: PASSED — 0 serious/critical violations across ${routes.length} routes (${moderateOrMinor} moderate/minor reported above).`);
+  console.log(`a11y: PASSED (${THEME}) — 0 serious/critical violations across ${routes.length} routes (${moderateOrMinor} moderate/minor reported above).`);
 }
 
 await main();

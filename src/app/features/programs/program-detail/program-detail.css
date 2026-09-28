@@ -12,7 +12,7 @@ h1 {
 }
 
 .figure {
-  background: var(--gray);
+  background: var(--c-surface-2);
   border-radius: var(--rc);
   padding: var(--space-5);
   display: flex;
@@ -22,11 +22,11 @@ h1 {
 
 .figure b {
   font-size: 1.6rem;
-  color: var(--brand);
+  color: var(--c-accent);
 }
 
 .figure span {
-  color: var(--muted-on-gray);
+  color: var(--c-muted-2);
   font-size: 0.85rem;
 }
 
@@ -42,7 +42,7 @@ h1 {
 }
 
 .apply-cta {
-  background: var(--tint);
+  background: var(--c-tint);
   border-radius: var(--rc);
   padding: var(--space-7);
 }
@@ -50,6 +50,6 @@ h1 {
 .apply-cta p {
   /* .apply-cta's background is --tint — --muted is 4.34:1 there, under the AA minimum.
      --muted-on-gray is 5.75:1. */
-  color: var(--muted-on-gray);
+  color: var(--c-muted-2);
   margin-block-end: var(--space-5);
 }

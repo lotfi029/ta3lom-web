@@ -7,7 +7,7 @@
 }
 
 .licence dt {
-  color: var(--muted-on-gray);
+  color: var(--c-muted-2);
   font-size: 0.8rem;
   margin-block-start: 10px;
 }

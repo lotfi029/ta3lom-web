@@ -48,9 +48,10 @@
       </ul>
     </div>
 
-    <ta-button type="submit" variant="primary" [disabled]="submitting()">
-      {{ submitting() ? signingInLabel : submitLabel }}
+    <ta-button type="submit" variant="primary" [loading]="submitting()">
+      {{ submitLabel }}
     </ta-button>
+    <span class="visually-hidden" role="status">{{ submitting() ? signingInLabel : '' }}</span>
 
     <p class="reset-hint">{{ resetHint }}</p>
   </form>

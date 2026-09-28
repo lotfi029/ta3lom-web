@@ -19,18 +19,18 @@
 .kind-filter button {
   min-block-size: 44px;
   padding-inline: var(--space-4);
-  border: 1px solid var(--line);
+  border: 1px solid var(--c-border);
   border-radius: var(--rp);
-  background: var(--bg);
-  color: var(--ink);
+  background: var(--c-surface);
+  color: var(--c-text);
   font-size: 0.85rem;
   cursor: pointer;
 }
 
 .kind-filter button.on {
-  background: var(--brand);
-  border-color: var(--brand);
-  color: var(--bg);
+  background: var(--c-brand);
+  border-color: var(--c-accent);
+  color: var(--c-on-brand);
 }
 
 .missing-alt-toggle {
@@ -38,27 +38,27 @@
   align-items: center;
   gap: var(--space-2);
   font-size: 0.85rem;
-  color: var(--muted);
+  color: var(--c-muted);
   min-block-size: 44px;
 }
 
 .dropzone {
   display: block;
-  border: 2px dashed var(--line);
+  border: 2px dashed var(--c-border);
   border-radius: var(--rc);
   padding: var(--space-6);
   text-align: center;
-  color: var(--muted);
+  color: var(--c-muted);
   cursor: pointer;
-  background: var(--bg);
+  background: var(--c-surface);
   margin-block-end: var(--space-4);
 }
 
 .dropzone:hover,
 .dropzone.over {
-  border-color: var(--brand);
-  background: var(--tint);
-  color: var(--ink);
+  border-color: var(--c-accent);
+  background: var(--c-tint);
+  color: var(--c-text);
 }
 
 .dropzone input {
@@ -77,13 +77,13 @@
 /* The input itself is visually a 1px box (see above) — the focus ring goes on the visible
    label container instead, the standard pattern for a hidden-input-inside-a-visible-label. */
 .dropzone:has(input:focus-visible) {
-  outline: 2px solid var(--brand);
+  outline: 2px solid var(--c-focus);
   outline-offset: 2px;
 }
 
 .dropzone b {
   display: block;
-  color: var(--brand);
+  color: var(--c-accent);
   font-size: 1rem;
   font-weight: 500;
 }
@@ -99,7 +99,7 @@
   margin-block-start: var(--space-3);
   font-family: var(--fm);
   font-size: 0.8rem;
-  color: var(--brand-900);
+  color: var(--c-accent-strong);
 }
 
 .youtube-add {
@@ -121,7 +121,7 @@
   flex: 1;
   min-block-size: 44px;
   padding-inline: var(--space-3);
-  border: 1px solid var(--line);
+  border: 1px solid var(--c-border);
   border-radius: var(--r);
 }
 
@@ -136,7 +136,7 @@
 .asset-tile {
   border-radius: var(--r);
   overflow: hidden;
-  background: var(--gray);
+  background: var(--c-surface-2);
   position: relative;
 }
 
@@ -161,12 +161,12 @@
 }
 
 .asset-tile-main:hover {
-  border-color: var(--brand);
+  border-color: var(--c-accent);
 }
 
 .preview {
   aspect-ratio: 4 / 3;
-  background: var(--gray-2);
+  background: var(--c-surface-3);
   display: grid;
   place-items: center;
   overflow: hidden;
@@ -181,7 +181,7 @@
 .pdf-icon {
   font-family: var(--fm);
   font-size: 0.85rem;
-  color: var(--muted);
+  color: var(--c-muted);
 }
 
 .meta {
@@ -189,7 +189,7 @@
   padding: var(--space-2) var(--space-3);
   font-size: 0.78rem;
   line-height: 1.4;
-  color: var(--muted);
+  color: var(--c-muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -206,14 +206,14 @@
 
 .badge.kind {
   inset-inline-start: var(--space-2);
-  background: color-mix(in srgb, var(--black) 80%, transparent);
-  color: var(--bg);
+  background: color-mix(in srgb, var(--c-surface-dark) 80%, transparent);
+  color: var(--c-on-brand);
 }
 
 .badge.no-alt {
   inset-inline-end: var(--space-2);
-  background: var(--danger);
-  color: var(--bg);
+  background: var(--c-danger-fill);
+  color: var(--c-on-brand);
 }
 
 .asset-tile-actions {
@@ -221,7 +221,7 @@
   flex-wrap: wrap;
   gap: var(--space-2) var(--space-3);
   padding: var(--space-2) var(--space-3);
-  border-block-start: 1px solid var(--gray-2);
+  border-block-start: 1px solid var(--c-border-2);
 }
 
 .link-btn {
@@ -229,13 +229,13 @@
   padding-inline: var(--space-2);
   border: none;
   background: transparent;
-  color: var(--brand-900);
+  color: var(--c-accent-strong);
   font-size: 0.78rem;
   cursor: pointer;
 }
 
 .link-btn.danger {
-  color: var(--danger);
+  color: var(--c-danger);
 }
 
 .pager {
@@ -250,9 +250,9 @@
 .pager button {
   min-block-size: 44px;
   padding-inline: var(--space-4);
-  border: 1px solid var(--line);
+  border: 1px solid var(--c-border);
   border-radius: var(--r);
-  background: var(--bg);
+  background: var(--c-surface);
   cursor: pointer;
 }
 
@@ -262,13 +262,13 @@
 }
 
 .state {
-  color: var(--muted);
+  color: var(--c-muted);
   padding-block: var(--space-6);
   text-align: center;
 }
 
 .state.error {
-  color: var(--danger);
+  color: var(--c-danger);
 }
 
 .alt-dialog,
@@ -298,10 +298,10 @@
 
 .refs-list li {
   padding-block: var(--space-2);
-  border-block-end: 1px solid var(--gray-2);
+  border-block-end: 1px solid var(--c-border-2);
   font-size: 0.9rem;
 }
 
 .field-hint.error {
-  color: var(--danger);
+  color: var(--c-danger);
 }

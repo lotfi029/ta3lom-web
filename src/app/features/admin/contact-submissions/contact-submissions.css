@@ -1,11 +1,11 @@
 /* Same amber standing notice the volunteers and leadership screens use — same class of personal
    data, so the same treatment rather than a second one. */
 .pdpl-notice {
-  background: var(--gold-tint);
+  background: var(--c-gold-tint);
   border-radius: var(--r);
   padding: var(--space-4) var(--space-5);
   margin-block-end: var(--space-5);
-  color: var(--warn-on-tint);
+  color: var(--c-warn-text);
   font-size: 0.9rem;
   max-width: none;
 }

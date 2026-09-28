@@ -24,7 +24,7 @@
 }
 
 .contact-label {
-  color: var(--muted);
+  color: var(--c-muted);
   font-size: 0.9rem;
 }
 
@@ -36,5 +36,5 @@
 
   /* Plain <a> otherwise inherits the base --brand link color, 3.4:1 on white — under the
      4.5:1 AA minimum. --brand-700 is 4.86:1. */
-  color: var(--brand-700);
+  color: var(--c-link);
 }

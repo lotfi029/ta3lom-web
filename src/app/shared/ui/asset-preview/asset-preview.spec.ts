@@ -2,6 +2,7 @@ import { LOCALE_ID, provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it } from 'vitest';
 import { AdminAsset } from '../../../core/admin-media.data';
+import { API_URL } from '../../../core/api.token';
 import { AssetPreview } from './asset-preview';
 
 const BASE: AdminAsset = {
@@ -20,9 +21,13 @@ const BASE: AdminAsset = {
   createdAt: '2026-01-01T00:00:00.000Z',
 };
 
-function setup(asset: AdminAsset | null, downloadUrl: string | null = null, fileUrl: string | null = null) {
+const API = 'https://api.ta3lom.sa';
+/** asset.url in production: PUBLIC_MEDIA_BASE (https://api.ta3lom.sa/media) + storage key. */
+const MEDIA_URL = `${API}/media/2026/report.pdf`;
+
+function setup(asset: AdminAsset | null, downloadUrl: string | null = null, fileUrl: string | null = null, apiUrl = API) {
   TestBed.configureTestingModule({
-    providers: [provideZonelessChangeDetection(), { provide: LOCALE_ID, useValue: 'ar' }],
+    providers: [provideZonelessChangeDetection(), { provide: LOCALE_ID, useValue: 'ar' }, { provide: API_URL, useValue: apiUrl }],
   });
   const fixture = TestBed.createComponent(AssetPreview);
   fixture.componentRef.setInput('asset', asset);
@@ -45,10 +50,16 @@ describe('AssetPreview', () => {
   });
 
   it('renders an iframe for a PDF asset, falling back to asset.url when no fileUrl is given', () => {
-    const { el } = setup({ ...BASE, kind: 'pdf', mime: 'application/pdf', originalName: 'report.pdf' });
+    const { el } = setup({ ...BASE, kind: 'pdf', mime: 'application/pdf', originalName: 'report.pdf', url: MEDIA_URL });
     const iframe = el.querySelector('iframe');
     expect(iframe).not.toBeNull();
-    expect(iframe!.getAttribute('src')).toBe('https://cdn.example.com/asset-1.jpg');
+    expect(iframe!.getAttribute('src')).toBe(MEDIA_URL);
+  });
+
+  /** CR-01: framing goes through core/trusted-frame-url.ts — only the API's own file endpoints. */
+  it('never frames a file from a host outside the allow-list', () => {
+    const { el } = setup({ ...BASE, kind: 'pdf', mime: 'application/pdf', url: 'https://cdn.example.com/report.pdf' });
+    expect(el.querySelector('iframe')).toBeNull();
   });
 
   /**
@@ -61,11 +72,11 @@ describe('AssetPreview', () => {
    */
   it('prefers fileUrl over asset.url as the PDF iframe src', () => {
     const { el } = setup(
-      { ...BASE, kind: 'pdf', mime: 'application/pdf', originalName: 'report.pdf' },
+      { ...BASE, kind: 'pdf', mime: 'application/pdf', originalName: 'report.pdf', url: MEDIA_URL },
       null,
-      'https://api.example.test/media/asset-1/file',
+      `${API}/media/asset-1/file`,
     );
-    expect(el.querySelector('iframe')!.getAttribute('src')).toBe('https://api.example.test/media/asset-1/file');
+    expect(el.querySelector('iframe')!.getAttribute('src')).toBe(`${API}/media/asset-1/file`);
   });
 
   it('never trusts a non-http(s) fileUrl as an iframe src', () => {
@@ -85,6 +96,7 @@ describe('AssetPreview', () => {
       { ...BASE, kind: 'pdf', mime: 'application/pdf' },
       null,
       '/api/media/asset-1/file',
+      '/api',
     );
     expect(el.querySelector('iframe')!.getAttribute('src')).toBe('/api/media/asset-1/file');
   });
@@ -96,7 +108,7 @@ describe('AssetPreview', () => {
    * iframe. A visual (CSS-only) reposition would not fix this; only DOM order does.
    */
   it('places the close button before the iframe in DOM order (PDF)', () => {
-    const { el } = setup({ ...BASE, kind: 'pdf', mime: 'application/pdf' });
+    const { el } = setup({ ...BASE, kind: 'pdf', mime: 'application/pdf', url: MEDIA_URL });
     const focusable = Array.from(el.querySelectorAll('button, iframe'));
     const closeIndex = focusable.findIndex((n) => n.classList.contains('preview-close'));
     const iframeIndex = focusable.findIndex((n) => n.tagName === 'IFRAME');

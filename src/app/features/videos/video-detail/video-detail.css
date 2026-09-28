@@ -5,7 +5,7 @@
   margin-block-end: var(--space-6);
   border: none;
   padding: 0;
-  background: var(--tint);
+  background: var(--c-tint);
   cursor: pointer;
   border-radius: var(--rc);
 }
@@ -19,14 +19,14 @@
   align-items: center;
   justify-content: center;
   font-size: 2.4rem;
-  color: #fff;
-  background: rgb(0 0 0 / 30%);
+  color: var(--c-on-brand);
+  background: var(--c-media-shade-30);
   transition: background var(--dur-1);
 }
 
 .poster:hover .play-badge,
 .poster:focus-visible .play-badge {
-  background: rgb(0 0 0 / 45%);
+  background: var(--c-media-shade-45);
 }
 
 h1 {
@@ -40,7 +40,7 @@ h1 {
   gap: var(--space-2);
   margin: 0 0 var(--space-4);
   font-size: 0.9rem;
-  color: var(--muted-on-gray);
+  color: var(--c-muted-2);
 }
 
 .meta dt::after {
@@ -80,5 +80,5 @@ h1 {
 }
 
 .related-card:hover h3 {
-  color: var(--brand-700);
+  color: var(--c-link);
 }

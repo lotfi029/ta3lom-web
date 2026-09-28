@@ -131,7 +131,7 @@
 
       <div class="full edbox-foot">
         <ta-button type="button" variant="ghost" size="sm" (click)="cancelEdit()">{{ i18n.pick('إلغاء', 'Cancel') }}</ta-button>
-        <ta-button type="submit" variant="primary" size="sm" [disabled]="saving()">{{ i18n.pick('حفظ', 'Save') }}</ta-button>
+        <ta-button type="submit" variant="primary" size="sm" [loading]="saving()">{{ i18n.pick('حفظ', 'Save') }}</ta-button>
       </div>
     </form>
   </section>
@@ -221,7 +221,7 @@
       }
       <div class="dialog-actions">
         <ta-button type="button" variant="ghost" size="sm" (click)="cancelDelete()">{{ i18n.pick('إلغاء', 'Cancel') }}</ta-button>
-        <ta-button type="button" variant="primary" size="sm" [disabled]="deleting()" (click)="confirmDelete()">{{ i18n.pick('حذف', 'Delete') }}</ta-button>
+        <ta-button type="button" variant="primary" size="sm" [loading]="deleting()" (click)="confirmDelete()">{{ i18n.pick('حذف', 'Delete') }}</ta-button>
       </div>
     </div>
   }

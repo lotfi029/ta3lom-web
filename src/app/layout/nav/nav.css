@@ -24,7 +24,7 @@
 .nav button {
   font: inherit;
   font-size: 0.9rem;
-  color: var(--ink);
+  color: var(--c-text);
   text-decoration: none;
 
   /*
@@ -88,8 +88,8 @@
   position: absolute;
   top: calc(100% + 8px);
   inset-inline-start: 0;
-  background: #fff;
-  border: 1px solid var(--line);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
   border-radius: var(--rc);
   padding: var(--space-2);
   min-width: 250px;
@@ -142,7 +142,7 @@
 .nav a:hover,
 .nav button:hover,
 .nav a.on {
-  background: var(--gray-2);
+  background: var(--c-surface-3);
 }
 
 .nav a.on {
@@ -151,6 +151,13 @@
 
 .menu a:hover,
 .menu a.on {
-  background: var(--tint);
-  color: var(--brand);
+  background: var(--c-tint);
+  color: var(--c-accent);
+}
+
+/* CR-01 FE-1: English only — see the ≥1280px note in header.css (Readex Pro's wider Latin plus the
+   theme toggle). 8px still leaves the 44px min-height target untouched. */
+:host-context([dir='ltr']) .nav > a,
+:host-context([dir='ltr']) .dd > button {
+  padding-inline: var(--space-2);
 }

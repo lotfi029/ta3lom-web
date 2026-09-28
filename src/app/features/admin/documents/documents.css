@@ -1,13 +1,13 @@
 .field-hint {
   font-size: 0.8rem;
-  color: var(--muted);
+  color: var(--c-muted);
   margin: var(--space-1) 0 0;
 }
 
 .thumb-label {
   display: block;
   font-size: 0.9rem;
-  color: var(--ink-2);
+  color: var(--c-text-2);
   margin-block-end: var(--space-2);
 }
 
@@ -25,8 +25,8 @@
   min-block-size: 32px;
   padding-inline: var(--space-3);
   border-radius: var(--r);
-  background: var(--tint);
-  color: var(--brand-900);
+  background: var(--c-tint);
+  color: var(--c-accent-strong);
   font-size: 0.8rem;
   font-family: var(--fm);
 }
@@ -46,12 +46,12 @@
 }
 
 .published-toggle.disabled {
-  color: var(--muted);
+  color: var(--c-muted);
 }
 
 .muted {
   display: block;
-  color: var(--muted);
+  color: var(--c-muted);
   font-size: 0.8rem;
 }
 

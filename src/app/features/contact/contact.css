@@ -11,7 +11,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  color: var(--muted-on-gray);
+  color: var(--c-muted-2);
   font-size: 0.8rem;
   margin-block-start: var(--space-4);
 }
@@ -32,7 +32,7 @@
 
   /* Plain <a> otherwise inherits the base --brand link color, 3.4:1 on white — under the
      4.5:1 AA minimum. --brand-700 is 4.86:1. */
-  color: var(--brand-700);
+  color: var(--c-link);
 }
 
 /* Social row. The prototype sizes these 34px (.soc.sm a); 44px here instead — non-negotiable #7
@@ -52,8 +52,8 @@
   inline-size: 44px;
   block-size: 44px;
   border-radius: 50%;
-  background: var(--gray-2);
-  color: var(--ink);
+  background: var(--c-surface-3);
+  color: var(--c-text);
   text-decoration: none;
   font-weight: 600;
   font-size: 0.85rem;
@@ -64,8 +64,8 @@
 }
 
 .soc a:hover {
-  background: var(--brand);
-  color: #fff;
+  background: var(--c-brand);
+  color: var(--c-on-brand);
   transform: translateY(-2px);
 }
 
@@ -86,10 +86,10 @@
      The TEXT does not — --brand is 3.11:1 and even --brand-700 is 4.44:1, both under 4.5:1, which
      axe caught on /en/contact. --muted-on-gray is 5.76:1 here, the same token the partners CTA
      already uses on this background. */
-  border: 1px dashed var(--brand);
+  border: 1px dashed var(--c-accent);
   border-radius: 14px;
-  background: var(--tint);
-  color: var(--muted-on-gray);
+  background: var(--c-tint);
+  color: var(--c-muted-2);
   font-size: 0.85rem;
   text-align: center;
 }

@@ -8,7 +8,7 @@
 }
 
 .partner-card {
-  background: var(--gray);
+  background: var(--c-surface-2);
   border-radius: var(--rc);
   padding: var(--space-5);
   display: flex;
@@ -26,7 +26,7 @@
   justify-content: center;
   overflow: hidden;
   border-radius: var(--r);
-  background: #fff;
+  background: var(--c-logo-chip);
 }
 
 /* Shown when a partner has no logo — the card used to render an empty 160×90 gap. */
@@ -36,7 +36,7 @@
   display: grid;
   place-items: center;
   background: var(--grad);
-  color: #fff;
+  color: var(--c-on-brand);
   font-weight: 600;
   font-size: 2rem;
 }
@@ -56,11 +56,11 @@
   font-weight: 500;
 
   /* Same contrast reasoning as .website-link below — --brand is 3.16:1 on the card's --gray. */
-  color: var(--brand-700);
+  color: var(--c-link);
 }
 
 .partner-card p {
-  color: var(--muted-on-gray);
+  color: var(--c-muted-2);
   font-size: 0.9rem;
 }
 
@@ -73,11 +73,11 @@
 
   /* Sits on .partner-card's --gray background; the inherited base --brand link color is
      3.16:1 there — under the 4.5:1 AA minimum. --brand-700 is 4.52:1. */
-  color: var(--brand-700);
+  color: var(--c-link);
 }
 
 .partner-cta {
-  background: var(--tint);
+  background: var(--c-tint);
   border-radius: var(--rc);
   padding: var(--space-7);
   text-align: center;
@@ -92,7 +92,7 @@
 .partner-cta p {
   /* .partner-cta's background is --tint — --muted is 4.34:1 there, under the AA minimum.
      --muted-on-gray is 5.75:1. */
-  color: var(--muted-on-gray);
+  color: var(--c-muted-2);
   margin-inline: auto;
   margin-block-end: var(--space-5);
 }

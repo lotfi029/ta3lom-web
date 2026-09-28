@@ -36,7 +36,7 @@
               </label>
               <div class="stat-actions">
                 <ta-button type="button" variant="ghost" size="sm" (click)="cancelEdit()">{{ i18n.pick('إلغاء', 'Cancel') }}</ta-button>
-                <ta-button type="button" variant="primary" size="sm" [disabled]="saving()" (click)="save(stat)">{{ i18n.pick('حفظ', 'Save') }}</ta-button>
+                <ta-button type="button" variant="primary" size="sm" [loading]="saving()" (click)="save(stat)">{{ i18n.pick('حفظ', 'Save') }}</ta-button>
               </div>
             </div>
           } @else {

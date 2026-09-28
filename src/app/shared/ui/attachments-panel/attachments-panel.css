@@ -8,11 +8,11 @@
 
 .label {
   font-size: 0.9rem;
-  color: var(--ink-2);
+  color: var(--c-text-2);
 }
 
 .state {
-  color: var(--muted);
+  color: var(--c-muted);
   font-size: 0.9rem;
 }
 
@@ -39,8 +39,8 @@
   align-items: center;
   justify-content: center;
   border-radius: var(--r);
-  background: var(--gray);
-  color: var(--muted);
+  background: var(--c-surface-2);
+  color: var(--c-muted);
   font-size: 0.75rem;
   flex-shrink: 0;
 }
@@ -58,7 +58,7 @@
   min-inline-size: 140px;
   min-block-size: 44px;
   padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--line);
+  border: 1px solid var(--c-border);
   border-radius: var(--r);
   font-size: 0.85rem;
 }
@@ -66,7 +66,7 @@
 .link-btn {
   background: none;
   border: none;
-  color: var(--brand-700);
+  color: var(--c-link);
   cursor: pointer;
   font-size: 0.85rem;
   padding: var(--space-2);
@@ -75,10 +75,10 @@
 }
 
 .link-btn.danger {
-  color: var(--danger);
+  color: var(--c-danger);
 }
 
 .link-btn:focus-visible {
-  outline: 2px solid var(--brand);
+  outline: 2px solid var(--c-focus);
   outline-offset: 2px;
 }

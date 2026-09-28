@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ICON_NAMES, ICON_PATHS, isIconName } from './icon.data';
+import { ICON_NAMES, ICON_PATHS, UI_ICON_NAMES, UI_ICON_PATHS, isIconName } from './icon.data';
 
 /**
  * `isIconName` is the guard every caller uses before rendering `<ta-icon>` — the footer, the
@@ -47,6 +47,13 @@ describe('icon.data', () => {
     // over must fall back rather than render an empty <path>.
     for (const value of ['mail', 'pin', 'clock', 'twitter', '', null, undefined]) {
       expect(isIconName(value), String(value)).toBe(false);
+    }
+  });
+
+  it('keeps the interface glyphs out of the contact-channel list (the API would reject them)', () => {
+    for (const name of UI_ICON_NAMES) {
+      expect(UI_ICON_PATHS[name], name).toBeTruthy();
+      expect(isIconName(name), name).toBe(false);
     }
   });
 });

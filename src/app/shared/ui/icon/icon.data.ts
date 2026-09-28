@@ -29,6 +29,20 @@ export const ICON_NAMES = [
 
 export type IconName = (typeof ICON_NAMES)[number];
 
+/**
+ * Interface glyphs (CR-01 FE-1) — kept OUT of ICON_NAMES on purpose: that list is also what an
+ * editor picks a contact channel's icon from, and the API validates it against its own
+ * CHANNEL_ICONS, so a "sun" channel icon would be offered and then rejected. Drawn for this repo
+ * (a disc with eight rays; a crescent), 24x24, filled like the rest.
+ */
+export const UI_ICON_NAMES = ['sun', 'moon'] as const;
+export type UiIconName = (typeof UI_ICON_NAMES)[number];
+
+export const UI_ICON_PATHS: Record<UiIconName, string> = {
+  sun: 'M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM11 1h2v3h-2zM11 20h2v3h-2zM1 11h3v2H1zM20 11h3v2h-3zM4.22 5.64l1.42-1.42 2.12 2.12-1.42 1.42zM16.24 17.66l1.42-1.42 2.12 2.12-1.42 1.42zM4.22 18.36l2.12-2.12 1.42 1.42-2.12 2.12zM16.24 6.34l2.12-2.12 1.42 1.42-2.12 2.12z',
+  moon: 'M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z',
+};
+
 export function isIconName(value: string | null | undefined): value is IconName {
   return !!value && (ICON_NAMES as readonly string[]).includes(value);
 }

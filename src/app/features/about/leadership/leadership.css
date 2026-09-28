@@ -16,7 +16,7 @@
   display: flex;
   gap: var(--space-4);
   align-items: flex-start;
-  background: var(--gray);
+  background: var(--c-surface-2);
   border-radius: var(--rc);
   padding: 18px;
 }
@@ -31,7 +31,7 @@
   block-size: 64px;
   border-radius: 50%;
   background: var(--grad);
-  color: #fff;
+  color: var(--c-on-brand);
   display: grid;
   place-items: center;
   font-weight: 600;
@@ -52,12 +52,12 @@
 
 .ti {
   font-size: 0.88rem;
-  color: var(--muted-on-gray);
+  color: var(--c-muted-2);
 }
 
 .br {
   font-size: 0.88rem;
-  color: var(--ink-2);
+  color: var(--c-text-2);
   margin-block-start: 6px;
 }
 
@@ -68,7 +68,7 @@
   /* --brand-700 measures 4.52:1 on --gray — technically over the 4.5:1 AA minimum, but by a
      margin thin enough that a real renderer's rounding tips it under (caught by CI's axe-core
      pass against production data). --brand-900 clears it with real headroom (6.17:1). */
-  color: var(--brand-900);
+  color: var(--c-accent-strong);
   margin-block-start: 6px;
 
   /* Phone and email are the row's only interactive targets and sit in a card, not inline in a
@@ -89,7 +89,7 @@
   min-block-size: 44px;
   font-size: 0.88rem;
   font-weight: 500;
-  color: var(--brand-900);
+  color: var(--c-accent-strong);
 }
 
 /* One diagram per top-level unit. The gap has to be large enough that two diagrams never read as
@@ -116,7 +116,7 @@
 }
 
 .box {
-  background: var(--gray);
+  background: var(--c-surface-2);
   border-radius: 12px;
   padding-block: 10px;
   padding-inline: 18px;
@@ -127,12 +127,12 @@
 }
 
 .box.top {
-  background: var(--brand);
-  color: #fff;
+  background: var(--c-brand);
+  color: var(--c-on-brand);
 }
 
 .v {
   inline-size: 1px;
   block-size: 26px;
-  background: var(--line);
+  background: var(--c-border);
 }

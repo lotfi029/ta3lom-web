@@ -12,7 +12,7 @@
 }
 
 .row-main .muted {
-  color: var(--muted);
+  color: var(--c-muted);
   font-size: 0.85rem;
 }
 
@@ -22,8 +22,8 @@
   padding-inline: var(--space-2);
   min-block-size: 22px;
   border-radius: var(--rp);
-  background: var(--gray-2);
-  color: var(--muted);
+  background: var(--c-surface-3);
+  color: var(--c-muted);
   font-size: 0.75rem;
 }
 
@@ -36,7 +36,7 @@
 .link-btn {
   background: none;
   border: none;
-  color: var(--brand-700);
+  color: var(--c-link);
   cursor: pointer;
   font-size: 0.82rem;
   padding: var(--space-2);
@@ -45,11 +45,11 @@
 }
 
 .link-btn.danger {
-  color: var(--danger);
+  color: var(--c-danger);
 }
 
 .link-btn:focus-visible {
-  outline: 2px solid var(--brand);
+  outline: 2px solid var(--c-focus);
   outline-offset: 2px;
 }
 
@@ -57,7 +57,7 @@
   list-style: none;
   margin: var(--space-3) 0 0;
   padding-inline-start: var(--space-7);
-  border-inline-start: 2px solid var(--line);
+  border-inline-start: 2px solid var(--c-border);
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
@@ -79,9 +79,9 @@
 .reorder-buttons button {
   min-inline-size: 44px;
   min-block-size: 44px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--c-border);
   border-radius: var(--r);
-  background: var(--bg);
+  background: var(--c-surface);
   cursor: pointer;
 }
 
@@ -91,7 +91,7 @@
 }
 
 .reorder-buttons button:focus-visible {
-  outline: 2px solid var(--brand);
+  outline: 2px solid var(--c-focus);
   outline-offset: 2px;
 }
 

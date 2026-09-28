@@ -133,9 +133,10 @@
               <input id="m-website" #honeypot type="text" name="website" tabindex="-1" autocomplete="off" />
             </div>
 
-            <ta-button type="submit" variant="primary" [disabled]="submitting()">
-              {{ submitting() ? sendingLabel : submitLabel }}
+            <ta-button type="submit" variant="primary" [loading]="submitting()">
+              {{ submitLabel }}
             </ta-button>
+            <span class="visually-hidden" role="status">{{ submitting() ? sendingLabel : '' }}</span>
           </form>
         }
       </div>

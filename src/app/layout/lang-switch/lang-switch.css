@@ -8,8 +8,8 @@
   font-size: 0.85rem;
   font-weight: 500;
   background: none;
-  border: 1px solid var(--line);
-  color: var(--ink);
+  border: 1px solid var(--c-border);
+  color: var(--c-text);
   padding-inline: var(--space-3);
   border-radius: var(--rp);
   text-decoration: none;
@@ -17,5 +17,5 @@
 }
 
 .lang:hover {
-  border-color: var(--ink);
+  border-color: var(--c-text);
 }

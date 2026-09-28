@@ -4,11 +4,12 @@ import { I18nService } from '../../core/i18n';
 import { Button } from '../../shared/ui/button/button';
 import { LangSwitch } from '../lang-switch/lang-switch';
 import { Nav } from '../nav/nav';
+import { ThemeToggle } from '../theme-toggle/theme-toggle';
 import { NavGroup, buildNavGroups } from '../nav-data';
 
 @Component({
   selector: 'ta-header',
-  imports: [RouterLink, Nav, LangSwitch, Button],
+  imports: [RouterLink, Nav, LangSwitch, ThemeToggle, Button],
   templateUrl: './header.html',
   styleUrl: './header.css',
 })

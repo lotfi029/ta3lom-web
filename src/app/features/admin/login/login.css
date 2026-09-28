@@ -5,11 +5,11 @@
   display: grid;
   place-items: center;
   padding: var(--space-8) var(--space-5);
-  background: var(--gray);
+  background: var(--c-surface-2);
 }
 
 .login-box {
-  background: var(--bg);
+  background: var(--c-surface);
   border-radius: var(--r-lg);
   padding: var(--space-7);
   inline-size: min(420px, 100%);
@@ -24,5 +24,5 @@
 .reset-hint {
   margin-block-start: var(--space-5);
   font-size: 0.85rem;
-  color: var(--muted);
+  color: var(--c-muted);
 }

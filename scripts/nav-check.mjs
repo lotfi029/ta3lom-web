@@ -7,14 +7,28 @@
  *
  * Needs BOTH dev servers up — run `npm run dev`, then `npm run nav:check`. The English build is a
  * separate server because translations are compiled per build.
+ *
+ * `npm run nav:check -- --dist` checks the BUILT output instead (both locales from one static
+ * server, under the production CSP) — for when the dev servers can't render real pages, e.g. with
+ * no route to the live API. The nav is static markup, so the measurement is the same.
  */
 import { chromium } from 'playwright';
+import { join } from 'node:path';
+import { readLocalCsp } from './lib/csp.mjs';
+import { startStaticServer } from './lib/static-server.mjs';
 
 const WIDTHS = [1080, 1280, 1440, 1680];
-const TARGETS = [
-  { locale: 'ar', url: 'http://localhost:4200/' },
-  { locale: 'en', url: 'http://localhost:4201/' },
-];
+const DIST = process.argv.includes('--dist');
+const server = DIST ? await startStaticServer(join(process.cwd(), 'dist', 'ta3lom', 'browser'), 4350, { csp: readLocalCsp() }) : null;
+const TARGETS = DIST
+  ? [
+      { locale: 'ar', url: 'http://localhost:4350/ar/' },
+      { locale: 'en', url: 'http://localhost:4350/en/' },
+    ]
+  : [
+      { locale: 'ar', url: 'http://localhost:4200/' },
+      { locale: 'en', url: 'http://localhost:4201/' },
+    ];
 
 const browser = await chromium.launch();
 let failures = 0;
@@ -63,5 +77,6 @@ for (const { locale, url } of TARGETS) {
 }
 
 await browser.close();
+server?.close();
 console.log(failures ? `\n${failures} failing combination(s)` : '\nALL PASS');
 process.exit(failures ? 1 : 0);
