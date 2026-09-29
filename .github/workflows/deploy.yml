@@ -93,7 +93,7 @@ jobs:
         run: |
           set -e
           list=$(tar -tzf "$RUNNER_TEMP/site.tar.gz")
-          for required in "./.htaccess" "./ar/index.html" "./en/index.html" "./sitemap.xml"; do
+          for required in "./.htaccess" "./index.html" "./ar/index.html" "./en/index.html" "./sitemap.xml"; do
             echo "$list" | grep -qx "$required" || { echo "archive is missing $required" >&2; exit 1; }
           done
           echo "archive contains $(echo "$list" | wc -l) entries"

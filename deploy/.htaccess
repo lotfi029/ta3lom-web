@@ -49,6 +49,10 @@ RewriteRule ^xmlrpc\.php$ - [G,L]
 # prefers it over Arabic. This runs after the legacy-path rules above so an old WordPress
 # URL is redirected to its new equivalent's own locale-prefixed path directly, not bounced
 # through the homepage first.
+#
+# deploy/index.html also sits at the web root (copied by scripts/postbuild.mjs) as a fallback:
+# these rules answer `/` before the server looks for an index, so it is served only if this file
+# is lost or mod_rewrite is off — and without it the bare domain would answer 403 Forbidden.
 RewriteCond %{HTTP:Accept-Language} ^en [NC]
 RewriteRule ^$ /en/ [R=302,L]
 RewriteRule ^$ /ar/ [R=302,L]

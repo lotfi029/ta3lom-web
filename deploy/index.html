@@ -1,0 +1,33 @@
+<!doctype html>
+<!--
+  ta3lom.sa — web-root fallback. Copied to dist/ta3lom/browser/index.html by scripts/postbuild.mjs.
+
+  NORMALLY NEVER SERVED. deploy/.htaccess sends the bare domain to /ar/ or /en/ (302, by
+  Accept-Language) before the server looks for an index. This page exists for the day that does not
+  happen — .htaccess lost in a deploy, or mod_rewrite not running — when a web root with no index
+  answers a bare "403 Forbidden" to every visitor who types the domain.
+
+  Deliberately inert: no script and no on*= handler (the CSP is hash-only — scripts/check-csp.mjs),
+  relative URLs only (works on staging too), noindex so it never competes with /ar/ in search.
+-->
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, follow">
+  <meta http-equiv="refresh" content="0; url=/ar/">
+  <title>جمعية التعلم الإلكتروني</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <style>
+    body { font-family: system-ui, sans-serif; line-height: 1.85; margin: 0; padding: 2rem 1rem; text-align: center; }
+    a { display: inline-block; min-block-size: 44px; min-inline-size: 44px; padding: 0.625rem 1rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>جمعية التعلم الإلكتروني</h1>
+    <p><a href="/ar/">الانتقال إلى الموقع</a></p>
+    <p lang="en" dir="ltr"><a href="/en/">Continue to the English site</a></p>
+  </main>
+</body>
+</html>

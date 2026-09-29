@@ -21,6 +21,14 @@
  *     by Accept-Language (x-default is /ar/, per sitemap.xml) and 301s the handful of known
  *     retired WordPress/WooCommerce paths (FR-04) — see that file's own header comment for
  *     what it does and does not cover.
+ *   - deploy/index.html is copied to the dist root too: a static, script-free page linking to
+ *     /ar/ and /en/. It is normally never served — .htaccess redirects the bare domain before the
+ *     server looks for an index — but without it a web root that lost its .htaccess (or runs
+ *     without mod_rewrite) has no index at all and answers "403 Forbidden" to every visitor.
+ *   - every file is made 0644 and every directory 0755. Hostinger serves the web root as another
+ *     user, and a deploy archive keeps whatever modes the build machine's umask produced; a file
+ *     that is not world-readable is a 403 on the live host. scripts/check-deploy-output.mjs
+ *     then verifies all of this before the build is allowed to finish.
  *   - (CR-01 FE-1) every built HTML page gets `<link rel="preload">` for the Arabic Readex Pro
  *     file. Angular fingerprints fonts referenced from fonts.css (`media/…-HASH.woff2`), so
  *     src/index.html cannot name the file; this finds each locale's own hashed copy and inserts
@@ -36,7 +44,7 @@
  *     A page needing a type outside the set is left untouched, and scripts/check-csp.mjs then
  *     fails the build naming it — add the type to JSACTION_* here.
  */
-import { copyFileSync, existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { chmodSync, copyFileSync, existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
 const BROWSER_DIR = join(process.cwd(), 'dist', 'ta3lom', 'browser');
@@ -59,6 +67,7 @@ copyToRoot('robots.txt');
 copyToRoot('favicon.ico');
 copyToRoot('favicon.svg');
 copyToRoot('.htaccess', join(process.cwd(), 'deploy'));
+copyToRoot('index.html', join(process.cwd(), 'deploy'));
 
 const JSACTION_BUBBLE = ['click', 'dblclick', 'focusin', 'focusout', 'submit', 'input', 'change', 'keydown', 'keyup', 'pointerdown', 'pointerup'];
 const JSACTION_CAPTURE = ['focus', 'blur'];
@@ -105,3 +114,15 @@ for (const locale of ['ar', 'en']) {
   }
   console.log(`postbuild: preloaded ${font} in ${count} ${locale} page(s) (${relative(process.cwd(), localeDir)})`);
 }
+
+// Last, so it also covers every file written above.
+function normaliseModes(dir) {
+  chmodSync(dir, 0o755);
+  for (const name of readdirSync(dir)) {
+    const path = join(dir, name);
+    if (statSync(path).isDirectory()) normaliseModes(path);
+    else chmodSync(path, 0o644);
+  }
+}
+normaliseModes(BROWSER_DIR);
+console.log('postbuild: set every file to 0644 and every directory to 0755 (dist/ta3lom/browser)');
