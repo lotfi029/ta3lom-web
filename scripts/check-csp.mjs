@@ -46,8 +46,10 @@ if (scriptSrc.includes("'unsafe-inline'") || scriptSrc.includes("'unsafe-eval'")
 
 const used = new Map(); // token -> first page it appeared on
 let pages = 0;
-for (const locale of ['ar', 'en']) {
-  for (const file of htmlFiles(join(BROWSER_DIR, locale))) {
+// Both locale trees, plus the web-root fallback page (deploy/index.html, copied by postbuild.mjs).
+const rootPages = readdirSync(BROWSER_DIR).filter((name) => name.endsWith('.html')).map((name) => join(BROWSER_DIR, name));
+for (const files of [htmlFiles(join(BROWSER_DIR, 'ar')), htmlFiles(join(BROWSER_DIR, 'en')), rootPages]) {
+  for (const file of files) {
     pages += 1;
     const page = relative(BROWSER_DIR, file);
     // Comments first: a comment may legitimately mention "<script>" or "onload=".

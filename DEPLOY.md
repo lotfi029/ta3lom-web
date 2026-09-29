@@ -36,9 +36,11 @@ web-repo-specific checklist.
      `environment.production.ts` — already hardcoded to `https://api.ta3lom.sa`, correct for
      this project without any further configuration.
    - Output directory: `dist/ta3lom/browser`. This directory contains `/ar/`, `/en/`,
-     `sitemap.xml`, `robots.txt` and `.htaccess` at its root (the last three copied there by
-     `scripts/postbuild.mjs`, which the build scripts already call — see that file's header
-     comment for why a dual-locale static build needs a postbuild step for this at all).
+     `sitemap.xml`, `robots.txt`, `.htaccess` and a fallback `index.html` at its root (the last
+     four copied there by `scripts/postbuild.mjs`, which the build scripts already call — see
+     that file's header comment for why a dual-locale static build needs a postbuild step for
+     this at all). `scripts/check-deploy-output.mjs` then fails the build if any of them is
+     missing or a file is not readable by the web server, so a broken output never publishes.
 
 2. **Environment variables** (hPanel → website → Environment variables):
 
@@ -128,10 +130,12 @@ What the workflow needs:
 It waits for `api.ta3lom.sa/health` before building (up to ~2 minutes): `routes.mjs` fails the
 build loudly if the API is unreachable, and the API's Prisma engine panics occasionally and
 recovers on its own, so one failed probe should not fail a deploy. It then verifies the archive
-contains `.htaccess`, both locale index pages and `sitemap.xml` before publishing — the deploy
-REPLACES the web root, and a missing `.htaccess` in particular fails silently: this build has no
-root-level `index.html` by design, so without it the bare domain serves nothing while
-`/ar/` and `/en/` sit there working.
+contains `.htaccess`, the fallback `index.html`, both locale index pages and `sitemap.xml`
+before publishing — the deploy
+REPLACES the web root, and a missing `.htaccess` in particular fails quietly: the bare domain
+then falls through to `deploy/index.html`, a script-free fallback page linking to `/ar/` and
+`/en/`, instead of redirecting by language. (Before that fallback existed it answered **403
+Forbidden** to every visitor.)
 
 Deploying by hand, if you ever need to:
 
