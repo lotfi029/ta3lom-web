@@ -19,6 +19,7 @@ import Editor from '@toast-ui/editor';
 import '@toast-ui/editor/dist/i18n/ar';
 import { I18nService } from '../../../core/i18n';
 import { MediaPickerService } from '../media-picker/media-picker.service';
+import { sanitizeEditorHtml } from './sanitize-editor-html';
 
 // ta3lom-api's bodyAr/bodyEn @MaxLength(60000). Exported so every screen that holds its own
 // bodyAr/bodyEn signal outside the Signal Forms model (MarkdownEditor's [(value)] two-way binds
@@ -86,7 +87,8 @@ function loadEditorStylesheet(): Promise<void> {
  * The live preview does NOT use Toast UI's own built-in preview pane — that pane is Toast UI's
  * own CSS, not the public site's `.prose` styling the requirement asks for. Instead the
  * built-in preview is hidden (`previewStyle: 'tab'`, only the write tab exposed) and this
- * component renders its own `.prose`-styled preview from `editor.getHTML()`, bound via a plain
+ * component renders its own `.prose`-styled preview from Toast UI's hidden Markdown preview
+ * (renderedPreview — deliberately not `editor.getHTML()`, see there), bound via a plain
  * `[innerHTML]` on a STRING — never `bypassSecurityTrustHtml` (non-negotiable #11, lint-banned).
  * Angular's own sanitiser cleans it on the way in, exactly as ADR-008 describes for the public
  * site's `bodyArHtml` binding ("Angular sanitises again on binding — a third layer, free") —
@@ -186,6 +188,8 @@ export class MarkdownEditor implements OnDestroy {
       // English body. Nothing here wants focus on mount — the dialog's own first field does.
       autofocus: false,
       usageStatistics: false,
+      // Replaces the DOMPurify 2.3.3 embedded in Toast UI's bundle — see sanitize-editor-html.ts.
+      customHTMLSanitizer: sanitizeEditorHtml,
       language: this.i18n.locale === 'ar' ? 'ar' : 'en',
       // Every tool here is one the API's Markdown sanitiser actually keeps — checked against
       // ALLOWED_TAGS in ta3lom-api's common/markdown/sanitise.ts rather than assumed, because a
@@ -344,9 +348,24 @@ export class MarkdownEditor implements OnDestroy {
     const markdown = this.editor?.getMarkdown() ?? '';
     // Plain string, bound via [innerHTML] in the template — Angular sanitises it on the way
     // in. Never bypassSecurityTrustHtml (non-negotiable #11).
-    this.previewHtml.set(this.editor?.getHTML() ?? '');
+    this.previewHtml.set(this.renderedPreview());
     this.charCount.set(markdown.length);
     this.overLimit.set(markdown.length > MAX_CHARS);
+  }
+
+  /**
+   * The Markdown preview Toast UI renders anyway (hidden — see the tab-container note in
+   * createEditor), NOT `editor.getHTML()`. In Markdown mode getHTML() converts the document
+   * through the WYSIWYG model, and that conversion's raw-HTML converters call the DOMPurify 2.3.3
+   * embedded in the library directly, bypassing `customHTMLSanitizer`. The Markdown preview is
+   * rendered through `customHTMLSanitizer` (sanitize-editor-html.ts) and is updated synchronously
+   * inside each edit, before the `change` event reaches onEditorChange.
+   */
+  private renderedPreview(): string {
+    const contents = this.editor?.getEditorElements().mdPreview.querySelector('.toastui-editor-contents');
+    // data-nodeid is Toast UI's own bookkeeping; Angular's [innerHTML] sanitiser would strip it
+    // anyway, with a dev-mode warning on every keystroke.
+    return contents?.innerHTML.replace(/\sdata-nodeid="\d+"/g, '') ?? '';
   }
 
   private async onInsertImage(): Promise<void> {
