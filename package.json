@@ -29,7 +29,7 @@
     "@angular/forms": "^22.1.0",
     "@angular/localize": "^22.1.5",
     "@angular/platform-browser": "^22.1.0",
-    "@angular/platform-server": "^22.1.0",
+    "@angular/platform-server": "^22.1.6",
     "@angular/router": "^22.1.0",
     "@angular/ssr": "^22.1.7",
     "@toast-ui/editor": "^3.2.2",
