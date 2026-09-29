@@ -1,0 +1,966 @@
+// ============================================================================
+//  ta3lom.sa — Prisma schema
+//  Revision R1 (2026-09-07) — see CHANGELOG.md
+//
+//  Engine : MySQL 8 (Hostinger, localhost:3306)
+//  Charset: utf8mb4 / utf8mb4_0900_ai_ci  — set at database creation
+//
+//  Source of truth for the schema. Change it, run `prisma migrate dev`, commit
+//  the generated migration. Never alter the schema through phpMyAdmin.
+//
+//  See: <project root>/docs/architecture/04-data-architecture.md
+//       adr/ADR-003 bilingual model · ADR-007 media assets · ADR-008 markdown
+// ============================================================================
+
+// engineType = "client" is the Rust-free query compiler (GA since 6.16.0; we are on 6.19.3, so no
+// preview flags). There is no libquery_engine-*.so.node any more: queries are compiled in
+// JavaScript and run through the mariadb driver via PrismaMariaDb in prisma.service.ts.
+//
+// This is here because the Rust engine could not be made to start on this host. `$connect()`
+// panicked with "PANIC: timer has gone away" ~28ms after listen(), on every boot, with no request
+// in flight and the readiness gate working correctly — so it was not the concurrent-start race
+// that theory predicted. binaryTargets pinning both debian variants (the previous occupant of this
+// block) shipped on 2026-09-16 and did not change it. No Rust means no tokio, so this failure
+// class cannot occur at all rather than being made less likely.
+//
+// binaryTargets is gone with it: it selects which engine binary to emit, and there is no longer an
+// engine binary to select. `git show 2aac51e:prisma/schema.prisma` has it if this is reverted.
+generator client {
+  provider   = "prisma-client-js"
+  engineType = "client"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================================================
+//  ENUMS
+// ============================================================================
+
+/// Which taxonomy a category belongs to. One table, three scopes (R1).
+enum CategoryScope {
+  program
+  post
+  video
+  /// Appended LAST, deliberately. MySQL stores an ENUM as the 1-based index of its value, so
+  /// adding a value at the end leaves every existing row's stored index untouched; inserting one
+  /// anywhere else would silently remap every stored program/post/video row.
+  website
+}
+
+/// Decides which listing page a post appears on. Orthogonal to its category.
+enum PostKind {
+  news // أخبار الجمعية      → /media/news
+  articles // مقالات تربوية      → /media/articles
+}
+
+/// What a MediaAsset actually is. `youtube` is an external reference, not a file.
+enum AssetKind {
+  image
+  pdf
+  youtube
+}
+
+enum DocSection {
+  governance // الحوكمة والسياسات      → /about/governance
+  reports // التقارير المالية        → /about/reports
+  assembly // محاضر الجمعية العمومية  → /about/assembly
+  press // الملف الصحفي            → /media/press
+}
+
+enum PartnerType {
+  executive // الشركاء التنفيذيون
+  donor // الجهات الوقفية والمانحون
+  award // الجوائز والاعتمادات
+}
+
+/// Structured About content that renders as cards rather than prose.
+enum AboutItemKind {
+  vision // الرؤية      — expect exactly one
+  mission // الرسالة     — expect exactly one
+  value // القيم       — six at launch
+  objective // الأهداف     — four at launch
+}
+
+enum ChannelType {
+  phone
+  whatsapp
+  email
+  address
+  social
+  hours
+}
+
+enum Role {
+  editor // content management
+  admin // + editor accounts + audit log
+}
+
+enum SubKind {
+  contact
+  volunteer
+  membership
+}
+
+enum DonationType {
+  oneoff // تبرع عام
+  monthly // شهري
+  waqf // وقف — retained even though the endowments page was removed in R1
+  zakat // زكاة
+}
+
+enum IntentStatus {
+  created // row written, donor not yet redirected
+  redirected // sent to the provider's hosted checkout
+  settled // webhook verified — the ONLY authoritative success state
+  failed
+  abandoned // no callback within 24 h; closed by the scheduled job
+}
+
+// ============================================================================
+//  MEDIA  (ADR-007)
+//
+//  One asset table referenced by everything. Alt text lives here, which is how
+//  audit finding F-17 stays closed across the whole site rather than per table.
+// ============================================================================
+
+model MediaAsset {
+  id   String    @id @default(uuid()) @db.Char(36)
+  kind AssetKind
+
+  /// Null for `youtube`. Validated against an allow-list, never trusted from the client.
+  mime         String? @db.VarChar(80)
+  sizeBytes    Int?
+  originalName String? @map("original_name") @db.VarChar(255)
+
+  /// Path relative to UPLOAD_DIR. Null for `youtube`.
+  storageKey String? @map("storage_key") @db.VarChar(300)
+  /// YouTube video ID. Null for stored files.
+  externalId String? @map("external_id") @db.VarChar(40)
+
+  width  Int?
+  height Int?
+
+  /// REQUIRED for images before any referencing entity can be published (FR-35).
+  altAr String? @map("alt_ar") @db.VarChar(200)
+  altEn String? @map("alt_en") @db.VarChar(200)
+
+  uploadedBy String?  @map("uploaded_by") @db.VarChar(190)
+  createdAt  DateTime @default(now()) @map("created_at") @db.DateTime(3)
+
+  // Reverse relations — used to block deletion of an asset still in use
+  programThumbs   Program[]             @relation("ProgramThumbnail")
+  postThumbs      Post[]                @relation("PostThumbnail")
+  videoThumbs     Video[]               @relation("VideoThumbnail")
+  partnerLogos    Partner[]
+  websiteLogos    Website[]             @relation("WebsiteLogo")
+  leaderPhotos    LeadershipMember[]
+  documents       Document[]
+  programAttached ProgramAttachment[]
+  postAttached    PostAttachment[]
+  channelIcons    ContactChannel[]      @relation("ChannelIcon")
+  /// CR-01 BE-3
+  licenses        License[]             @relation("LicenseAsset")
+  /// CR-01 BE-4
+  feedbackMedia   BeneficiaryFeedback[] @relation("FeedbackMedia")
+
+  @@index([kind, createdAt], map: "idx_asset_kind")
+  @@map("media_assets")
+}
+
+// ============================================================================
+//  TAXONOMY  (R1)
+// ============================================================================
+
+model Category {
+  id    String        @id @default(uuid()) @db.Char(36)
+  scope CategoryScope
+  slug  String        @db.VarChar(80)
+
+  nameAr String  @map("name_ar") @db.VarChar(120)
+  nameEn String? @map("name_en") @db.VarChar(120)
+  descAr String? @map("desc_ar") @db.VarChar(300)
+  descEn String? @map("desc_en") @db.VarChar(300)
+
+  /// Optional accent for the category chip. Must be a value from tokens.css.
+  color     String? @db.Char(7)
+  sort      Int     @default(0)
+  published Boolean @default(true)
+
+  createdAt DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+
+  programs Program[]
+  posts    Post[]
+  videos   Video[]
+  websites Website[]
+
+  @@unique([scope, slug], map: "uq_category_scope_slug")
+  @@index([scope, published, sort], map: "idx_category_public")
+  @@map("categories")
+}
+
+// ============================================================================
+//  CONTENT
+//
+//  Bilingual rule (ADR-003): *Ar fields required, *En nullable with fallback.
+//  Body fields hold MARKDOWN (ADR-008), sanitised server-side on write.
+// ============================================================================
+
+model Program {
+  id   String @id @default(uuid()) @db.Char(36)
+  slug String @unique(map: "uq_program_slug") @db.VarChar(120)
+
+  categoryId String   @map("category_id") @db.Char(36)
+  category   Category @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+
+  titleAr    String  @map("title_ar") @db.VarChar(200)
+  titleEn    String? @map("title_en") @db.VarChar(200)
+  summaryAr  String? @map("summary_ar") @db.VarChar(500)
+  summaryEn  String? @map("summary_en") @db.VarChar(500)
+  /// Markdown
+  bodyAr     String? @map("body_ar") @db.LongText
+  bodyEn     String? @map("body_en") @db.LongText
+  /// Rendered HTML, written in the same transaction as bodyAr (ADR-008).
+  bodyArHtml String? @map("body_ar_html") @db.LongText
+  bodyEnHtml String? @map("body_en_html") @db.LongText
+
+  /// [{ "value": "1,240", "labelAr": "معلم مستفيد", "labelEn": "teachers reached" }]
+  figures Json?
+
+  thumbnailId String?     @map("thumbnail_id") @db.Char(36)
+  thumbnail   MediaAsset? @relation("ProgramThumbnail", fields: [thumbnailId], references: [id], onDelete: SetNull)
+
+  published Boolean @default(false)
+  sort      Int     @default(0)
+
+  createdAt DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+
+  attachments ProgramAttachment[]
+  /// CR-01 BE-4: feedback cards linked to this program (SetNull on delete).
+  feedback    BeneficiaryFeedback[]
+
+  @@index([published, categoryId, sort], map: "idx_program_public")
+  @@map("programs")
+}
+
+model Post {
+  id   String @id @default(uuid()) @db.Char(36)
+  slug String @unique(map: "uq_post_slug") @db.VarChar(120)
+
+  /// Which listing page. Orthogonal to category — see CHANGELOG R1 §2.
+  kind       PostKind
+  categoryId String   @map("category_id") @db.Char(36)
+  category   Category @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+
+  titleAr    String  @map("title_ar") @db.VarChar(200)
+  titleEn    String? @map("title_en") @db.VarChar(200)
+  excerptAr  String? @map("excerpt_ar") @db.VarChar(500)
+  excerptEn  String? @map("excerpt_en") @db.VarChar(500)
+  /// Markdown
+  bodyAr     String? @map("body_ar") @db.LongText
+  bodyEn     String? @map("body_en") @db.LongText
+  /// Rendered HTML, written in the same transaction as bodyAr (ADR-008).
+  bodyArHtml String? @map("body_ar_html") @db.LongText
+  bodyEnHtml String? @map("body_en_html") @db.LongText
+
+  /// Required before publish (FR-13).
+  thumbnailId String?     @map("thumbnail_id") @db.Char(36)
+  thumbnail   MediaAsset? @relation("PostThumbnail", fields: [thumbnailId], references: [id], onDelete: SetNull)
+
+  publishedOn DateTime @map("published_on") @db.Date
+  published   Boolean  @default(false)
+
+  createdAt DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+
+  attachments PostAttachment[]
+
+  @@index([published, kind, publishedOn], map: "idx_post_public")
+  @@index([published, categoryId, publishedOn], map: "idx_post_category")
+  @@map("posts")
+}
+
+model Video {
+  id String @id @default(uuid()) @db.Char(36)
+
+  categoryId String   @map("category_id") @db.Char(36)
+  category   Category @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+
+  titleAr String  @map("title_ar") @db.VarChar(200)
+  titleEn String? @map("title_en") @db.VarChar(200)
+  descAr  String? @map("desc_ar") @db.VarChar(500)
+  descEn  String? @map("desc_en") @db.VarChar(500)
+
+  /// YouTube ID only — never a URL, never an uploaded file (ADR-004).
+  youtubeId String @map("youtube_id") @db.VarChar(20)
+  duration  String @db.VarChar(10)
+
+  /// Optional override; falls back to YouTube's own thumbnail.
+  thumbnailId String?     @map("thumbnail_id") @db.Char(36)
+  thumbnail   MediaAsset? @relation("VideoThumbnail", fields: [thumbnailId], references: [id], onDelete: SetNull)
+
+  published Boolean @default(true)
+  sort      Int     @default(0)
+
+  createdAt DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+
+  @@index([published, categoryId, sort], map: "idx_video_public")
+  @@map("videos")
+}
+
+// ---------------------------------------------------------------------------
+//  Attachments — explicit join tables, not polymorphic. Prisma models these
+//  cleanly and they stay type-safe; a polymorphic owner column would not.
+// ---------------------------------------------------------------------------
+
+model ProgramAttachment {
+  id        String @id @default(uuid()) @db.Char(36)
+  programId String @map("program_id") @db.Char(36)
+  assetId   String @map("asset_id") @db.Char(36)
+
+  captionAr String? @map("caption_ar") @db.VarChar(300)
+  captionEn String? @map("caption_en") @db.VarChar(300)
+  sort      Int     @default(0)
+
+  program Program    @relation(fields: [programId], references: [id], onDelete: Cascade)
+  asset   MediaAsset @relation(fields: [assetId], references: [id], onDelete: Restrict)
+
+  @@unique([programId, assetId], map: "uq_program_attachment")
+  @@index([programId, sort], map: "idx_program_attachment")
+  @@map("program_attachments")
+}
+
+model PostAttachment {
+  id      String @id @default(uuid()) @db.Char(36)
+  postId  String @map("post_id") @db.Char(36)
+  assetId String @map("asset_id") @db.Char(36)
+
+  captionAr String? @map("caption_ar") @db.VarChar(300)
+  captionEn String? @map("caption_en") @db.VarChar(300)
+  sort      Int     @default(0)
+
+  post  Post       @relation(fields: [postId], references: [id], onDelete: Cascade)
+  asset MediaAsset @relation(fields: [assetId], references: [id], onDelete: Restrict)
+
+  @@unique([postId, assetId], map: "uq_post_attachment")
+  @@index([postId, sort], map: "idx_post_attachment")
+  @@map("post_attachments")
+}
+
+// ============================================================================
+//  GOVERNANCE DOCUMENTS
+//
+//  R1: metadata only. The file itself is a MediaAsset (ADR-007).
+// ============================================================================
+
+model Document {
+  id      String     @id @default(uuid()) @db.Char(36)
+  section DocSection
+
+  titleAr String  @map("title_ar") @db.VarChar(200)
+  titleEn String? @map("title_en") @db.VarChar(200)
+  /// Short display line, e.g. "محدّثة 2025 · 24 صفحة"
+  metaAr  String? @map("meta_ar") @db.VarChar(120)
+  metaEn  String? @map("meta_en") @db.VarChar(120)
+
+  /// Null until the PDF is uploaded. A document with no asset cannot be published.
+  assetId String?     @map("asset_id") @db.Char(36)
+  asset   MediaAsset? @relation(fields: [assetId], references: [id], onDelete: Restrict)
+
+  published Boolean @default(false)
+  sort      Int     @default(0)
+
+  createdAt DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+
+  @@index([published, section, sort], map: "idx_document_public")
+  @@map("documents")
+}
+
+// ============================================================================
+//  ABOUT  (R1 — full dashboard)
+// ============================================================================
+
+/// Prose pages: about/identity intro, about/beneficiaries, privacy. Markdown body.
+model Page {
+  id   String @id @default(uuid()) @db.Char(36)
+  /// Route-shaped, e.g. "about/identity". Language-neutral ASCII.
+  slug String @unique(map: "uq_page_slug") @db.VarChar(120)
+
+  titleAr    String  @map("title_ar") @db.VarChar(200)
+  titleEn    String? @map("title_en") @db.VarChar(200)
+  /// Markdown
+  bodyAr     String? @map("body_ar") @db.LongText
+  bodyEn     String? @map("body_en") @db.LongText
+  /// Rendered HTML, written in the same transaction as bodyAr (ADR-008).
+  bodyArHtml String? @map("body_ar_html") @db.LongText
+  bodyEnHtml String? @map("body_en_html") @db.LongText
+
+  metaDescAr String? @map("meta_desc_ar") @db.VarChar(300)
+  metaDescEn String? @map("meta_desc_en") @db.VarChar(300)
+
+  published Boolean  @default(true)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+
+  @@map("pages")
+}
+
+/// Vision, mission, values and objectives — rendered as cards, not prose.
+model AboutItem {
+  id   String        @id @default(uuid()) @db.Char(36)
+  kind AboutItemKind
+
+  titleAr String  @map("title_ar") @db.VarChar(200)
+  titleEn String? @map("title_en") @db.VarChar(200)
+  bodyAr  String? @map("body_ar") @db.VarChar(600)
+  bodyEn  String? @map("body_en") @db.VarChar(600)
+
+  sort      Int     @default(0)
+  published Boolean @default(true)
+
+  updatedAt DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+
+  @@index([kind, published, sort], map: "idx_about_item")
+  @@map("about_items")
+}
+
+/// Executive director, board members, staff.
+///
+/// ⚠️ `phone` and `email` are personal data under Saudi PDPL and will be scraped.
+/// Both are optional. Confirm with the association whether individual numbers are
+/// published or a single switchboard number is used. See CHANGELOG R1 §4.
+model LeadershipMember {
+  id     String         @id @default(uuid()) @db.Char(36)
+  typeId String         @map("type_id") @db.Char(36)
+  type   LeadershipType @relation(fields: [typeId], references: [id], onDelete: Restrict)
+
+  nameAr  String  @map("name_ar") @db.VarChar(160)
+  nameEn  String? @map("name_en") @db.VarChar(160)
+  titleAr String  @map("title_ar") @db.VarChar(160)
+  titleEn String? @map("title_en") @db.VarChar(160)
+
+  phone String? @db.VarChar(30)
+  email String? @db.VarChar(190)
+
+  briefAr String? @map("brief_ar") @db.VarChar(600)
+  briefEn String? @map("brief_en") @db.VarChar(600)
+
+  /// The member's own profile page body. `brief` above stays the one-line card
+  /// summary on /about/leadership; this is the prose the profile page renders.
+  /// Carried by GET /leadership/:id only, never by the list or
+  /// /leadership/structure — see leadership.mapper.ts for why.
+  bodyAr     String? @map("body_ar") @db.LongText
+  bodyEn     String? @map("body_en") @db.LongText
+  /// Rendered HTML, written in the same transaction as bodyAr (ADR-008).
+  bodyArHtml String? @map("body_ar_html") @db.LongText
+  bodyEnHtml String? @map("body_en_html") @db.LongText
+
+  photoId String?     @map("photo_id") @db.Char(36)
+  photo   MediaAsset? @relation(fields: [photoId], references: [id], onDelete: SetNull)
+
+  /// CR-01 BE-5. Nullable during the expand phase: when set, typeId/titleAr/titleEn are derived
+  /// from the job title (and kept in sync when it's renamed). NOT NULL + dropping title_* is a
+  /// later CR, once every member is linked.
+  jobTitleId String?   @map("job_title_id") @db.Char(36)
+  jobTitle   JobTitle? @relation(fields: [jobTitleId], references: [id], onDelete: Restrict)
+
+  published Boolean @default(true)
+  sort      Int     @default(0)
+
+  createdAt DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+
+  @@index([published, typeId, sort], map: "idx_leadership_public")
+  @@index([jobTitleId], map: "idx_leadership_job_title")
+  @@map("leadership_members")
+}
+
+/// The organisation's structure: upper bodies above lower ones. Replaces the
+/// former LeadershipType enum (executive|board|staff), which could not
+/// express a hierarchy and could not be extended without a migration.
+model LeadershipType {
+  id     String  @id @default(uuid()) @db.Char(36)
+  slug   String  @unique(map: "uq_leadership_type_slug") @db.VarChar(80)
+  nameAr String  @map("name_ar") @db.VarChar(120)
+  nameEn String? @map("name_en") @db.VarChar(120)
+
+  /// Self-FK. Restrict, not Cascade: deleting a parent must never silently
+  /// delete the units under it — the editor reparents first, deliberately.
+  parentId String?          @map("parent_id") @db.Char(36)
+  parent   LeadershipType?  @relation("TypeTree", fields: [parentId], references: [id], onDelete: Restrict)
+  children LeadershipType[] @relation("TypeTree")
+
+  sort      Int     @default(0)
+  published Boolean @default(true)
+
+  createdAt DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+
+  members   LeadershipMember[]
+  /// CR-01 BE-5: the job titles that belong to this type (decision 3: one type per title).
+  jobTitles JobTitle[]
+
+  @@index([parentId, sort], map: "idx_leadership_type_tree")
+  @@map("leadership_types")
+}
+
+// ============================================================================
+//  PARTNERS  (R1)
+// ============================================================================
+
+model Partner {
+  id   String      @id @default(uuid()) @db.Char(36)
+  type PartnerType
+
+  nameAr  String  @map("name_ar") @db.VarChar(200)
+  nameEn  String? @map("name_en") @db.VarChar(200)
+  briefAr String? @map("brief_ar") @db.VarChar(600)
+  briefEn String? @map("brief_en") @db.VarChar(600)
+
+  /// The partner's own page body. Same four-column shape as Program/Post (ADR-008): Markdown is
+  /// what an editor writes and what is stored, the rendered HTML is written beside it in the same
+  /// transaction. `brief` stays what it was — the one-line summary on cards and in the marquee.
+  bodyAr     String? @map("body_ar") @db.LongText
+  bodyEn     String? @map("body_en") @db.LongText
+  /// Rendered HTML, written in the same transaction as bodyAr (ADR-008).
+  bodyArHtml String? @map("body_ar_html") @db.LongText
+  bodyEnHtml String? @map("body_en_html") @db.LongText
+
+  logoId String?     @map("logo_id") @db.Char(36)
+  logo   MediaAsset? @relation(fields: [logoId], references: [id], onDelete: SetNull)
+
+  websiteUrl String? @map("website_url") @db.VarChar(300)
+  /// Awards only, e.g. "2024"
+  year       String? @db.VarChar(10)
+
+  published Boolean @default(true)
+  sort      Int     @default(0)
+
+  createdAt DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+
+  @@index([published, type, sort], map: "idx_partner_public")
+  @@map("partners")
+}
+
+/// A website connected with the association — a partner portal, a national platform, a sister
+/// site. Its own model rather than a Partner variant: a partner is an organisation the association
+/// works with, a website is a destination it points visitors at, and conflating them would put two
+/// unrelated things in one admin screen.
+///
+/// Grouped by Category with scope `website`, so adding a group is an admin action rather than a
+/// code change (CLAUDE.md §Non-negotiables 13).
+model Website {
+  id String @id @default(uuid()) @db.Char(36)
+
+  /// Restrict, like Program and Post: a category still in use must not be deletable out from
+  /// under a published row — categories.service.ts reports that as a 409 instead.
+  categoryId String   @map("category_id") @db.Char(36)
+  category   Category @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+
+  nameAr  String  @map("name_ar") @db.VarChar(200)
+  nameEn  String? @map("name_en") @db.VarChar(200)
+  /// The one-line description shown on the card.
+  briefAr String? @map("brief_ar") @db.VarChar(600)
+  briefEn String? @map("brief_en") @db.VarChar(600)
+
+  /// The longer "about this site" body. Same four-column shape as Partner/Program/Post (ADR-008):
+  /// Markdown is what an editor writes and what is stored, the rendered HTML is written beside it
+  /// in the same transaction.
+  bodyAr     String? @map("body_ar") @db.LongText
+  bodyEn     String? @map("body_en") @db.LongText
+  bodyArHtml String? @map("body_ar_html") @db.LongText
+  bodyEnHtml String? @map("body_en_html") @db.LongText
+
+  /// SetNull, not Restrict: deleting a logo must never delete the website row.
+  logoId String?     @map("logo_id") @db.Char(36)
+  logo   MediaAsset? @relation("WebsiteLogo", fields: [logoId], references: [id], onDelete: SetNull)
+
+  /// Where the card links to. Required — a website with no address is not a website.
+  url String @db.VarChar(300)
+
+  published Boolean @default(true)
+  sort      Int     @default(0)
+
+  createdAt DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+
+  @@index([published, categoryId, sort], map: "idx_website_public")
+  /// Declared explicitly so MySQL does not auto-create its own FK index under a different name,
+  /// which would put the schema and the database out of step on day one.
+  @@index([logoId], map: "idx_website_logo")
+  @@map("websites")
+}
+
+// ============================================================================
+//  SITE CONFIGURATION
+// ============================================================================
+
+/// Repeatable contact entries (R1). Replaces the flat contact.* settings.
+model ContactChannel {
+  id   String      @id @default(uuid()) @db.Char(36)
+  type ChannelType
+
+  labelAr String  @map("label_ar") @db.VarChar(120)
+  labelEn String? @map("label_en") @db.VarChar(120)
+
+  /// Display value: the number, address text, or handle.
+  value String  @db.VarChar(300)
+  /// tel: / mailto: / https:// — optional, for making the value actionable.
+  url   String? @db.VarChar(300)
+  /// Key into the icon set the front end ships — see CHANNEL_ICONS in
+  /// src/contact-channels/dto/channel-icons.ts, which the DTO validates against.
+  /// This is what the public site renders.
+  icon  String? @db.VarChar(40)
+
+  /// LEGACY uploaded icon, kept so channels created before the built-in set still
+  /// render something; the admin no longer offers an upload.
+  /// `icon` now takes PRECEDENCE over this — the reverse of the original rule,
+  /// because picking a platform by name is the deliberate choice and this is the leftover.
+  /// SetNull, not Restrict: deleting an icon must never delete the channel.
+  iconId    String?     @map("icon_id") @db.Char(36)
+  iconAsset MediaAsset? @relation("ChannelIcon", fields: [iconId], references: [id], onDelete: SetNull)
+
+  published Boolean @default(true)
+  sort      Int     @default(0)
+
+  updatedAt DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+
+  @@index([published, type, sort], map: "idx_channel_public")
+  @@index([iconId], map: "idx_channel_icon")
+  @@map("contact_channels")
+}
+
+/// The four impact figures on the homepage (FR-14, FR-33).
+model Stat {
+  key           String @id @db.VarChar(40)
+  labelAr       String @map("label_ar") @db.VarChar(120)
+  labelEn       String @map("label_en") @db.VarChar(120)
+  programs      Int
+  beneficiaries Int
+  sort          Int    @default(0)
+
+  @@map("stats")
+}
+
+/// Genuine singletons only — licence number, site name, supervising authority.
+/// Repeatable contact details live in ContactChannel.
+model Setting {
+  key       String   @id @db.VarChar(60)
+  value     Json
+  updatedAt DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+
+  @@map("settings")
+}
+
+// ============================================================================
+//  ACCOUNTS  (staff only — no visitor accounts, ADR-006)
+// ============================================================================
+
+model Editor {
+  id       String @id @default(uuid()) @db.Char(36)
+  /// VarChar(190) keeps the unique index inside InnoDB's utf8mb4 prefix limit.
+  /// Normalised to lowercase in the service layer — MySQL has no citext.
+  email    String @unique(map: "uq_editor_email") @db.VarChar(190)
+  /// bcrypt cost 12 — always 60 chars, sized to 72 for headroom
+  passHash String @map("pass_hash") @db.VarChar(72)
+  name     String @db.VarChar(120)
+  role     Role   @default(editor)
+
+  failedCount Int       @default(0) @map("failed_count")
+  lockedUntil DateTime? @map("locked_until") @db.DateTime(3)
+  lastLoginAt DateTime? @map("last_login_at") @db.DateTime(3)
+
+  createdAt DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+
+  tokens RefreshToken[]
+
+  @@map("editors")
+}
+
+/// Rotating refresh tokens with reuse detection (ADR-006).
+/// Only the SHA-256 hash is stored, never the token itself.
+model RefreshToken {
+  id        String    @id @default(uuid()) @db.Char(36)
+  editorId  String    @map("editor_id") @db.Char(36)
+  tokenHash String    @unique(map: "uq_refresh_hash") @map("token_hash") @db.Char(64)
+  /// Tokens from one login share a family. Presenting a revoked token revokes
+  /// the whole family — that is how theft is detected.
+  familyId  String    @map("family_id") @db.Char(36)
+  expiresAt DateTime  @map("expires_at") @db.DateTime(3)
+  revokedAt DateTime? @map("revoked_at") @db.DateTime(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+
+  editor Editor @relation(fields: [editorId], references: [id], onDelete: Cascade)
+
+  @@index([editorId], map: "idx_refresh_editor")
+  @@index([familyId], map: "idx_refresh_family")
+  @@index([expiresAt], map: "idx_refresh_expiry")
+  @@map("refresh_tokens")
+}
+
+// ============================================================================
+//  SUBMISSIONS AND DONATIONS
+// ============================================================================
+
+model Submission {
+  id        String    @id @default(uuid()) @db.Char(36)
+  kind      SubKind
+  payload   Json
+  /// Salted SHA-256 of the IP — the raw address is never stored (NFR-31)
+  ipHash    String    @map("ip_hash") @db.Char(64)
+  handled   Boolean   @default(false)
+  handledAt DateTime? @map("handled_at") @db.DateTime(3)
+  handledBy String?   @map("handled_by") @db.VarChar(190)
+  createdAt DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+
+  /// CR-01 BE-1: the notification (and optional acknowledgement) mails queued for this row.
+  mailLogs MailLog[]
+
+  @@index([kind, handled, createdAt], map: "idx_submission_inbox")
+  @@index([handled, handledAt], map: "idx_submission_retention")
+  @@map("submissions")
+}
+
+/// `settled` is set ONLY by the verified provider webhook, never by the return URL.
+model DonationIntent {
+  id        String       @id @default(uuid()) @db.Char(36)
+  reference String       @unique(map: "uq_donation_reference") @db.VarChar(60)
+  amount    Decimal      @db.Decimal(10, 2) // never Float — this is money
+  currency  String       @default("SAR") @db.Char(3)
+  type      DonationType
+  status    IntentStatus @default(created)
+
+  providerRef String? @map("provider_ref") @db.VarChar(120)
+  locale      String  @default("ar") @db.Char(2)
+
+  settledAt DateTime? @map("settled_at") @db.DateTime(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt DateTime  @updatedAt @map("updated_at") @db.DateTime(3)
+
+  @@index([status, createdAt], map: "idx_donation_status")
+  @@map("donation_intents")
+}
+
+// ============================================================================
+//  AUDIT
+// ============================================================================
+
+/// Immutable record of every administrative mutation (FR-36).
+/// `actor` is an email string, not a foreign key — the trail must survive the
+/// deletion of the editor account it refers to.
+model AuditLog {
+  id       BigInt   @id @default(autoincrement())
+  at       DateTime @default(now()) @db.DateTime(3)
+  actor    String   @db.VarChar(190)
+  action   String   @db.VarChar(80)
+  entity   String   @db.VarChar(60)
+  entityId String?  @map("entity_id") @db.VarChar(60)
+  diff     Json?
+  ipHash   String?  @map("ip_hash") @db.Char(64)
+
+  @@index([at], map: "idx_audit_at")
+  @@index([entity, entityId], map: "idx_audit_entity")
+  @@map("audit_log")
+}
+
+// ============================================================================
+// CR-01 BE-1 — Mail (SMTP config in the DB, outbox + log). ADR-009.
+// ============================================================================
+
+/// Singleton row, id always 1. The client edits SMTP settings and recipients from the admin, and
+/// Hostinger offers no way to change env vars without a redeploy, so the config lives here. Only
+/// the encryption key (MAIL_SECRET_KEY) lives in env.
+model MailSettings {
+  id          Int      @id @default(1)
+  enabled     Boolean  @default(false)
+  host        String   @db.VarChar(190)
+  port        Int      @default(465)
+  /// true = implicit TLS (465), false = STARTTLS (587)
+  secure      Boolean  @default(true)
+  username    String   @db.VarChar(190)
+  /// AES-256-GCM: base64(iv|tag|ciphertext). NEVER returned by any endpoint.
+  passwordEnc String?  @map("password_enc") @db.VarChar(512)
+  fromName    String   @map("from_name") @db.VarChar(120)
+  fromAddress String   @map("from_address") @db.VarChar(190)
+  /// { membership: string[], volunteer: string[], contact: string[] } — lowercased, deduped
+  recipients  Json
+  /// Auto-acknowledgement to the applicant (client decision 9: off by default)
+  ackEnabled  Boolean  @default(false) @map("ack_enabled")
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+  updatedBy   String?  @map("updated_by") @db.VarChar(190)
+
+  @@map("mail_settings")
+}
+
+enum MailStatus {
+  pending
+  sent
+  /// retried by the cron until attempts reaches the cap, then left for the admin
+  failed
+}
+
+model MailLog {
+  id           String      @id @default(uuid()) @db.Char(36)
+  submissionId String?     @map("submission_id") @db.Char(36)
+  /// SetNull: the log outlives a submission purged by retention.
+  submission   Submission? @relation(fields: [submissionId], references: [id], onDelete: SetNull)
+  /// notify.membership | ack.membership | test | …
+  kind         String      @db.VarChar(40)
+  toAddresses  String      @map("to_addresses") @db.VarChar(1000)
+  subject      String      @db.VarChar(250)
+  status       MailStatus  @default(pending)
+  attempts     Int         @default(0)
+  /// Truncated SMTP error message — never a stack trace, never credentials.
+  lastError    String?     @map("last_error") @db.VarChar(500)
+  sentAt       DateTime?   @map("sent_at") @db.DateTime(3)
+  createdAt    DateTime    @default(now()) @map("created_at") @db.DateTime(3)
+
+  @@index([status, createdAt], map: "idx_mail_pending")
+  @@index([submissionId], map: "idx_mail_submission")
+  @@map("mail_logs")
+}
+
+// ============================================================================
+// CR-01 BE-2 — Membership fields (replaces the «مزايا العضوية» setting list)
+// ============================================================================
+
+/// An area an applicant joins in. The membership form stores a snapshot of the chosen field's
+/// names in the submission payload, so renaming a field never rewrites history.
+model MembershipField {
+  id        String   @id @default(uuid()) @db.Char(36)
+  nameAr    String   @map("name_ar") @db.VarChar(120)
+  nameEn    String?  @map("name_en") @db.VarChar(120)
+  /// Plain text, a short description
+  descAr    String?  @map("desc_ar") @db.VarChar(500)
+  descEn    String?  @map("desc_en") @db.VarChar(500)
+  published Boolean  @default(true)
+  sort      Int      @default(0)
+  createdAt DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+
+  @@index([published, sort], map: "idx_mfield_public")
+  @@map("membership_fields")
+}
+
+// ============================================================================
+// CR-01 BE-3 — Licences. The primary licence is the single source of the site-wide licence
+// number: its number is written through to the `licence.number` setting (review R2).
+// ============================================================================
+
+model License {
+  id        String      @id @default(uuid()) @db.Char(36)
+  titleAr   String      @map("title_ar") @db.VarChar(200)
+  titleEn   String?     @map("title_en") @db.VarChar(200)
+  /// The licence number
+  number    String      @db.VarChar(60)
+  issuerAr  String?     @map("issuer_ar") @db.VarChar(200)
+  issuerEn  String?     @map("issuer_en") @db.VarChar(200)
+  issuedOn  DateTime?   @map("issued_on") @db.Date
+  expiresOn DateTime?   @map("expires_on") @db.Date
+  /// PDF or image — both displayed as "the document". Required to publish.
+  assetId   String?     @map("asset_id") @db.Char(36)
+  asset     MediaAsset? @relation("LicenseAsset", fields: [assetId], references: [id], onDelete: Restrict)
+  /// At most one row is primary; its number is THE licence number site-wide.
+  isPrimary Boolean     @default(false) @map("is_primary")
+  published Boolean     @default(true)
+  sort      Int         @default(0)
+  createdAt DateTime    @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt DateTime    @updatedAt @map("updated_at") @db.DateTime(3)
+
+  @@index([published, sort], map: "idx_license_public")
+  @@index([assetId], map: "idx_license_asset")
+  @@map("licenses")
+}
+
+// ============================================================================
+// CR-01 BE-4 — Beneficiary feedback cards (text / photo / video)
+// ============================================================================
+
+enum FeedbackKind {
+  text
+  image
+  video
+}
+
+model BeneficiaryFeedback {
+  id        String       @id @default(uuid()) @db.Char(36)
+  kind      FeedbackKind
+  /// May be initials or anonymised, e.g. «أم محمد»
+  authorAr  String       @map("author_ar") @db.VarChar(120)
+  authorEn  String?      @map("author_en") @db.VarChar(120)
+  roleAr    String?      @map("role_ar") @db.VarChar(120)
+  roleEn    String?      @map("role_en") @db.VarChar(120)
+  /// Plain text
+  quoteAr   String?      @map("quote_ar") @db.VarChar(1000)
+  quoteEn   String?      @map("quote_en") @db.VarChar(1000)
+  /// An image asset (kind image) or a YouTube asset (kind video) — client decision 5
+  mediaId   String?      @map("media_id") @db.Char(36)
+  media     MediaAsset?  @relation("FeedbackMedia", fields: [mediaId], references: [id], onDelete: Restrict)
+  programId String?      @map("program_id") @db.Char(36)
+  program   Program?     @relation(fields: [programId], references: [id], onDelete: SetNull)
+  /// PDPL: the editor confirms written consent to publish was obtained.
+  consent   Boolean      @default(false)
+  published Boolean      @default(false)
+  sort      Int          @default(0)
+  createdAt DateTime     @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt DateTime     @updatedAt @map("updated_at") @db.DateTime(3)
+
+  @@index([published, kind, sort], map: "idx_feedback_public")
+  @@index([mediaId], map: "idx_feedback_media")
+  @@index([programId], map: "idx_feedback_program")
+  @@map("beneficiary_feedback")
+}
+
+// ============================================================================
+// CR-01 BE-5 — Job titles (their own entity), the reporting-line chart
+// ============================================================================
+
+enum ChartTone {
+  /// colour by depth (default): 0 neutral, 1 sky, 2 green, 3+ brand
+  auto
+  neutral
+  sky
+  green
+  brand
+}
+
+model JobTitle {
+  id           String  @id @default(uuid()) @db.Char(36)
+  nameAr       String  @map("name_ar") @db.VarChar(160)
+  nameEn       String? @map("name_en") @db.VarChar(160)
+  /// Label in the chart box when it differs — plural for shared titles: «أعضاء مجلس الإدارة»
+  chartLabelAr String? @map("chart_label_ar") @db.VarChar(160)
+  chartLabelEn String? @map("chart_label_en") @db.VarChar(160)
+
+  /// Decision 3: one leadership type per job title.
+  typeId String         @map("type_id") @db.Char(36)
+  type   LeadershipType @relation(fields: [typeId], references: [id], onDelete: Restrict)
+
+  /// Reporting line for the chart — independent of the leadership-type tree. Depth cap 5.
+  parentId String?    @map("parent_id") @db.Char(36)
+  parent   JobTitle?  @relation("JobTitleTree", fields: [parentId], references: [id], onDelete: Restrict)
+  children JobTitle[] @relation("JobTitleTree")
+
+  tone        ChartTone @default(auto)
+  /// Decision 4: titles only by default; list the holders' names under the box when true.
+  showHolders Boolean   @default(false) @map("show_holders")
+  /// Hide a title from the chart only (it stays selectable for leaders).
+  inChart     Boolean   @default(true) @map("in_chart")
+  published   Boolean   @default(true)
+  sort        Int       @default(0)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.DateTime(3)
+
+  members LeadershipMember[]
+
+  @@index([parentId, sort], map: "idx_jobtitle_tree")
+  @@index([typeId], map: "idx_jobtitle_type")
+  @@map("job_titles")
+}
