@@ -5,16 +5,17 @@ import { TrustedFrameUrl } from '../../../core/trusted-frame-url';
 import { MapLocationNumbers, buildMapEmbedUrl } from '../../util/map-url';
 
 /**
- * CR-01 FE-3 / ADR-010 — the association's location as a map, click-to-load.
+ * CR-01 FE-3 / ADR-010 — the association's location as a map.
  *
- * Nothing is requested from a map provider until the visitor presses the poster: no third-party
- * request, no cookie (Google's embed sets them), and nothing competing with the page's own LCP.
+ * Two modes. `eager` renders the iframe straight away: the contact page uses it (client decision
+ * 2026-09-29 — the map must simply be there, no button), as does the admin's live preview. Without
+ * `eager` the component is click-to-load: nothing is requested from a map provider until the
+ * visitor presses the poster — no third-party request, no cookie (Google's embed sets them).
  * The iframe URL is built from numbers only (shared/util/map-url.ts) and passed through
  * core/trusted-frame-url.ts's host allow-list; the iframe is sandboxed to what a map needs.
  *
  * Presentational — the caller passes the location and a label. The caller also renders the
- * "Get directions" link OUTSIDE this component, so it exists in the prerendered HTML and works
- * with no JavaScript at all (the contact page wraps this component in @defer).
+ * "Get directions" link OUTSIDE this component, so it works with no JavaScript and no iframe.
  */
 @Component({
   selector: 'ta-map-embed',
@@ -28,7 +29,7 @@ export class MapEmbed {
   readonly location = input.required<MapLocationNumbers | null>();
   /** What the map shows — the iframe's title, and the poster's sub-line. */
   readonly label = input.required<string>();
-  /** The admin's live preview loads straight away (the editor asked to see it). */
+  /** Load straight away, with no poster: the public contact page and the admin's live preview. */
   readonly eager = input(false);
 
   protected readonly clicked = signal(false);

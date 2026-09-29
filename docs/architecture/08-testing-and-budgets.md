@@ -98,8 +98,10 @@ The flows worth a spec:
 - Admin: delete an asset in use → the reference list is shown, nothing is deleted
 - 404 for an unknown slug, and for a draft slug
 
-The mobile viewport (375 px) runs the same navigation spec, because the burger menu, the subnav
-scroll and the filter chips are where mobile breaks.
+`e2e/responsive.spec.ts` covers small screens, because the burger menu, the subnav scroll and the
+filter chips are where mobile breaks: it walks the main public routes in both locales from 320 px
+to 1280 px asserting there is no horizontal scroll, checks that the mobile drawer scrolls inside
+the viewport at 375 × 667, and that the header subtitle is never clipped where it is shown.
 
 ## Accessibility
 

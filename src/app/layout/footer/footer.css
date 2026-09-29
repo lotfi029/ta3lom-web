@@ -119,6 +119,13 @@
   transform: translateY(-2px);
 }
 
+/* Non-negotiable #8 — contact.css's twin of this rule already had the guard; this one did not. */
+@media (prefers-reduced-motion: reduce) {
+  .soc a:hover {
+    transform: none;
+  }
+}
+
 .soc a .soc-icon {
   width: 20px;
   height: 20px;

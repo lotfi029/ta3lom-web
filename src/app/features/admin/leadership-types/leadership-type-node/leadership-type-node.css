@@ -63,6 +63,14 @@
   gap: var(--space-3);
 }
 
+/* 32px per nesting level plus two 44px reorder buttons left no room for the name by depth 2 on a
+   phone; the border still shows the hierarchy at a third of the indent. */
+@media (width < 600px) {
+  .type-tree.nested {
+    padding-inline-start: var(--space-3);
+  }
+}
+
 .child-li {
   display: flex;
   align-items: flex-start;

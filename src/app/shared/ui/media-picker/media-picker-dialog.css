@@ -1,7 +1,11 @@
 .picker-body {
   padding: var(--space-6);
-  inline-size: min(900px, 90vw);
+
+  /* The same `100vw - 40px` as .ta-dialog's own width: 90vw is WIDER than that below 400px, so the
+     body overflowed its dialog and scrolled sideways on a phone. */
+  inline-size: min(900px, calc(100vw - 40px));
   max-block-size: 80vh;
+  max-block-size: 80dvh;
   overflow-y: auto;
 }
 

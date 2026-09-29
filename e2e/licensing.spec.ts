@@ -44,26 +44,18 @@ test.describe('CR-01 FE-3 licensing', () => {
     await expect(link).toHaveText('1234');
   });
 
-  test('contact: the map loads only after a press; directions work without it', async ({ page }) => {
-    const mapRequests: string[] = [];
-    page.on('request', (r) => {
-      if (/openstreetmap|google\.com\/maps/.test(r.url())) mapRequests.push(r.url());
-    });
+  test('contact: the map is there on open, with no press; directions work alongside it', async ({ page }) => {
     // Keep the test offline: answer the embed ourselves.
     await page.route(/openstreetmap\.org\/export\/embed\.html/, (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<p>map</p>' }));
     await page.goto('/ar/contact');
     const directions = page.locator('a.directions');
     await expect(directions).toHaveAttribute('href', /^https:\/\/www\.openstreetmap\.org\/directions\?to=24\.7136%2C46\.6753/);
-    // The map component itself is @defer (on viewport): it arrives when its box scrolls in.
-    await page.locator('.map-block').scrollIntoViewIfNeeded();
-    const poster = page.getByRole('button', { name: /اضغط لعرض الخريطة/ });
-    await expect(poster).toBeVisible();
-    await expect(page.locator('iframe.map-frame')).toHaveCount(0);
-    expect(mapRequests).toEqual([]);
-    await poster.click();
+    // Client decision 2026-09-29: no click-to-load poster on the public page.
+    await expect(page.getByRole('button', { name: /اضغط لعرض الخريطة/ })).toHaveCount(0);
     const frame = page.locator('iframe.map-frame');
     await expect(frame).toHaveAttribute('src', /^https:\/\/www\.openstreetmap\.org\/export\/embed\.html\?bbox=/);
     await expect(frame).toHaveAttribute('title', /مقر الجمعية/);
-    await expect(frame).toBeFocused();
+    // Nobody pressed anything, so nothing may pull focus into the map.
+    await expect(frame).not.toBeFocused();
   });
 });

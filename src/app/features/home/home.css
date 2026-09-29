@@ -46,6 +46,14 @@
   text-align: center;
 }
 
+/* Below 600px the card strip stacks vertically (accordion-hero.css) and no longer sits flush on
+   the hero's bottom edge, so the hero needs bottom padding of its own. */
+@media (width < 600px) {
+  .hero .wrap {
+    padding-block: 56px var(--space-8);
+  }
+}
+
 .hero .eyebrow {
   background: var(--c-gold-glass);
   color: var(--c-gold-on-dark);
@@ -98,10 +106,22 @@
   box-shadow: var(--shadow-lg);
 }
 
+/* At 320px the pill's 22px start padding plus the Search button left the input ~20px too wide for
+   its row, so the button poked out of the pill. */
+@media (width < 480px) {
+  .search {
+    padding-inline: var(--space-4) 6px;
+  }
+}
+
 .search input {
   border: 0;
   background: none;
   flex: 1;
+
+  /* A flex item defaults to min-width: auto — an input's intrinsic width (~150–200px) — so it
+     would not shrink to fit a narrow pill. */
+  min-width: 0;
   font: inherit;
   font-size: 0.95rem;
   padding-block: 8px;

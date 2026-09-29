@@ -21,7 +21,10 @@ h1 {
 }
 
 .figure b {
-  font-size: 1.6rem;
+  /* Scales down on a phone: two figures side by side in 1.6rem mono overflowed their card at
+     320–375px once a value reached six or more characters. */
+  font-size: clamp(1.2rem, 5vw, 1.6rem);
+  overflow-wrap: anywhere;
   color: var(--c-accent);
 }
 

@@ -43,10 +43,14 @@
   >
     @for (group of groups; track group.id) {
       @if (group.links) {
-        <div class="grp">{{ group.label }}</div>
-        @for (link of group.links; track link.path) {
-          <a [routerLink]="link.path" (click)="closeMobile()">{{ link.label }}</a>
-        }
+        <!-- One box per group so the two-column tablet layout (header.css) never strands a
+             group label at the bottom of one column with its links in the next. -->
+        <div class="mgrp">
+          <div class="grp">{{ group.label }}</div>
+          @for (link of group.links; track link.path) {
+            <a [routerLink]="link.path" (click)="closeMobile()">{{ link.label }}</a>
+          }
+        </div>
       } @else {
         <a [routerLink]="group.path" (click)="closeMobile()">{{ group.label }}</a>
       }

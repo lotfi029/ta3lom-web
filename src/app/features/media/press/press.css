@@ -37,4 +37,8 @@
   /* Plain <a> otherwise inherits the base --brand link color, 3.4:1 on white — under the
      4.5:1 AA minimum. --brand-700 is 4.86:1. */
   color: var(--c-link);
+
+  /* An email address or URL is one unbroken "word" — in mono it outgrows a 320px screen. */
+  overflow-wrap: anywhere;
+  min-width: 0;
 }

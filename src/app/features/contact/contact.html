@@ -194,17 +194,14 @@
           </ul>
         }
 
-        <!-- CR-01 FE-3 / ADR-010: the location an admin set (org.location), click-to-load. Deferred on
-             viewport, so the map component's code isn't in this page's initial bundle; the placeholder
-             takes the same 4:3 box, so nothing moves when it swaps. The directions link sits OUTSIDE
-             the defer — it is in the prerendered HTML and works with no JavaScript and no iframe. -->
+        <!-- CR-01 FE-3 / ADR-010: the location an admin set (org.location). Shown as soon as the page
+             opens — no click-to-load and no @defer (client decision, 2026-09-29): the iframe is in the
+             prerendered HTML, and `loading="lazy"` only lets the browser fetch it as the aside nears
+             the viewport. With the Google provider that means Google's cookies on page load; OSM sets
+             none — the admin's choice. The directions link works with no JavaScript and no iframe. -->
         @if (location(); as loc) {
           <div class="map-block">
-            @defer (on viewport) {
-              <ta-map-embed [location]="loc" [label]="mapTitle()" />
-            } @placeholder {
-              <p class="map-placeholder">{{ mapLabel }}</p>
-            }
+            <ta-map-embed [location]="loc" [label]="mapTitle()" [eager]="true" />
             @if (directionsUrl(); as href) {
               <a class="directions" [href]="href" target="_blank" rel="noopener noreferrer">
                 {{ directionsLabel }}<span class="visually-hidden"> {{ newTabNote }}</span>

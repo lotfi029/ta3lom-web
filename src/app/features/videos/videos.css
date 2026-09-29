@@ -1,3 +1,10 @@
+/* This page's root is section.dark (its dark band) with a .wrap.page inside, and both pad the block
+   axis — 72–100px plus another 50px above the heading. The section's padding is the page rhythm;
+   the inner .page's is dropped. */
+section.dark > .page {
+  padding-block: 0;
+}
+
 .video-card {
   display: flex;
   flex-direction: column;

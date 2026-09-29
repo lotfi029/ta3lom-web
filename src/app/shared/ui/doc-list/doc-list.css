@@ -39,6 +39,9 @@
 
 .doc-title {
   font-weight: 500;
+
+  /* Document titles are often file-name-like (one long unbroken token) — wrap inside the row. */
+  overflow-wrap: anywhere;
 }
 
 .doc-meta {

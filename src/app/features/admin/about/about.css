@@ -21,6 +21,10 @@
 
 .page-row {
   display: flex;
+
+  /* Wraps on a narrow admin screen: the page name + slug and the Edit action no longer fit on one
+     line at phone width, and without wrapping the row pushed the page sideways. */
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);

@@ -11,6 +11,10 @@
   padding: 0;
   width: min(960px, calc(100vw - 40px));
   max-block-size: calc(100vh - 40px);
+
+  /* dvh where supported: on iOS `vh` is measured with the browser toolbars hidden, so a
+     vh-sized dialog runs under the bottom toolbar. The vh line above is the fallback. */
+  max-block-size: calc(100dvh - 40px);
   box-shadow: var(--shadow-lg);
   transform: scale(0.96);
   transition: transform var(--dur-2) var(--ease);

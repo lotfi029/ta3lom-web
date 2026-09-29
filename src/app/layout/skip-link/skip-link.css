@@ -3,7 +3,10 @@
   inset-block-start: -100px;
   inset-inline-start: var(--space-4);
   z-index: 1000;
-  background: var(--c-brand);
+
+  /* --c-brand-strong, not --c-brand: --c-on-brand on --c-brand is 3.4:1, under the 4.5:1 AA text
+     minimum; on --c-brand-strong it is 4.86:1 (the same fix the primary button uses). */
+  background: var(--c-brand-strong);
   color: var(--c-on-brand);
   padding-block: var(--space-3);
   padding-inline: var(--space-5);

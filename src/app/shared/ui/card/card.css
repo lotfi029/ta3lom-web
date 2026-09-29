@@ -5,7 +5,18 @@
   background: var(--c-surface-2);
   border-radius: var(--rc);
   padding: var(--space-6);
-  transition: all var(--dur-2) var(--ease);
+  transition:
+    background-color var(--dur-2) var(--ease),
+    box-shadow var(--dur-2) var(--ease),
+    transform var(--dur-2) var(--ease);
+}
+
+/* Cards sit two-up on a phone (.g4); 24px of padding on each side of a ~136px card left under
+   90px for the text. */
+@media (width < 480px) {
+  .card {
+    padding: var(--space-4);
+  }
 }
 
 .card.white {

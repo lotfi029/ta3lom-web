@@ -29,6 +29,9 @@
     border-color var(--dur-1) var(--ease),
     box-shadow var(--dur-1) var(--ease),
     transform var(--dur-1) var(--ease);
+
+  /* No 300ms double-tap-zoom wait on a phone, so the press state shows immediately. */
+  touch-action: manipulation;
 }
 
 /* The projected content. Its own flex row, so the gap between a label and a trailing chevron
@@ -39,8 +42,13 @@
   gap: var(--space-2);
 }
 
-.btn:hover {
-  transform: translateY(-1px);
+/* Hover only where a real pointer can hover. On a touch screen `:hover` sticks to the last-tapped
+   button until the next tap elsewhere, leaving a lifted button behind after every navigation back.
+   Touch gets the press state below instead, which is the feedback a finger needs. */
+@media (hover: hover) {
+  .btn:hover {
+    transform: translateY(-1px);
+  }
 }
 
 .btn:disabled {
@@ -128,11 +136,18 @@
 
 .v-ghost:hover:not(:disabled) {
   border-color: var(--c-text);
+  background-color: var(--c-surface-2);
 }
 
 .v-lite {
   background: var(--c-surface-3);
   color: var(--c-text);
+}
+
+/* The one variant with no hover at all before. --c-border is one step darker than its
+   --c-surface-3 fill; --c-text stays far above 4.5:1 on it in both themes. */
+.v-lite:hover:not(:disabled) {
+  background-color: var(--c-border);
 }
 
 .s-sm {

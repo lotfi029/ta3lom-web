@@ -2,6 +2,10 @@
   display: grid;
   grid-template-columns: 260px 1fr;
   min-block-size: 100vh;
+
+  /* dvh (with the vh fallback above) throughout this file: on iOS `vh` includes the area behind
+     the browser toolbar, which hid the sidebar's bottom (the sign-out button) under it. */
+  min-block-size: 100dvh;
 }
 
 .sidebar {
@@ -13,6 +17,7 @@
   position: sticky;
   inset-block-start: 0;
   block-size: 100vh;
+  block-size: 100dvh;
   overflow-y: auto;
 }
 
@@ -198,6 +203,7 @@ nav a:focus-visible {
   .sidebar {
     block-size: auto;
     max-block-size: 100vh;
+    max-block-size: 100dvh;
     padding: var(--space-4);
   }
 

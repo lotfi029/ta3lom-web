@@ -66,7 +66,22 @@ export class TrustedFrameUrl {
 
   /** A trusted iframe src, or null when the URL fails the allow-list (render no iframe then). */
   trust(url: string | null | undefined): SafeResourceUrl | null {
-    if (!url || !isAllowedFrameUrl(url, this.api, this.document.baseURI)) return null;
+    if (!url || !isAllowedFrameUrl(url, this.api, this.baseUrl())) return null;
     return this.sanitizer.bypassSecurityTrustResourceUrl(url);
+  }
+
+  /**
+   * The document base, for resolving the dev proxy's relative `/api`. The server-side DOM used for
+   * prerendering does not implement `baseURI` (it throws NotYetImplemented) — which never mattered
+   * while every embed rendered only after a click, but the contact map now renders into the
+   * prerendered HTML. The page's own URL is the same base there, and an embed URL is absolute
+   * anyway; the allow-list still decides by exact origin either way.
+   */
+  private baseUrl(): string {
+    try {
+      return this.document.baseURI;
+    } catch {
+      return this.document.location?.href || 'http://localhost/';
+    }
   }
 }

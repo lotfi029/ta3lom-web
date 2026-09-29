@@ -11,8 +11,10 @@
   margin-block-end: var(--space-4);
 }
 
+/* Wraps: four chips plus the toolbar's other controls overflowed a phone-width admin screen. */
 .kind-filter {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-2);
 }
 
@@ -27,9 +29,11 @@
   cursor: pointer;
 }
 
+/* --c-brand-deep, not --c-brand: --c-on-brand on --c-brand is 3.4:1, under the 4.5:1 AA minimum;
+   on --c-brand-deep it is 6.64:1 — the same "on" fill the public filter chips use. */
 .kind-filter button.on {
-  background: var(--c-brand);
-  border-color: var(--c-accent);
+  background: var(--c-brand-deep);
+  border-color: var(--c-brand-deep);
   color: var(--c-on-brand);
 }
 
@@ -119,6 +123,10 @@
 
 .yt-row input {
   flex: 1;
+
+  /* A flex item defaults to min-width: auto, so the input refused to shrink below its intrinsic
+     size and pushed the Add button out of a phone-width row. */
+  min-width: 0;
   min-block-size: 44px;
   padding-inline: var(--space-3);
   border: 1px solid var(--c-border);

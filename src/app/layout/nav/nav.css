@@ -1,3 +1,14 @@
+/**
+ * The host is a flex item of the header row, and below the breakpoint it used to stay one even
+ * with .nav hidden inside it: an empty box that still earned a header gap. On a 390px phone that
+ * gap was part of what pushed the header — and so every page — wider than the screen. Hiding the
+ * HOST removes the item and its gap; above the breakpoint `block` is exactly what the default
+ * inline host was already blockified to as a flex item, so the desktop layout does not move.
+ */
+:host {
+  display: none;
+}
+
 .nav {
   display: none;
   gap: 2px;
@@ -15,6 +26,10 @@
  * width the burger and mobile drawer take over, and a mismatch shows both or neither.
  */
 @media (width >= 1280px) {
+  :host {
+    display: block;
+  }
+
   .nav {
     display: flex;
   }
@@ -149,10 +164,13 @@
   font-weight: 500;
 }
 
+/* --c-accent-strong, not --c-accent: --c-accent is for large text and rings only — as 0.9rem text
+   on --c-tint it is 3.11:1, under the 4.5:1 AA minimum; --c-accent-strong is 6.07:1 there
+   (8.64:1 in dark mode). */
 .menu a:hover,
 .menu a.on {
   background: var(--c-tint);
-  color: var(--c-accent);
+  color: var(--c-accent-strong);
 }
 
 /* CR-01 FE-1: English only — see the ≥1280px note in header.css (Readex Pro's wider Latin plus the
