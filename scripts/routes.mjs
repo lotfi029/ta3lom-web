@@ -86,6 +86,7 @@ const STATIC_ROUTES = [
   '/about/assembly',
   '/about/beneficiaries',
   '/about/websites',
+  '/about/licensing',
   '/programs',
   '/videos',
   '/media/news',

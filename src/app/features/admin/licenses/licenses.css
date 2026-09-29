@@ -1,0 +1,95 @@
+.primary-group {
+  min-inline-size: 0;
+}
+
+/* The button is the 44px target; the dot inside draws the radio-like state. */
+.primary-pick {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--rp);
+  background: none;
+  cursor: pointer;
+}
+
+.primary-pick:focus-visible {
+  outline: 2px solid var(--c-focus);
+  outline-offset: 2px;
+}
+
+.primary-dot {
+  inline-size: 1.15rem;
+  block-size: 1.15rem;
+  border: 2px solid var(--c-border-2);
+  border-radius: 50%;
+  background: var(--c-surface);
+}
+
+.primary-dot.on {
+  border-color: var(--c-brand-strong);
+  box-shadow: inset 0 0 0 3px var(--c-surface);
+  background: var(--c-brand-strong);
+}
+
+.primary-chip {
+  display: inline-block;
+  margin-inline-start: var(--space-2);
+  padding: 1px var(--space-2);
+  border-radius: var(--rp);
+  background: var(--c-tint);
+  color: var(--c-accent-strong);
+  font-size: 0.72rem;
+  font-weight: 500;
+}
+
+.label-like {
+  display: block;
+  font-weight: 500;
+  font-size: 0.92rem;
+  margin-block-end: var(--space-2);
+}
+
+.doc-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.doc-thumb {
+  inline-size: 64px;
+  block-size: 48px;
+  object-fit: contain;
+  border-radius: var(--r);
+  border: 1px solid var(--c-border);
+  background: var(--c-logo-chip);
+}
+
+.file-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 44px;
+  min-block-size: 32px;
+  padding-inline: var(--space-3);
+  border-radius: var(--r);
+  background: var(--c-tint);
+  color: var(--c-accent-strong);
+  font-size: 0.8rem;
+  font-family: var(--fm);
+}
+
+.link-btn:disabled {
+  color: var(--c-muted);
+  cursor: not-allowed;
+}
+
+a.link-btn {
+  display: inline-flex;
+  align-items: center;
+}

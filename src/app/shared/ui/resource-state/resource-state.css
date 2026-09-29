@@ -1,6 +1,6 @@
 /* .state itself is global (src/styles/base.css) — only the error/retry additions live here. */
 .state.error {
-  color: var(--danger);
+  color: var(--c-danger);
 }
 
 .state-retry {

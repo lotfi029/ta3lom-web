@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { AssetRef } from './admin-media.data';
 import { API_URL } from './api.token';
+import type { Schemas } from './api-schemas';
 import { PagedData } from './paged-data';
 
 export interface LeadershipTypeRef {
@@ -37,25 +38,15 @@ export interface LeadershipMember {
   sort: number;
   createdAt: string;
   updatedAt: string;
+  /** CR-01 BE-5, additive: the linked job title, or null while the member is unlinked (legacy). */
+  jobTitleId: string | null;
+  jobTitle: { id: string; nameAr: string; nameEn: string | null } | null;
 }
 
-export interface CreateLeadershipMemberDto {
-  typeId: string;
-  nameAr: string;
-  nameEn?: string;
-  titleAr: string;
-  titleEn?: string;
-  phone?: string;
-  email?: string;
-  briefAr?: string;
-  briefEn?: string;
-  bodyAr?: string;
-  bodyEn?: string;
-  photoId?: string | null;
-  published?: boolean;
-}
-
-export type UpdateLeadershipMemberDto = Partial<CreateLeadershipMemberDto>;
+/** Generated (CR-01): `jobTitleId` is uuid-or-null; `typeId`/`titleAr` are required only without it
+ *  — while linked the API derives type and title from the job title and ignores sent values. */
+export type CreateLeadershipMemberDto = Schemas['CreateLeadershipMemberDto'];
+export type UpdateLeadershipMemberDto = Schemas['UpdateLeadershipMemberDto'];
 
 /** Reorder is per-`typeId` (leadership.service.ts, confirmed via source). Publish only gates on
  *  the photo's alt text when a photo is set — the photo itself is optional, never required. */

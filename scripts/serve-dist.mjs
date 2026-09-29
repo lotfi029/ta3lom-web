@@ -7,6 +7,7 @@
  */
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { readLocalCsp } from './lib/csp.mjs';
 import { startStaticServer } from './lib/static-server.mjs';
 
 const BROWSER_DIR = join(process.cwd(), 'dist', 'ta3lom', 'browser');
@@ -17,5 +18,7 @@ if (!existsSync(BROWSER_DIR)) {
   process.exit(1);
 }
 
-await startStaticServer(BROWSER_DIR, PORT);
+// The production policy from deploy/.htaccess, API origin pointed at the stub (e2e/csp.spec.ts),
+// and the .htaccess admin rewrite so e2e can open client-rendered admin screens.
+await startStaticServer(BROWSER_DIR, PORT, { adminFallback: true, csp: readLocalCsp() });
 console.log(`serve-dist: listening on http://localhost:${PORT}`);

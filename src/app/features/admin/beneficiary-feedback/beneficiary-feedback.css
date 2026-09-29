@@ -1,0 +1,118 @@
+.fb-editor {
+  container-type: inline-size;
+}
+
+.fb-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6);
+  align-items: start;
+}
+
+/* Beside the form once the dialog is wide enough for both; below it otherwise. */
+@container (width >= 820px) {
+  .fb-layout {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 3fr);
+  }
+
+  .fb-preview {
+    position: sticky;
+    inset-block-start: 0;
+  }
+}
+
+.kinds {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-inline-size: 0;
+}
+
+.kinds legend,
+.label-like {
+  display: block;
+  font-weight: 500;
+  font-size: 0.92rem;
+  margin-block-end: var(--space-2);
+  padding: 0;
+}
+
+.kind-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+}
+
+/* Radios inside a .field would otherwise get the global text-input box; the label is the target. */
+.kinds input[type='radio'] {
+  flex: none;
+  inline-size: 1.15rem;
+  block-size: 1.15rem;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+  accent-color: var(--c-brand-strong);
+}
+
+.media-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.media-row input {
+  flex: 1 1 14rem;
+  min-inline-size: 0;
+}
+
+.media-thumb {
+  inline-size: 64px;
+  block-size: 48px;
+  object-fit: cover;
+  border-radius: var(--r);
+  border: 1px solid var(--c-border);
+}
+
+.media-chip {
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--rp);
+  background: var(--c-tint);
+  color: var(--c-accent-strong);
+  font-size: 0.85rem;
+}
+
+.field-errors:empty {
+  display: none;
+}
+
+.consent {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-4);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r);
+  background: var(--c-gold-tint);
+}
+
+.consent input[type='checkbox'] {
+  flex: none;
+  inline-size: 1.15rem;
+  block-size: 1.15rem;
+  min-height: 0;
+  margin: 0;
+  accent-color: var(--c-brand-strong);
+}
+
+.kind-tag {
+  flex: none;
+  min-inline-size: 3.5rem;
+  padding: 2px var(--space-2);
+  border-radius: var(--rp);
+  background: var(--c-tint);
+  color: var(--c-accent-strong);
+  font-size: 0.75rem;
+  font-weight: 500;
+  text-align: center;
+}

@@ -5,6 +5,11 @@
 .data-table-scroll {
   overflow-x: auto;
   max-inline-size: 100%;
+
+  /* Positioned, so it is the containing block for the `.visually-hidden` (position: absolute)
+     "Actions" header cell several tables carry. Without it that cell escaped the scroll box and
+     widened the whole page at 320px — 430px of page scroll on the CR-01 mail log. */
+  position: relative;
 }
 
 .data-table {
@@ -13,7 +18,7 @@
 }
 
 .data-table tr {
-  border-block-end: 1px solid var(--line);
+  border-block-end: 1px solid var(--c-border);
 }
 
 .pager {
@@ -29,8 +34,8 @@
   min-width: 44px;
   padding-inline: var(--space-4);
   border-radius: var(--r);
-  border: 1px solid var(--line);
-  background: #fff;
+  border: 1px solid var(--c-border);
+  background: var(--c-surface);
   font: inherit;
   cursor: pointer;
 }
@@ -41,12 +46,12 @@
 }
 
 .pager-status {
-  color: var(--muted);
+  color: var(--c-muted);
   font-size: 0.85rem;
 }
 
 .empty {
-  color: var(--muted);
+  color: var(--c-muted);
   text-align: center;
   padding-block: var(--space-8);
 }

@@ -373,6 +373,7 @@ function assetReferences(assetId) {
   for (const p of db.partners) if (p.logoId === assetId) refs.push({ entity: 'partner', id: p.id, titleAr: p.nameAr, relation: 'logo' });
   for (const l of db.leadership) if (l.photoId === assetId) refs.push({ entity: 'leadership', id: l.id, titleAr: l.nameAr, relation: 'photo' });
   for (const d of db.documents) if (d.assetId === assetId) refs.push({ entity: 'document', id: d.id, titleAr: d.titleAr, relation: 'file' });
+  for (const f of db.feedback ?? []) if (f.mediaId === assetId) refs.push({ entity: 'beneficiaryFeedback', id: f.id, titleAr: f.authorAr, relation: 'media' });
   for (const c of db.contactChannels) if (c.iconId === assetId) refs.push({ entity: 'contact-channel', id: c.id, titleAr: c.labelAr, relation: 'icon' });
   return refs;
 }
@@ -618,7 +619,20 @@ for (const kind of ['contact', 'volunteer', 'membership']) {
       sendJson(res, 202, { received: true });
       return;
     }
-    db.submissions.push({ id: nid(), kind, payload: body, handled: false, createdAt: now() });
+    let payload = body;
+    // CR-01 BE-2: a present fieldId must be a PUBLISHED field (draft and unknown look identical);
+    // the payload keeps a snapshot of its names so a later rename never rewrites an application.
+    if (kind === 'membership' && body?.fieldId !== undefined) {
+      const field = db.membershipFields.find((f) => f.id === body.fieldId && f.published);
+      if (!field) {
+        throw new ApiError(400, 'VALIDATION_FAILED', 'Validation failed', { fields: { fieldId: 'must reference a published membership field' } });
+      }
+      payload = { ...body, fieldNameAr: field.nameAr, fieldNameEn: field.nameEn };
+    }
+    if (kind === 'membership' && typeof body?.notes === 'string' && body.notes.length > 1000) {
+      throw new ApiError(400, 'VALIDATION_FAILED', 'Validation failed', { fields: { notes: 'must be at most 1000 characters' } });
+    }
+    db.submissions.push({ id: nid(), kind, payload, handled: false, createdAt: now() });
     sendJson(res, 202, { received: true });
   });
 }
@@ -783,9 +797,14 @@ function websiteDto(w) {
 // Public mapper omits phone/email entirely when unset (Saudi PDPL) — confirmed against
 // leadership.mapper.ts. The admin mapper below always includes both as `string | null`, since
 // an editor needs the real value to edit it.
+/** BE-5: every member response carries `jobTitleId` and `jobTitle { id, nameAr, nameEn } | null`. */
+function jobTitleRef(id) {
+  const t = id && (db.jobTitles ?? []).find((x) => x.id === id);
+  return t ? { id: t.id, nameAr: t.nameAr, nameEn: t.nameEn ?? null } : null;
+}
 function leadershipDto(l) {
   const t = db.leadershipTypes.find((x) => x.id === l.typeId);
-  const out = { ...l, type: t ? { id: t.id, slug: t.slug, nameAr: t.nameAr, nameEn: t.nameEn } : null, photo: assetRef(l.photoId) };
+  const out = { ...l, jobTitleId: l.jobTitleId ?? null, jobTitle: jobTitleRef(l.jobTitleId), type: t ? { id: t.id, slug: t.slug, nameAr: t.nameAr, nameEn: t.nameEn } : null, photo: assetRef(l.photoId) };
   if (!out.phone) delete out.phone;
   if (!out.email) delete out.email;
   // The list and /leadership/structure carry NO body — only GET /leadership/:id does. Dropping
@@ -803,6 +822,8 @@ function adminLeadershipDto(l) {
   const t = db.leadershipTypes.find((x) => x.id === l.typeId);
   return {
     ...l,
+    jobTitleId: l.jobTitleId ?? null,
+    jobTitle: jobTitleRef(l.jobTitleId),
     type: t ? { id: t.id, slug: t.slug, nameAr: t.nameAr, nameEn: t.nameEn } : null,
     photo: assetRef(l.photoId),
     phone: l.phone ?? null,
@@ -1212,6 +1233,8 @@ on('GET', '/admin/submissions', (req, res, { query }) => {
   let items = db.submissions;
   if (query.kind) items = items.filter((s) => s.kind === query.kind);
   if (query.handled !== undefined) items = items.filter((s) => String(s.handled) === query.handled);
+  // CR-01 BE-2: ?fieldId= filters on the payload snapshot and forces kind=membership.
+  if (query.fieldId) items = items.filter((s) => s.kind === 'membership' && s.payload?.fieldId === query.fieldId);
   sendJson(res, 200, paged(items, query.page, query.size));
 });
 on('PATCH', '/admin/submissions/:id', (req, res, { params, body }) => {
@@ -1293,6 +1316,758 @@ on('DELETE', '/admin/editors/:id', (req, res, { params }) => {
 });
 
 // ---------------------------------------------------------------------------
+// CR-01 — shapes copied from ta3lom-api's backend-session-notes.md (BE-1 → BE-5). Every new
+// endpoint the CR-01 front end consumes is here, so CI never needs the real API.
+// ---------------------------------------------------------------------------
+
+// ---- BE-2 membership fields ----
+db.membershipFields = [
+  { id: 'a1000000-0000-4000-8000-000000000001', nameAr: 'التقنية التعليمية', nameEn: 'Educational technology', descAr: 'تصميم المحتوى الرقمي وأدوات التعلم عن بعد.', descEn: 'Digital content design and remote-learning tools.', sort: 0, published: true },
+  { id: 'a1000000-0000-4000-8000-000000000002', nameAr: 'الإعلام والتواصل', nameEn: 'Media and communication', descAr: 'التغطية الإعلامية وصناعة المحتوى لبرامج الجمعية.', descEn: null, sort: 1, published: true },
+  { id: 'a1000000-0000-4000-8000-000000000003', nameAr: 'التدريب وبناء القدرات', nameEn: null, descAr: null, descEn: null, sort: 2, published: true },
+  { id: 'a1000000-0000-4000-8000-000000000004', nameAr: 'مجال قيد الإعداد', nameEn: 'Draft field', descAr: null, descEn: null, sort: 3, published: false },
+].map((f) => ({ ...f, createdAt: now(), updatedAt: now() }));
+
+const membershipFieldDto = ({ id, nameAr, nameEn, descAr, descEn, sort }) => ({ id, nameAr, nameEn, descAr, descEn, sort });
+
+on('GET', '/membership/fields', (req, res) => {
+  const items = db.membershipFields.filter((f) => f.published).sort((a, b) => a.sort - b.sort).map(membershipFieldDto);
+  sendJson(res, 200, { items });
+});
+
+standardFive('membership-fields', db.membershipFields, {
+  defaultPublished: true,
+  allowDelete: false,
+  validate: (row) => {
+    if (!String(row?.nameAr ?? '').trim()) throw new ApiError(400, 'VALIDATION_FAILED', 'Validation failed', { fields: { nameAr: 'nameAr should not be empty' } });
+    if (String(row.nameAr).length > 120) throw new ApiError(400, 'VALIDATION_FAILED', 'Validation failed', { fields: { nameAr: 'nameAr must be at most 120 characters' } });
+  },
+});
+
+// DELETE → 409 IN_USE { references: { count, submissionIds (newest 20) } } — ids and a count only (PDPL).
+on('DELETE', '/admin/membership-fields/:id', (req, res, { params }) => {
+  const actor = requireAuth(req);
+  const idx = db.membershipFields.findIndex((f) => f.id === params.id);
+  if (idx === -1) throw new ApiError(404, 'NOT_FOUND', 'Membership field not found');
+  const using = db.submissions.filter((s) => s.kind === 'membership' && s.payload?.fieldId === params.id).reverse();
+  if (using.length) {
+    throw new ApiError(409, 'IN_USE', `Used by ${using.length} application(s)`, {
+      references: { count: using.length, submissionIds: using.slice(0, 20).map((s) => s.id) },
+    });
+  }
+  db.membershipFields.splice(idx, 1);
+  recordAudit(actor, 'membership-field.delete', 'membership-fields', params.id);
+  res.writeHead(204);
+  res.end();
+});
+
+// Two applications already pointing at the first field, so deleting it returns the 409.
+for (const [i, name] of ['سارة العتيبي', 'خالد الحربي'].entries()) {
+  const field = db.membershipFields[0];
+  db.submissions.push({
+    id: nid(),
+    kind: 'membership',
+    handled: i === 1,
+    createdAt: new Date(Date.now() - (i + 1) * 86400000).toISOString(),
+    payload: {
+      name,
+      organisation: i ? undefined : 'جامعة الملك سعود',
+      email: `member${i + 1}@example.sa`,
+      fieldId: field.id,
+      fieldNameAr: field.nameAr,
+      fieldNameEn: field.nameEn,
+      notes: i ? undefined : 'أرغب في المساهمة في تطوير المحتوى الرقمي لبرامج الجمعية، ولدي خبرة خمس سنوات في تصميم المقررات الإلكترونية وإدارة منصات التعلم.',
+    },
+  });
+}
+
+// ---- BE-1 mail (admin role only) ----
+db.mailSettings = {
+  enabled: false,
+  host: 'smtp.hostinger.com',
+  port: 465,
+  secure: true,
+  username: 'no-reply@ta3lom.sa',
+  password: null, // never leaves the stub — the DTO carries hasPassword only
+  fromName: 'جمعية التعلم الإلكتروني',
+  fromAddress: 'no-reply@ta3lom.sa',
+  recipients: { membership: [], volunteer: [], contact: [] },
+  ackEnabled: false,
+  updatedAt: null,
+  updatedBy: null,
+};
+// `password` is destructured OUT so it can never be sent — the DTO carries hasPassword only.
+const mailSettingsDto = ({ password, ...rest }) => ({ ...rest, hasPassword: !!password });
+const MAIL_PORTS = [25, 465, 587, 2525];
+const hasCrLf = (v) => /[\r\n]/.test(String(v ?? ''));
+const mailTestCalls = [];
+
+db.mailLogs = [
+  { id: nid(), submissionId: null, kind: 'notify.membership', toAddresses: 'info@ta3lom.sa', subject: 'طلب عضوية جديد — التقنية التعليمية', status: 'failed', attempts: 5, lastError: 'Invalid login: 535 5.7.8 Error: authentication failed', sentAt: null, createdAt: new Date(Date.now() - 2 * 86400000).toISOString() },
+  { id: nid(), submissionId: null, kind: 'notify.contact', toAddresses: 'info@ta3lom.sa, board@ta3lom.sa', subject: 'رسالة تواصل جديدة', status: 'sent', attempts: 1, lastError: null, sentAt: new Date(Date.now() - 3 * 86400000).toISOString(), createdAt: new Date(Date.now() - 3 * 86400000).toISOString() },
+  { id: nid(), submissionId: null, kind: 'ack.volunteer', toAddresses: 'applicant@example.sa', subject: 'شكرًا لتواصلك مع جمعية التعلم الإلكتروني', status: 'failed', attempts: 2, lastError: 'Connection timeout', sentAt: null, createdAt: new Date(Date.now() - 20 * 86400000).toISOString() },
+];
+
+on('GET', '/admin/mail-settings', (req, res) => {
+  requireAuth(req, 'admin');
+  sendJson(res, 200, mailSettingsDto(db.mailSettings));
+});
+
+on('PUT', '/admin/mail-settings', (req, res, { body }) => {
+  const actor = requireAuth(req, 'admin');
+  const fields = {};
+  if (!body?.host || /[/:\s]/.test(body.host)) fields.host = 'host must be a bare hostname';
+  if (!MAIL_PORTS.includes(Number(body?.port))) fields.port = 'port must be one of 25, 465, 587, 2525';
+  for (const key of ['fromName', 'username', 'fromAddress']) if (hasCrLf(body?.[key])) fields[key] = `${key} must not contain line breaks`;
+  for (const kind of ['membership', 'volunteer', 'contact']) {
+    const list = body?.recipients?.[kind] ?? [];
+    if (list.length > 10) fields[`recipients.${kind}`] = 'at most 10 recipients';
+    if (list.some(hasCrLf)) fields[`recipients.${kind}`] = 'must not contain line breaks';
+  }
+  if (typeof body?.password === 'string' && Buffer.byteLength(body.password) > 300) fields.password = 'password must be at most 300 bytes';
+  if (Object.keys(fields).length) throw new ApiError(400, 'VALIDATION_FAILED', 'Validation failed', { fields });
+  const norm = (list) => [...new Set((list ?? []).map((a) => String(a).trim().toLowerCase()).filter(Boolean))].slice(0, 10);
+  // password: omitted keeps it, "" clears it, a value replaces it.
+  const password = body.password === undefined ? db.mailSettings.password : body.password === '' ? null : body.password;
+  db.mailSettings = {
+    ...db.mailSettings,
+    enabled: !!body.enabled,
+    host: String(body.host).toLowerCase(),
+    port: Number(body.port),
+    secure: !!body.secure,
+    username: body.username ?? '',
+    password,
+    fromName: body.fromName ?? '',
+    fromAddress: String(body.fromAddress ?? '').toLowerCase(),
+    recipients: { membership: norm(body.recipients?.membership), volunteer: norm(body.recipients?.volunteer), contact: norm(body.recipients?.contact) },
+    ackEnabled: !!body.ackEnabled,
+    updatedAt: now(),
+    updatedBy: actor.email,
+  };
+  recordAudit(actor, 'mail-setting.update', 'mail-settings', null);
+  sendJson(res, 200, mailSettingsDto(db.mailSettings));
+});
+
+// Uses the SAVED settings. 5/min → 429. A host containing "fail", or no password, simulates an
+// SMTP rejection (the API returns the SMTP server's own message, never a stack).
+on('POST', '/admin/mail-settings/test', (req, res, { body }) => {
+  const actor = requireAuth(req, 'admin');
+  const cutoff = Date.now() - 60000;
+  while (mailTestCalls.length && mailTestCalls[0] < cutoff) mailTestCalls.shift();
+  if (mailTestCalls.length >= 5) throw new ApiError(429, 'TOO_MANY_REQUESTS', 'ThrottlerException: Too Many Requests');
+  mailTestCalls.push(Date.now());
+  if (!body?.to || hasCrLf(body.to) || !/^[^@\s]+@[^@\s]+$/.test(body.to)) {
+    throw new ApiError(400, 'VALIDATION_FAILED', 'Validation failed', { fields: { to: 'to must be an email' } });
+  }
+  recordAudit(actor, 'mail-settings.test', 'mail-settings', null);
+  if (!db.mailSettings.password) {
+    sendJson(res, 200, { ok: false, error: 'Invalid login: 535 5.7.8 Error: authentication failed' });
+    return;
+  }
+  if (db.mailSettings.host.includes('fail')) {
+    sendJson(res, 200, { ok: false, error: `getaddrinfo ENOTFOUND ${db.mailSettings.host}` });
+    return;
+  }
+  sendJson(res, 200, { ok: true });
+});
+
+on('GET', '/admin/mail-log', (req, res, { query }) => {
+  requireAuth(req, 'admin');
+  let items = [...db.mailLogs].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  if (query.status) items = items.filter((l) => l.status === query.status);
+  if (query.kind) items = items.filter((l) => l.kind === query.kind);
+  sendJson(res, 200, paged(items, query.page, query.size ?? 20));
+});
+
+on('POST', '/admin/mail-log/:id/retry', (req, res, { params }) => {
+  const actor = requireAuth(req, 'admin');
+  const row = db.mailLogs.find((l) => l.id === params.id);
+  if (!row) throw new ApiError(404, 'NOT_FOUND', 'Mail log entry not found');
+  if (row.status === 'sent') throw new ApiError(409, 'ALREADY_SENT', 'This message was already sent');
+  if (!db.mailSettings.enabled) throw new ApiError(409, 'MAIL_DISABLED', 'Mail is disabled');
+  row.attempts += 1;
+  if (db.mailSettings.password && !db.mailSettings.host.includes('fail')) {
+    Object.assign(row, { status: 'sent', sentAt: now(), lastError: null });
+  } else {
+    Object.assign(row, { status: 'failed', lastError: 'Invalid login: 535 5.7.8 Error: authentication failed' });
+  }
+  recordAudit(actor, 'mail-log.retry', 'mail-log', row.id);
+  sendJson(res, 200, row);
+});
+
+// ---- generic admin settings (PATCH /admin/settings has been in the real API since Session 2) ----
+/** Per-key validation (BE-3 adds org.location and licence.number). */
+const settingValidators = {};
+
+on('GET', '/admin/settings', (req, res) => {
+  requireAuth(req);
+  sendJson(res, 200, db.settings);
+});
+
+on('PATCH', '/admin/settings', (req, res, { body }) => {
+  const actor = requireAuth(req);
+  if (!body?.key || typeof body.value !== 'object' || body.value === null) {
+    throw new ApiError(400, 'VALIDATION_FAILED', 'Validation failed', { fields: { value: 'value must be an object' } });
+  }
+  settingValidators[body.key]?.(body.value);
+  db.settings[body.key] = body.value;
+  recordAudit(actor, 'setting.update', 'settings', body.key);
+  res.writeHead(200);
+  res.end();
+});
+
+// ---- BE-3 licences, the licence number, org.location ----
+const licenceScan = asset({ originalName: 'ترخيص-وزارة-التعليم.png', altAr: 'صورة ترخيص وزارة التعليم', altEn: 'Scan of the Ministry of Education licence', width: 1200, height: 900 });
+const licencePdf = asset({ kind: 'pdf', mime: 'application/pdf', originalName: 'ترخيص-الجمعية.pdf', altAr: null, altEn: null, width: null, height: null, sizeBytes: MIN_PDF.length });
+db.media.push(licenceScan, licencePdf);
+
+db.licenses = [
+  { id: 'b1000000-0000-4000-8000-000000000001', titleAr: 'ترخيص الجمعية', titleEn: 'Association licence', number: '1234', issuerAr: 'المركز الوطني لتنمية القطاع غير الربحي', issuerEn: 'National Center for Non-Profit Sector Development', issuedOn: '2019-05-01', expiresOn: null, assetId: licencePdf.id, isPrimary: true, published: true, sort: 0 },
+  { id: 'b1000000-0000-4000-8000-000000000002', titleAr: 'ترخيص وزارة التعليم', titleEn: null, number: 'MOE-2023-0457', issuerAr: 'وزارة التعليم', issuerEn: 'Ministry of Education', issuedOn: '2023-02-14', expiresOn: new Date(Date.now() + 40 * 86400000).toISOString().slice(0, 10), assetId: licenceScan.id, isPrimary: false, published: true, sort: 1 },
+  { id: 'b1000000-0000-4000-8000-000000000003', titleAr: 'تصريح قيد المراجعة', titleEn: 'Permit under review', number: 'TMP-01', issuerAr: null, issuerEn: null, issuedOn: null, expiresOn: null, assetId: null, isPrimary: false, published: false, sort: 2 },
+].map((l) => ({ ...l, createdAt: now(), updatedAt: now() }));
+
+function licenseDto(l) {
+  const ref = assetRef(l.assetId);
+  const a = db.media.find((m) => m.id === l.assetId);
+  return {
+    id: l.id,
+    titleAr: l.titleAr,
+    titleEn: l.titleEn,
+    number: l.number,
+    issuerAr: l.issuerAr,
+    issuerEn: l.issuerEn,
+    issuedOn: l.issuedOn,
+    expiresOn: l.expiresOn,
+    isPrimary: l.isPrimary,
+    asset: ref ? { ...ref, mime: a?.mime ?? null } : null,
+    fileUrl: l.assetId ? `/licenses/${l.id}/file` : null,
+    sort: l.sort,
+  };
+}
+const adminLicenseDto = (l) => ({ ...licenseDto(l), assetId: l.assetId, published: l.published, createdAt: l.createdAt, updatedAt: l.updatedAt });
+const sortedLicenses = () => [...db.licenses].sort((a, b) => a.sort - b.sort);
+
+/** R2 write-through: the primary's number IS settings['licence.number']. */
+function syncLicenceNumber() {
+  const primary = db.licenses.find((l) => l.isPrimary);
+  if (primary) db.settings['licence.number'] = { value: primary.number };
+}
+
+function makePrimary(id) {
+  for (const l of db.licenses) l.isPrimary = l.id === id;
+  syncLicenceNumber();
+}
+
+function validateLicense(row) {
+  const fields = {};
+  if (!String(row?.titleAr ?? '').trim()) fields.titleAr = 'titleAr should not be empty';
+  if (!String(row?.number ?? '').trim()) fields.number = 'number should not be empty';
+  for (const key of ['issuedOn', 'expiresOn']) {
+    if (row?.[key] && !/^\d{4}-\d{2}-\d{2}$/.test(row[key])) fields[key] = `${key} must be YYYY-MM-DD`;
+  }
+  if (row?.assetId) {
+    const a = db.media.find((m) => m.id === row.assetId);
+    if (!a || (a.kind !== 'pdf' && a.kind !== 'image')) fields.assetId = 'must be an uploaded PDF or image';
+  }
+  if (Object.keys(fields).length) throw new ApiError(400, 'VALIDATION_FAILED', 'Validation failed', { fields });
+  if (row.published) {
+    if (!row.assetId) throw new ApiError(400, 'FILE_REQUIRED', 'A licence cannot be published without its document');
+    assertPublishable([row.assetId]);
+  }
+}
+
+on('GET', '/licenses', (req, res, { query }) => {
+  const items = sortedLicenses().filter((l) => l.published).map(licenseDto);
+  sendJson(res, 200, paged(items, query.page, query.size ?? 12));
+});
+
+on('GET', '/licenses/:id/file', (req, res, { params }) => {
+  const l = db.licenses.find((x) => x.id === params.id && x.published);
+  const a = l && db.media.find((m) => m.id === l.assetId);
+  if (!l || !a) throw new ApiError(404, 'NOT_FOUND', 'Licence file not found');
+  res.writeHead(200, { 'Content-Type': a.mime ?? 'application/octet-stream', 'Content-Disposition': `inline; filename*=UTF-8''${encodeURIComponent(a.originalName ?? 'licence')}` });
+  res.end(a.kind === 'pdf' ? MIN_PDF : MIN_PNG);
+});
+
+on('GET', '/admin/licenses', (req, res, { query }) => {
+  requireAuth(req);
+  let items = sortedLicenses();
+  if (query.published !== undefined) items = items.filter((l) => String(l.published) === query.published);
+  sendJson(res, 200, paged(items.map(adminLicenseDto), query.page, query.size));
+});
+
+on('POST', '/admin/licenses', (req, res, { body }) => {
+  const actor = requireAuth(req);
+  const row = { id: nid(), titleEn: null, issuerAr: null, issuerEn: null, issuedOn: null, expiresOn: null, assetId: null, isPrimary: false, published: false, ...body, sort: db.licenses.length, createdAt: now(), updatedAt: now() };
+  validateLicense(row);
+  db.licenses.push(row);
+  if (row.isPrimary) makePrimary(row.id);
+  recordAudit(actor, 'license.create', 'licenses', row.id);
+  sendJson(res, 201, adminLicenseDto(row));
+});
+
+on('PATCH', '/admin/licenses/reorder', (req, res, { body }) => {
+  const actor = requireAuth(req);
+  const ids = body?.ids;
+  if (!Array.isArray(ids) || ids.length !== db.licenses.length || !db.licenses.every((l) => ids.includes(l.id))) {
+    throw new ApiError(400, 'REORDER_INCOMPLETE', 'The full ordered list must be sent');
+  }
+  ids.forEach((id, i) => (db.licenses.find((l) => l.id === id).sort = i));
+  recordAudit(actor, 'license.reorder', 'licenses', null);
+  sendJson(res, 200, { reordered: ids.length });
+});
+
+on('PATCH', '/admin/licenses/:id/primary', (req, res, { params }) => {
+  const actor = requireAuth(req);
+  const row = db.licenses.find((l) => l.id === params.id);
+  if (!row) throw new ApiError(404, 'NOT_FOUND', 'Licence not found');
+  makePrimary(row.id);
+  recordAudit(actor, 'license.primary', 'licenses', row.id);
+  sendJson(res, 200, adminLicenseDto(row));
+});
+
+on('PATCH', '/admin/licenses/:id', (req, res, { params, body }) => {
+  const actor = requireAuth(req);
+  const row = db.licenses.find((l) => l.id === params.id);
+  if (!row) throw new ApiError(404, 'NOT_FOUND', 'Licence not found');
+  if (row.isPrimary && body?.isPrimary === false) {
+    throw new ApiError(409, 'PRIMARY_LICENCE', 'The primary licence cannot be un-marked — make another licence primary instead');
+  }
+  const merged = { ...row, ...body };
+  validateLicense(merged);
+  Object.assign(row, body, { updatedAt: now() });
+  if (body?.isPrimary) makePrimary(row.id);
+  else if (row.isPrimary) syncLicenceNumber();
+  recordAudit(actor, 'license.update', 'licenses', row.id);
+  sendJson(res, 200, adminLicenseDto(row));
+});
+
+on('DELETE', '/admin/licenses/:id', (req, res, { params }) => {
+  const actor = requireAuth(req);
+  const idx = db.licenses.findIndex((l) => l.id === params.id);
+  if (idx === -1) throw new ApiError(404, 'NOT_FOUND', 'Licence not found');
+  if (db.licenses[idx].isPrimary) throw new ApiError(409, 'PRIMARY_LICENCE', 'The primary licence cannot be deleted — make another licence primary first');
+  db.licenses.splice(idx, 1);
+  recordAudit(actor, 'license.delete', 'licenses', params.id);
+  res.writeHead(204);
+  res.end();
+});
+
+// org.location — numbers + a provider only; any extra property (an `embed` iframe, say) is refused.
+const ORG_LOCATION_KEYS = ['lat', 'lng', 'zoom', 'labelAr', 'labelEn', 'provider'];
+settingValidators['org.location'] = (value) => {
+  const fields = {};
+  for (const key of Object.keys(value)) if (!ORG_LOCATION_KEYS.includes(key)) fields[`value.${key}`] = `property ${key} should not exist`;
+  if (typeof value.lat !== 'number' || Math.abs(value.lat) > 90) fields['value.lat'] = 'lat must be a number between -90 and 90';
+  if (typeof value.lng !== 'number' || Math.abs(value.lng) > 180) fields['value.lng'] = 'lng must be a number between -180 and 180';
+  if (!Number.isInteger(value.zoom) || value.zoom < 3 || value.zoom > 19) fields['value.zoom'] = 'zoom must be an integer between 3 and 19';
+  if (typeof value.labelAr !== 'string' || !value.labelAr.trim() || value.labelAr.length > 120) fields['value.labelAr'] = 'labelAr must be 1–120 characters';
+  if (value.labelEn != null && (typeof value.labelEn !== 'string' || value.labelEn.length > 120)) fields['value.labelEn'] = 'labelEn must be at most 120 characters';
+  if (!['osm', 'google'].includes(value.provider)) fields['value.provider'] = 'provider must be one of osm, google';
+  if (Object.keys(fields).length) throw new ApiError(400, 'VALIDATION_FAILED', 'Validation failed', { fields });
+};
+settingValidators['licence.number'] = () => {
+  if (db.licenses.some((l) => l.isPrimary)) {
+    throw new ApiError(400, 'MANAGED_BY_LICENCE', 'The licence number is managed by the primary licence (/admin/licenses)');
+  }
+};
+
+db.settings['org.location'] = { lat: 24.7136, lng: 46.6753, zoom: 15, labelAr: 'مقر الجمعية، الرياض', labelEn: 'Association HQ, Riyadh', provider: 'osm' };
+syncLicenceNumber();
+
+// ---- BE-4 beneficiary feedback ----
+const feedbackPhoto = asset({ originalName: 'حفل-التخرج.jpg', mime: 'image/jpeg', altAr: 'طالبات يحملن شهادات إتمام البرنامج', altEn: 'Students holding their programme certificates', width: 1200, height: 900 });
+const feedbackPortrait = asset({ originalName: 'ام-محمد.jpg', mime: 'image/jpeg', altAr: 'صورة ولية الأمر أم محمد', altEn: 'Portrait of Umm Mohammed, a parent', width: 400, height: 400 });
+const feedbackNoAlt = asset({ originalName: 'بلا-نص-بديل.jpg', mime: 'image/jpeg', altAr: null, altEn: null });
+db.media.push(feedbackPhoto, feedbackPortrait, feedbackNoAlt);
+const feedbackVideo = db.media.find((m) => m.kind === 'youtube');
+const feedbackProgram = db.programs[0];
+
+const LONG_QUOTE =
+  'التحق ابني بالبرنامج وهو متردد في المشاركة داخل الفصل، وبعد أسابيع قليلة صار يطرح الأسئلة ويشرح التجارب لإخوته في البيت. ' +
+  'أكثر ما لفتني هو صبر المدربين واهتمامهم بكل طالب على حدة، والتواصل المستمر معنا نحن أولياء الأمور. ' +
+  'لاحظنا تحسنًا واضحًا في درجاته وفي ثقته بنفسه، وأصبح يخطط للمشاركة في مسابقة العلوم القادمة. ' +
+  'نشكر الجمعية على هذا الجهد، ونتمنى أن يستمر البرنامج ويتوسع ليشمل مدارس أكثر في المنطقة.';
+
+db.feedback = [
+  { kind: 'text', authorAr: 'أم محمد', authorEn: 'Umm Mohammed', roleAr: 'ولية أمر', roleEn: 'Parent', quoteAr: LONG_QUOTE, quoteEn: null, mediaId: feedbackPortrait.id, programId: feedbackProgram?.id ?? null },
+  { kind: 'video', authorAr: 'عبدالله', authorEn: 'Abdullah', roleAr: 'طالب', roleEn: 'Student', quoteAr: 'تجربتي في نجوم العلوم', quoteEn: 'My Science Stars experience', mediaId: feedbackVideo?.id ?? null, programId: feedbackProgram?.id ?? null },
+  { kind: 'image', authorAr: 'مدرسة الرواد', authorEn: 'Al-Rowad School', roleAr: 'شريك تعليمي', roleEn: 'Education partner', quoteAr: 'حفل تخريج الدفعة الأولى', quoteEn: 'The first cohort’s graduation', mediaId: feedbackPhoto.id, programId: null },
+  ...Array.from({ length: 8 }, (_, i) => ({
+    kind: 'text',
+    authorAr: `مستفيد ${i + 1}`,
+    authorEn: null,
+    roleAr: i % 2 ? 'معلمة' : 'طالبة',
+    roleEn: null,
+    quoteAr: 'استفدت كثيرًا من البرنامج، وتعلمت مهارات جديدة أستخدمها في دراستي كل يوم.',
+    quoteEn: i === 0 ? 'I learned a great deal and use the new skills every day.' : null,
+    mediaId: null,
+    programId: null,
+  })),
+  { kind: 'image', authorAr: 'فريق التطوع', authorEn: 'Volunteer team', roleAr: null, roleEn: null, quoteAr: null, quoteEn: null, mediaId: feedbackPhoto.id, programId: null },
+].map((f, i) => ({ id: nid(), consent: true, published: true, sort: i, createdAt: now(), updatedAt: now(), ...f }));
+// A draft without consent — must never reach the public page.
+db.feedback.push({ id: nid(), kind: 'text', authorAr: 'مسودة بلا موافقة', authorEn: null, roleAr: null, roleEn: null, quoteAr: 'لا يُنشر', quoteEn: null, mediaId: null, programId: null, consent: false, published: false, sort: db.feedback.length, createdAt: now(), updatedAt: now() });
+
+function feedbackProgramRef(programId, publicOnly) {
+  const p = programId && db.programs.find((x) => x.id === programId);
+  if (!p || (publicOnly && !p.published)) return null;
+  return { slug: p.slug, titleAr: p.titleAr, titleEn: p.titleEn ?? null };
+}
+const feedbackDto = (f, publicOnly = true) => ({
+  id: f.id,
+  kind: f.kind,
+  authorAr: f.authorAr,
+  authorEn: f.authorEn ?? null,
+  roleAr: f.roleAr ?? null,
+  roleEn: f.roleEn ?? null,
+  quoteAr: f.quoteAr ?? null,
+  quoteEn: f.quoteEn ?? null,
+  media: assetRef(f.mediaId),
+  program: feedbackProgramRef(f.programId, publicOnly),
+  sort: f.sort,
+});
+const adminFeedbackDto = (f) => ({ ...feedbackDto(f, false), mediaId: f.mediaId ?? null, programId: f.programId ?? null, consent: !!f.consent, published: !!f.published, createdAt: f.createdAt, updatedAt: f.updatedAt });
+const sortedFeedback = () => [...db.feedback].sort((a, b) => a.sort - b.sort);
+const FEEDBACK_KINDS = ['text', 'image', 'video'];
+const FEEDBACK_MEDIA_KIND = { text: 'image', image: 'image', video: 'youtube' };
+
+/** The API's gates, on the MERGED state (backend-session-notes.md, BE-4). */
+function validateFeedback(row) {
+  const fields = {};
+  if (!FEEDBACK_KINDS.includes(row.kind)) fields.kind = 'kind must be one of text, image, video';
+  if (!String(row.authorAr ?? '').trim()) fields.authorAr = 'authorAr should not be empty';
+  if (row.programId && !db.programs.some((p) => p.id === row.programId)) fields.programId = 'programId must reference an existing program';
+  const media = row.mediaId ? db.media.find((m) => m.id === row.mediaId) : null;
+  if (row.mediaId && !media) fields.mediaId = 'mediaId must reference an existing asset';
+  if (Object.keys(fields).length) throw new ApiError(400, 'VALIDATION_FAILED', 'Validation failed', { fields });
+  if (media && media.kind !== FEEDBACK_MEDIA_KIND[row.kind]) {
+    throw new ApiError(400, 'MEDIA_KIND_MISMATCH', `A ${row.kind} card takes a ${FEEDBACK_MEDIA_KIND[row.kind]} asset`, { fields: { mediaId: `must be a ${FEEDBACK_MEDIA_KIND[row.kind]} asset` } });
+  }
+  if (!row.published) return;
+  if (!row.consent) throw new ApiError(400, 'CONSENT_REQUIRED', 'Consent is required to publish', { fields: { consent: 'consent must be true to publish' } });
+  if (row.kind === 'text' && !String(row.quoteAr ?? '').trim()) throw new ApiError(400, 'VALIDATION_FAILED', 'Validation failed', { fields: { quoteAr: 'quoteAr is required to publish a text card' } });
+  if (row.kind !== 'text' && !media) throw new ApiError(400, 'VALIDATION_FAILED', 'Validation failed', { fields: { mediaId: 'mediaId is required to publish this card' } });
+  if (media) assertPublishable([media.id]);
+}
+
+on('GET', '/beneficiaries/feedback', (req, res, { query }) => {
+  let items = sortedFeedback().filter((f) => f.published);
+  if (query.kind) items = items.filter((f) => f.kind === query.kind);
+  sendJson(res, 200, paged(items.map((f) => feedbackDto(f)), query.page, query.size ?? 12));
+});
+
+on('GET', '/admin/beneficiary-feedback', (req, res, { query }) => {
+  requireAuth(req);
+  let items = sortedFeedback();
+  if (query.kind) items = items.filter((f) => f.kind === query.kind);
+  if (query.published !== undefined) items = items.filter((f) => String(f.published) === query.published);
+  sendJson(res, 200, paged(items.map(adminFeedbackDto), query.page, query.size));
+});
+
+on('POST', '/admin/beneficiary-feedback', (req, res, { body }) => {
+  const actor = requireAuth(req);
+  const row = { id: nid(), authorEn: null, roleAr: null, roleEn: null, quoteAr: null, quoteEn: null, mediaId: null, programId: null, consent: false, published: false, ...body, sort: db.feedback.length, createdAt: now(), updatedAt: now() };
+  validateFeedback(row);
+  db.feedback.push(row);
+  recordAudit(actor, 'feedback.create', 'beneficiary_feedback', row.id);
+  sendJson(res, 201, adminFeedbackDto(row));
+});
+
+on('PATCH', '/admin/beneficiary-feedback/reorder', (req, res, { body }) => {
+  const actor = requireAuth(req);
+  const ids = body?.ids;
+  if (!Array.isArray(ids) || ids.length !== db.feedback.length || !db.feedback.every((f) => ids.includes(f.id))) {
+    throw new ApiError(400, 'REORDER_INCOMPLETE', 'The full ordered list must be sent');
+  }
+  ids.forEach((id, i) => (db.feedback.find((f) => f.id === id).sort = i));
+  recordAudit(actor, 'feedback.reorder', 'beneficiary_feedback', null);
+  sendJson(res, 200, { reordered: ids.length });
+});
+
+on('GET', '/admin/beneficiary-feedback/:id', (req, res, { params }) => {
+  requireAuth(req);
+  const row = db.feedback.find((f) => f.id === params.id);
+  if (!row) throw new ApiError(404, 'NOT_FOUND', 'Feedback not found');
+  sendJson(res, 200, adminFeedbackDto(row));
+});
+
+on('PATCH', '/admin/beneficiary-feedback/:id', (req, res, { params, body }) => {
+  const actor = requireAuth(req);
+  const row = db.feedback.find((f) => f.id === params.id);
+  if (!row) throw new ApiError(404, 'NOT_FOUND', 'Feedback not found');
+  validateFeedback({ ...row, ...body });
+  Object.assign(row, body, { updatedAt: now() });
+  recordAudit(actor, 'feedback.update', 'beneficiary_feedback', row.id);
+  sendJson(res, 200, adminFeedbackDto(row));
+});
+
+on('DELETE', '/admin/beneficiary-feedback/:id', (req, res, { params }) => {
+  const actor = requireAuth(req);
+  const idx = db.feedback.findIndex((f) => f.id === params.id);
+  if (idx === -1) throw new ApiError(404, 'NOT_FOUND', 'Feedback not found');
+  db.feedback.splice(idx, 1);
+  recordAudit(actor, 'feedback.delete', 'beneficiary_feedback', params.id);
+  res.writeHead(204);
+  res.end();
+});
+
+// ---- BE-5 job titles, the leader link, the org chart ----
+// The client's image, 4 levels (backend-session-notes.md "Smoke test"):
+//   رئيس المجلس → نائب مجلس الإدارة → المدير التنفيذي → 5 staff; and أعضاء مجلس الإدارة beside the vice chair.
+const JOB_TITLE_MAX_DEPTH = 5;
+const jt = (o) => ({ id: nid(), nameEn: null, chartLabelAr: null, chartLabelEn: null, parentId: null, tone: 'auto', showHolders: false, inChart: true, published: true, sort: 0, createdAt: now(), updatedAt: now(), ...o });
+const chairTitle = jt({ nameAr: 'رئيس مجلس الإدارة', nameEn: 'Board Chair', chartLabelAr: 'رئيس المجلس', chartLabelEn: 'Chair', typeId: boardType.id, showHolders: true });
+const viceTitle = jt({ nameAr: 'نائب الرئيس', nameEn: 'Vice Chair', chartLabelAr: 'نائب مجلس الإدارة', chartLabelEn: 'Vice Chair', typeId: boardType.id, parentId: chairTitle.id });
+const boardMemberTitle = jt({ nameAr: 'عضو', nameEn: 'Board member', chartLabelAr: 'أعضاء مجلس الإدارة', chartLabelEn: 'Board members', typeId: boardType.id, parentId: chairTitle.id, sort: 1 });
+const directorTitle = jt({ nameAr: 'المدير التنفيذي', nameEn: 'Executive Director', typeId: execType.id, parentId: viceTitle.id, showHolders: true });
+const staffTitles = [
+  ['المحاسب', 'Accountant'],
+  ['العلاقات العامة والإعلام', 'Public relations and media'],
+  ['سكرتير تنفيذي', 'Executive secretary'],
+  ['صانعة محتوى', 'Content creator'],
+  ['مصمم محتوى', 'Content designer'],
+].map(([nameAr, nameEn], i) => jt({ nameAr, nameEn, typeId: opsType.id, parentId: directorTitle.id, sort: i }));
+// Not in the image: kept out of the chart (inChart=false), as the real seed does.
+const treasurerTitle = jt({ nameAr: 'أمين الصندوق', nameEn: 'Treasurer', typeId: boardType.id, inChart: false, sort: 2 });
+db.jobTitles = [chairTitle, viceTitle, boardMemberTitle, directorTitle, ...staffTitles, treasurerTitle];
+
+// Link the seeded members, and add one legacy member with no job title (the admin's pill + filter).
+const linkBy = (titleAr, title) => {
+  const m = db.leadership.find((l) => l.titleAr === titleAr);
+  if (m) m.jobTitleId = title.id;
+};
+linkBy('المدير التنفيذي', directorTitle);
+linkBy('رئيس مجلس الإدارة', chairTitle);
+linkBy('عضو مجلس إدارة', boardMemberTitle);
+for (const m of db.leadership) {
+  if (m.jobTitleId === undefined) m.jobTitleId = null;
+  const t = db.jobTitles.find((x) => x.id === m.jobTitleId);
+  if (t) Object.assign(m, { typeId: t.typeId, titleAr: t.nameAr, titleEn: t.nameEn });
+}
+db.leadership.push({ id: nid(), typeId: opsType.id, jobTitleId: null, nameAr: 'أ. نورة الحربي', nameEn: 'Ms. Noura Al-Harbi', titleAr: 'منسقة برامج', titleEn: 'Programs coordinator', phone: null, email: null, briefAr: '', briefEn: '', bodyAr: '', bodyEn: '', photoId: null, published: true, sort: 0 });
+
+const TONES = ['neutral', 'sky', 'green', 'brand'];
+const resolveTone = (tone, depth) => (tone && tone !== 'auto' ? tone : TONES[Math.min(depth, 3)]);
+const typeRef = (id) => {
+  const t = db.leadershipTypes.find((x) => x.id === id);
+  return t ? { id: t.id, slug: t.slug, nameAr: t.nameAr, nameEn: t.nameEn } : null;
+};
+const jobTitleDto = (t) => ({ id: t.id, nameAr: t.nameAr, nameEn: t.nameEn, typeId: t.typeId, parentId: t.parentId, sort: t.sort });
+const adminJobTitleDto = (t) => ({
+  ...jobTitleDto(t),
+  chartLabelAr: t.chartLabelAr,
+  chartLabelEn: t.chartLabelEn,
+  type: typeRef(t.typeId),
+  tone: t.tone,
+  showHolders: t.showHolders,
+  inChart: t.inChart,
+  published: t.published,
+  memberCount: db.leadership.filter((m) => m.jobTitleId === t.id).length,
+  createdAt: t.createdAt,
+  updatedAt: t.updatedAt,
+});
+const byTitleSort = (a, b) => a.sort - b.sort;
+
+/** R5: a type is visible when it and every ancestor is published. */
+function typeVisible(typeId) {
+  let t = db.leadershipTypes.find((x) => x.id === typeId);
+  while (t) {
+    if (!t.published) return false;
+    t = t.parentId ? db.leadershipTypes.find((x) => x.id === t.parentId) : null;
+  }
+  return true;
+}
+
+function chartNode(t, depth, visible) {
+  const node = { id: t.id, label: { ar: t.chartLabelAr || t.nameAr, en: t.chartLabelEn || t.nameEn || null }, tone: resolveTone(t.tone, depth), children: [] };
+  if (t.showHolders) {
+    node.holders = db.leadership
+      .filter((m) => m.jobTitleId === t.id && m.published && typeVisible(m.typeId))
+      .sort((a, b) => a.sort - b.sort)
+      .map((m) => ({ id: m.id, nameAr: m.nameAr, nameEn: m.nameEn ?? null }));
+  }
+  node.children = visible.filter((c) => c.parentId === t.id).sort(byTitleSort).map((c) => chartNode(c, depth + 1, visible));
+  return node;
+}
+
+on('GET', '/job-titles/chart', (req, res) => {
+  const visible = db.jobTitles.filter((t) => t.published && t.inChart);
+  // A title whose parent isn't in the visible set is dropped with its whole branch.
+  const roots = visible.filter((t) => t.parentId === null).sort(byTitleSort);
+  sendJson(res, 200, roots.map((t) => chartNode(t, 0, visible)));
+});
+
+on('GET', '/job-titles', (req, res, { query }) => {
+  let items = db.jobTitles.filter((t) => t.published);
+  if (query.typeId) items = items.filter((t) => t.typeId === query.typeId);
+  sendJson(res, 200, paged(items.sort(byTitleSort).map(jobTitleDto), query.page, query.size));
+});
+
+on('GET', '/admin/job-titles', (req, res, { query }) => {
+  requireAuth(req);
+  let items = [...db.jobTitles];
+  if (query.typeId) items = items.filter((t) => t.typeId === query.typeId);
+  if (query.published !== undefined) items = items.filter((t) => String(t.published) === query.published);
+  // The envelope carries the whole tree — not paged down.
+  sendJson(res, 200, { items: items.sort(byTitleSort).map(adminJobTitleDto), total: items.length, page: 1, size: items.length });
+});
+
+const titleDepth = (id) => {
+  let depth = 0;
+  let t = db.jobTitles.find((x) => x.id === id);
+  while (t?.parentId) {
+    depth += 1;
+    t = db.jobTitles.find((x) => x.id === t.parentId);
+  }
+  return depth;
+};
+const subtreeDepthOf = (id) => {
+  const children = db.jobTitles.filter((t) => t.parentId === id);
+  return children.length ? 1 + Math.max(...children.map((c) => subtreeDepthOf(c.id))) : 0;
+};
+
+/** tree-guard.ts, cap 5, both ways; then typeId must exist. */
+function validateJobTitle(candidate, selfId) {
+  const fields = {};
+  if (!String(candidate.nameAr ?? '').trim()) fields.nameAr = 'nameAr should not be empty';
+  if (!db.leadershipTypes.some((t) => t.id === candidate.typeId)) fields.typeId = 'typeId must reference an existing leadership type';
+  if (candidate.tone && !['auto', ...TONES].includes(candidate.tone)) fields.tone = 'tone must be one of auto, neutral, sky, green, brand';
+  const parentId = candidate.parentId ?? null;
+  if (parentId !== null) {
+    if (parentId === selfId) fields.parentId = 'A job title cannot report to itself';
+    else if (!db.jobTitles.some((t) => t.id === parentId)) fields.parentId = 'parent job title not found';
+    else {
+      let cursor = db.jobTitles.find((t) => t.id === parentId);
+      while (cursor) {
+        if (cursor.id === selfId) {
+          fields.parentId = 'This would create a cycle';
+          break;
+        }
+        cursor = cursor.parentId ? db.jobTitles.find((t) => t.id === cursor.parentId) : null;
+      }
+      if (!fields.parentId) {
+        const depth = titleDepth(parentId) + 1 + (selfId ? subtreeDepthOf(selfId) : 0);
+        if (depth >= JOB_TITLE_MAX_DEPTH) fields.parentId = `The chart is limited to ${JOB_TITLE_MAX_DEPTH} levels`;
+      }
+    }
+  }
+  if (Object.keys(fields).length) throw new ApiError(400, 'VALIDATION_FAILED', 'Validation failed', { fields });
+}
+
+on('POST', '/admin/job-titles', (req, res, { body }) => {
+  const actor = requireAuth(req);
+  validateJobTitle(body, null);
+  const siblings = db.jobTitles.filter((t) => t.parentId === (body.parentId ?? null));
+  const row = jt({ ...body, parentId: body.parentId ?? null, sort: siblings.length ? Math.max(...siblings.map((s) => s.sort)) + 1 : 0 });
+  db.jobTitles.push(row);
+  recordAudit(actor, 'job-title.create', 'job_titles', row.id);
+  sendJson(res, 201, adminJobTitleDto(row));
+});
+
+on('PATCH', '/admin/job-titles/reorder', (req, res, { body }) => {
+  const actor = requireAuth(req);
+  const ids = body?.ids;
+  const first = Array.isArray(ids) ? db.jobTitles.find((t) => t.id === ids[0]) : null;
+  const group = first ? db.jobTitles.filter((t) => t.parentId === first.parentId) : [];
+  if (!first || ids.length !== group.length || !group.every((t) => ids.includes(t.id))) {
+    throw new ApiError(400, 'REORDER_INCOMPLETE', "The full ordered list of one parent's children must be sent");
+  }
+  ids.forEach((id, i) => (db.jobTitles.find((t) => t.id === id).sort = i));
+  recordAudit(actor, 'job-title.reorder', 'job_titles', null);
+  sendJson(res, 200, { reordered: ids.length });
+});
+
+on('PATCH', '/admin/job-titles/:id', (req, res, { params, body }) => {
+  const actor = requireAuth(req);
+  const row = db.jobTitles.find((t) => t.id === params.id);
+  if (!row) throw new ApiError(404, 'NOT_FOUND', 'Job title not found');
+  const merged = { ...row, ...body };
+  validateJobTitle(merged, row.id);
+  const reparented = 'parentId' in (body ?? {}) && (body.parentId ?? null) !== row.parentId;
+  Object.assign(row, body, { updatedAt: now() });
+  if (reparented) {
+    const siblings = db.jobTitles.filter((t) => t.parentId === row.parentId && t.id !== row.id);
+    row.sort = siblings.length ? Math.max(...siblings.map((s) => s.sort)) + 1 : 0;
+  }
+  // Rename / type change reach every linked member in the same "transaction".
+  for (const m of db.leadership.filter((l) => l.jobTitleId === row.id)) Object.assign(m, { typeId: row.typeId, titleAr: row.nameAr, titleEn: row.nameEn });
+  recordAudit(actor, 'job-title.update', 'job_titles', row.id);
+  sendJson(res, 200, adminJobTitleDto(row));
+});
+
+on('DELETE', '/admin/job-titles/:id', (req, res, { params }) => {
+  const actor = requireAuth(req);
+  const idx = db.jobTitles.findIndex((t) => t.id === params.id);
+  if (idx === -1) throw new ApiError(404, 'NOT_FOUND', 'Job title not found');
+  const t = db.jobTitles[idx];
+  const references = [
+    ...db.leadership.filter((m) => m.jobTitleId === t.id).map((m) => ({ entity: 'leadershipMember', id: m.id, titleAr: m.nameAr, relation: 'member' })),
+    ...db.jobTitles.filter((c) => c.parentId === t.id).map((c) => ({ entity: 'jobTitle', id: c.id, titleAr: c.nameAr, relation: 'childTitle' })),
+  ];
+  if (references.length) throw new ApiError(409, 'IN_USE', `Cannot delete: ${references.length} item(s) reference this`, { references });
+  db.jobTitles.splice(idx, 1);
+  recordAudit(actor, 'job-title.delete', 'job_titles', params.id);
+  res.writeHead(204);
+  res.end();
+});
+
+// Leader writes gain jobTitleId (BE-5): linked → typeId/titleAr/titleEn come from the title and any
+// sent values are ignored; null → unlinked, text kept; absent → the old rules (typeId + titleAr).
+// These go to the FRONT of the route table so they win over standardFive('leadership').
+function frontRoute(method, pattern, handler) {
+  on(method, pattern, handler);
+  routes.unshift(routes.pop());
+}
+function applyJobTitle(target, body) {
+  if (!('jobTitleId' in (body ?? {}))) return;
+  if (body.jobTitleId === null) {
+    target.jobTitleId = null;
+    return;
+  }
+  const t = db.jobTitles.find((x) => x.id === body.jobTitleId);
+  if (!t) throw new ApiError(400, 'VALIDATION_FAILED', 'Validation failed', { fields: { jobTitleId: 'jobTitleId must reference an existing job title' } });
+  Object.assign(target, { jobTitleId: t.id, typeId: t.typeId, titleAr: t.nameAr, titleEn: t.nameEn });
+}
+function validateLegacyLeader(row) {
+  const fields = {};
+  if (!String(row.nameAr ?? '').trim()) fields.nameAr = 'nameAr should not be empty';
+  if (!row.jobTitleId) {
+    if (!db.leadershipTypes.some((t) => t.id === row.typeId)) fields.typeId = 'typeId is required without a job title';
+    if (!String(row.titleAr ?? '').trim()) fields.titleAr = 'titleAr is required without a job title';
+  }
+  if (Object.keys(fields).length) throw new ApiError(400, 'VALIDATION_FAILED', 'Validation failed', { fields });
+}
+frontRoute('POST', '/admin/leadership', (req, res, { body }) => {
+  const actor = requireAuth(req);
+  const row = { id: nid(), jobTitleId: null, sort: db.leadership.length, createdAt: now(), updatedAt: now(), published: false, ...body };
+  applyJobTitle(row, body);
+  validateLegacyLeader(row);
+  if (row.published) assertPublishable([row.photoId]);
+  db.leadership.push(row);
+  recordAudit(actor, 'leadership.create', 'leadership', row.id);
+  sendJson(res, 201, adminLeadershipDto(row));
+});
+const leadershipReorder = routes.find((r) => r.method === 'PATCH' && r.regex.test('/admin/leadership/reorder'));
+frontRoute('PATCH', '/admin/leadership/:id', (req, res, ctx) => {
+  if (ctx.params.id === 'reorder') return leadershipReorder.handler(req, res, ctx);
+  const actor = requireAuth(req);
+  const row = db.leadership.find((l) => l.id === ctx.params.id);
+  if (!row) throw new ApiError(404, 'NOT_FOUND', 'leadership not found');
+  const { jobTitleId: _ignored, ...rest } = ctx.body ?? {};
+  const merged = { ...row, ...rest };
+  applyJobTitle(merged, ctx.body);
+  // Still linked (sent or kept): the derived fields win over anything sent.
+  if (merged.jobTitleId && !('jobTitleId' in (ctx.body ?? {}))) applyJobTitle(merged, { jobTitleId: merged.jobTitleId });
+  validateLegacyLeader(merged);
+  if (merged.published) assertPublishable([merged.photoId]);
+  Object.assign(row, merged, { updatedAt: now() });
+  recordAudit(actor, 'leadership.update', 'leadership', row.id);
+  sendJson(res, 200, adminLeadershipDto(row));
+});
+
+// ---------------------------------------------------------------------------
 // HTTP plumbing: JSON body parsing, a tiny multipart/form-data parser (upload only), cookies.
 // ---------------------------------------------------------------------------
 
@@ -1346,7 +2121,7 @@ const server = createServer((req, res) => {
   res.setHeader('Access-Control-Allow-Origin', req.headers.origin ?? '*');
   res.setHeader('Access-Control-Allow-Credentials', 'true');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PATCH, DELETE, OPTIONS');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
   if (req.method === 'OPTIONS') {
     res.writeHead(204);
     res.end();

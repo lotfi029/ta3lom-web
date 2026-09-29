@@ -1,18 +1,18 @@
 .layout {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-5);
   align-items: start;
 }
 
 @media (width >= 900px) {
   .layout {
-    grid-template-columns: 2fr 1fr;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
   }
 }
 
 .panel {
-  background: var(--bg);
+  background: var(--c-surface);
   border-radius: var(--rc);
   padding: var(--space-6);
 }
@@ -24,20 +24,20 @@
 }
 
 .state {
-  color: var(--muted);
+  color: var(--c-muted);
   font-size: 0.9rem;
 }
 
 .field-hint {
   font-size: 0.8rem;
-  color: var(--muted);
+  color: var(--c-muted);
   margin: var(--space-1) 0 0;
 }
 
 .thumb-label {
   display: block;
   font-size: 0.9rem;
-  color: var(--ink-2);
+  color: var(--c-text-2);
   margin-block-end: var(--space-1);
 }
 
@@ -53,7 +53,7 @@
   block-size: 44px;
   object-fit: contain;
   border-radius: var(--r);
-  background: var(--gray);
+  background: var(--c-surface-2);
 }
 
 .published-toggle {
@@ -77,7 +77,7 @@
   block-size: 36px;
   object-fit: contain;
   border-radius: var(--r);
-  background: var(--gray);
+  background: var(--c-surface-2);
   flex-shrink: 0;
 }
 
@@ -89,7 +89,7 @@
 }
 
 .channel-name .muted {
-  color: var(--muted);
+  color: var(--c-muted);
   font-size: 0.8rem;
 }
 
@@ -99,8 +99,8 @@
   padding-inline: var(--space-2);
   min-block-size: 22px;
   border-radius: var(--rp);
-  background: var(--gray-2);
-  color: var(--muted);
+  background: var(--c-surface-3);
+  color: var(--c-muted);
   font-size: 0.75rem;
 }
 
@@ -114,12 +114,12 @@
 .preview {
   position: sticky;
   top: var(--space-5);
-  background: var(--black);
-  color: var(--footer-text);
+  background: var(--c-surface-dark);
+  color: var(--c-on-dark);
 }
 
 .preview h2 {
-  color: #fff;
+  color: var(--c-on-brand);
 }
 
 .footer-mock {
@@ -146,8 +146,8 @@
   inline-size: 32px;
   block-size: 32px;
   border-radius: 50%;
-  background: rgb(255 255 255 / 8%);
-  color: #fff;
+  background: var(--c-on-dark-hover);
+  color: var(--c-on-brand);
   font-size: 0.75rem;
   font-weight: 600;
   overflow: hidden;
@@ -179,7 +179,40 @@
   inline-size: 40px;
   block-size: 40px;
   flex: none;
-  border: 1px solid var(--line);
+  border: 1px solid var(--c-border);
   border-radius: var(--rp);
-  color: var(--ink);
+  color: var(--c-text);
+}
+
+/* CR-01 FE-3: the licence number (read-only here) and the location card, above the channels. */
+.org-cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+  margin-block-end: var(--space-5);
+}
+
+@media (width >= 900px) {
+  .org-cards {
+    grid-template-columns: minmax(14rem, 1fr) minmax(0, 3fr);
+    align-items: start;
+  }
+}
+
+.licence-card h2 {
+  font-size: 1.05rem;
+  margin: 0 0 var(--space-2);
+}
+
+.licence-number {
+  font-size: 1.4rem;
+  margin: 0 0 var(--space-2);
+  color: var(--c-text);
+}
+
+.licence-card .link-btn {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  margin-block-start: var(--space-2);
 }

@@ -17,6 +17,16 @@ html {
   scroll-behavior: smooth;
 }
 
+/* Reading direction as a number, for motion that has to follow it (CR-01 FE-1): multiply a
+   distance by var(--dir) and it points toward the inline-end in either language. */
+[dir='ltr'] {
+  --dir: 1;
+}
+
+[dir='rtl'] {
+  --dir: -1;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -42,8 +52,8 @@ html {
 
 body {
   margin: 0;
-  background: var(--bg);
-  color: var(--ink);
+  background: var(--c-bg);
+  color: var(--c-text);
   font-family: var(--fa);
   font-size: 16px;
   line-height: 1.85;
@@ -76,7 +86,7 @@ p {
 }
 
 a {
-  color: var(--brand);
+  color: var(--c-accent);
 }
 
 a:focus-visible,
@@ -84,7 +94,7 @@ button:focus-visible,
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
-  outline: 2px solid var(--brand);
+  outline: 2px solid var(--c-focus);
   outline-offset: 2px;
 }
 
@@ -163,8 +173,8 @@ section {
 }
 
 section.dark {
-  background: var(--black);
-  color: #fff;
+  background: var(--c-surface-dark);
+  color: var(--c-on-brand);
 }
 
 .eyebrow-sm {
@@ -174,12 +184,12 @@ section.dark {
 
   /* --brand text on --tint is 3.11:1, under the 4.5:1 AA text minimum. --brand-900 is 6.07:1 —
      same fix as .chip and the about-subnav active link, which share this brand-on-tint pill. */
-  color: var(--brand-900);
+  color: var(--c-accent-strong);
   margin-block-end: var(--space-3);
   padding-block: 4px;
   padding-inline: var(--space-3);
   border-radius: var(--rp);
-  background: var(--tint);
+  background: var(--c-tint);
 }
 
 .sec-title {
@@ -189,17 +199,17 @@ section.dark {
 }
 
 .sec-lede {
-  color: var(--muted);
+  color: var(--c-muted);
   font-size: 1.1rem;
   max-width: 60ch;
 }
 
 section.dark .sec-title {
-  color: #fff;
+  color: var(--c-on-brand);
 }
 
 section.dark .sec-lede {
-  color: rgb(255 255 255 / 65%);
+  color: var(--c-on-dark-65);
 }
 
 /**
@@ -213,13 +223,13 @@ section.dark .sec-lede {
  */
 .hero .btn.v-ghost,
 section.dark .btn.v-ghost {
-  color: #fff;
-  border-color: rgb(255 255 255 / 45%);
+  color: var(--c-on-brand);
+  border-color: var(--c-border-on-dark-strong);
 }
 
 .hero .btn.v-ghost:hover:not(:disabled),
 section.dark .btn.v-ghost:hover:not(:disabled) {
-  border-color: #fff;
+  border-color: var(--c-on-brand);
 }
 
 .sec-head {
@@ -312,7 +322,7 @@ section.dark .btn.v-ghost:hover:not(:disabled) {
 }
 
 .aside {
-  background: var(--gray);
+  background: var(--c-surface-2);
   border-radius: var(--rc);
   padding: var(--space-6);
 }
@@ -335,7 +345,7 @@ section.dark .btn.v-ghost:hover:not(:disabled) {
 
 .aside p {
   font-size: 0.92rem;
-  color: var(--muted-on-gray);
+  color: var(--c-muted-2);
   margin-block-end: var(--space-3);
   max-width: none;
 }
@@ -344,7 +354,7 @@ section.dark .btn.v-ghost:hover:not(:disabled) {
   aspect-ratio: 16 / 9;
   border-radius: var(--r);
   overflow: hidden;
-  background: var(--tint);
+  background: var(--c-tint);
   position: relative;
 }
 
@@ -352,8 +362,8 @@ section.dark .btn.v-ghost:hover:not(:disabled) {
   position: absolute;
   bottom: 8px;
   inset-inline-end: 8px;
-  background: rgb(0 0 0 / 65%);
-  color: #fff;
+  background: var(--c-media-shade-65);
+  color: var(--c-on-brand);
   font-size: 0.72rem;
   padding-block: 2px;
   padding-inline: 7px;
@@ -382,6 +392,24 @@ html[dir='rtl'] .grad-text {
  */
 [dir='rtl'] .rtl-mirror {
   transform: scaleX(-1);
+}
+
+/* A button's trailing icon (a chevron after its label) nudges 3px toward the reading direction on
+   hover — shared/ui/button (CR-01 FE-1). Global for the same encapsulation reason as .rtl-mirror:
+   the icon is PROJECTED content, which button.css cannot select. `translate`, not `transform`, so
+   it composes with .rtl-mirror's scaleX instead of replacing it. */
+.btn .label > :is(svg, ta-icon):last-child:not(:first-child) {
+  transition: translate var(--dur-1) var(--ease);
+}
+
+.btn:hover .label > :is(svg, ta-icon):last-child:not(:first-child) {
+  translate: calc(3px * var(--dir)) 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn:hover .label > :is(svg, ta-icon):last-child:not(:first-child) {
+    translate: none;
+  }
 }
 
 /* Same gotcha as .rtl-mirror above, global for the same reason — see features/admin/admin-shell
@@ -491,8 +519,8 @@ html[dir='ltr'] .admin-nav-group {
   min-block-size: 45px;
   align-items: center;
   padding-block: 3px;
-  background: var(--gray);
-  border-block-end: 1px solid var(--line);
+  background: var(--c-surface-2);
+  border-block-end: 1px solid var(--c-border);
 }
 
 /* Toast UI puts CUSTOM toolbar items (our H2/H3/H4 and the media-picker image button) inside a
@@ -506,7 +534,7 @@ html[dir='ltr'] .admin-nav-group {
 }
 
 .toastui-editor-defaultUI .toastui-editor-defaultUI-toolbar button:focus-visible {
-  outline: 2px solid var(--brand);
+  outline: 2px solid var(--c-focus);
   outline-offset: -2px;
 }
 
@@ -524,7 +552,7 @@ html[dir='ltr'] .admin-nav-group {
   /* Renders both directly on the page (post detail) and inside a .card, whose default
      background is --gray — --muted is only 4.41:1 there, under the 4.5:1 AA minimum.
      --muted-on-gray (5.75:1 on --gray, better still on plain white) covers both. */
-  color: var(--muted-on-gray);
+  color: var(--c-muted-2);
 }
 
 /**
@@ -535,7 +563,7 @@ html[dir='ltr'] .admin-nav-group {
  * .partners-section.
  */
 .state {
-  color: var(--muted-on-gray);
+  color: var(--c-muted-2);
   padding-block: var(--space-6);
   text-align: center;
 }
@@ -543,7 +571,7 @@ html[dir='ltr'] .admin-nav-group {
 /* Same treatment, and the same value, as section.dark .sec-lede above — on --black the muted
    greys are close to invisible. The videos listing renders its whole state inside section.dark. */
 section.dark .state {
-  color: rgb(255 255 255 / 65%);
+  color: var(--c-on-dark-65);
 }
 
 .center-cta {
@@ -553,7 +581,7 @@ section.dark .state {
 
 .marquee {
   overflow: hidden;
-  mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+  mask-image: linear-gradient(90deg, transparent, var(--c-mask-solid) 10%, var(--c-mask-solid) 90%, transparent);
 }
 
 .marquee .track {
@@ -583,14 +611,14 @@ html[dir='rtl'] .marquee .track {
   margin-inline: auto;
   margin-block-end: var(--space-4);
   border-radius: var(--rp);
-  border: 1px solid var(--line);
-  background: #fff;
+  border: 1px solid var(--c-border);
+  background: var(--c-surface);
   cursor: pointer;
   font-size: 1rem;
 }
 
 .marquee-toggle:hover {
-  border-color: var(--ink);
+  border-color: var(--c-text);
 }
 
 @keyframes marq {
@@ -620,7 +648,7 @@ html[dir='rtl'] .marquee .track {
    it to `.marquee .logo` only, because the partners page lays the same card out in a grid where a
    220px floor would force a horizontal scroll on a phone. */
 .logo {
-  background: var(--gray);
+  background: var(--c-surface-2);
   border-radius: var(--rc);
   padding-block: var(--space-5);
   padding-inline: 18px;
@@ -637,7 +665,7 @@ html[dir='rtl'] .marquee .track {
 }
 
 .logo:hover {
-  background: var(--tint);
+  background: var(--c-tint);
   transform: translateY(-3px);
 }
 
@@ -652,7 +680,7 @@ html[dir='rtl'] .marquee .track {
   inline-size: 64px;
   block-size: 64px;
   border-radius: 12px;
-  background: #fff;
+  background: var(--c-logo-chip);
   display: grid;
   place-items: center;
   overflow: hidden;
@@ -675,7 +703,7 @@ html[dir='rtl'] .marquee .track {
   display: grid;
   place-items: center;
   background: var(--grad);
-  color: #fff;
+  color: var(--c-on-brand);
   font-weight: 600;
   font-size: 1.5rem;
 }
@@ -687,7 +715,7 @@ html[dir='rtl'] .marquee .track {
 
 .logo p {
   font-size: 0.82rem;
-  color: var(--muted-on-gray);
+  color: var(--c-muted-2);
   max-width: none;
 }
 
@@ -705,7 +733,7 @@ html[dir='rtl'] .marquee .track {
 }
 
 .pillar {
-  background: var(--gray);
+  background: var(--c-surface-2);
   border-radius: var(--rc);
   padding: var(--space-5);
   text-decoration: none;
@@ -718,7 +746,7 @@ html[dir='rtl'] .marquee .track {
 }
 
 .pillar:hover {
-  background: #fff;
+  background: var(--c-surface);
   box-shadow: var(--shadow-md);
 }
 
@@ -731,18 +759,18 @@ html[dir='rtl'] .marquee .track {
   display: block;
 
   /* .pillar's own background is --gray — --muted is 4.41:1 there, under AA. */
-  color: var(--muted-on-gray);
+  color: var(--c-muted-2);
   font-size: 0.9rem;
 }
 
 .band-wrap {
   padding-block: 0 88px;
-  background: #fff;
+  background: var(--c-surface);
 }
 
 .band {
-  background: linear-gradient(120deg, var(--brand-900), #0a2e3a);
-  color: #fff;
+  background: linear-gradient(120deg, var(--c-brand-deep), var(--c-band-end));
+  color: var(--c-on-brand);
   border-radius: 28px;
   margin-inline: var(--space-6);
   overflow: hidden;
@@ -759,16 +787,16 @@ html[dir='rtl'] .marquee .track {
 
 .band h2 {
   font-size: clamp(1.6rem, 3vw, 2.3rem);
-  color: #fff;
+  color: var(--c-on-brand);
 }
 
 .band p {
-  color: rgb(255 255 255 / 72%);
+  color: var(--c-on-dark-72);
   margin-block-start: 6px;
 }
 
 /**
- * Forms (Part 9). Global because the three submission forms — volunteer, media membership
+ * Forms (Part 9). Global because the three submission forms — volunteer, association membership
  * and contact — repeat the same field/label/error shape, and every field carries a real
  * <label> (BR-10's rationale: the old site's forms had eight fields with no labels at all).
  */
@@ -779,13 +807,13 @@ html[dir='rtl'] .marquee .track {
 /* Required fields carry a visible marker, not just the `required` attribute the Signal Forms
    schema already sets — BR-10's whole rationale is that the old forms told users nothing. */
 .form-legend {
-  color: var(--muted);
+  color: var(--c-muted);
   font-size: 0.85rem;
   margin-block-end: var(--space-6);
 }
 
 .req {
-  color: var(--danger);
+  color: var(--c-danger);
 }
 
 .field {
@@ -808,10 +836,10 @@ html[dir='rtl'] .marquee .track {
   min-height: 44px;
   padding-block: 10px;
   padding-inline: var(--space-4);
-  border: 1px solid var(--line);
+  border: 1px solid var(--c-border);
   border-radius: var(--r);
-  background: #fff;
-  color: var(--ink);
+  background: var(--c-surface);
+  color: var(--c-text);
 }
 
 .field textarea {
@@ -822,12 +850,12 @@ html[dir='rtl'] .marquee .track {
 .field input[aria-invalid='true'],
 .field select[aria-invalid='true'],
 .field textarea[aria-invalid='true'] {
-  border-color: var(--danger);
+  border-color: var(--c-danger);
 }
 
 .field-hint {
   font-size: 0.82rem;
-  color: var(--muted);
+  color: var(--c-muted);
   margin-block-start: 4px;
 }
 
@@ -838,7 +866,7 @@ html[dir='rtl'] .marquee .track {
   margin: 0;
   margin-block-start: 6px;
   padding: 0;
-  color: var(--danger);
+  color: var(--c-danger);
   font-size: 0.85rem;
 }
 
@@ -851,15 +879,15 @@ html[dir='rtl'] .marquee .track {
   padding-block: var(--space-4);
   padding-inline: var(--space-5);
   border-radius: var(--r);
-  border: 1px solid var(--danger);
-  color: var(--danger);
+  border: 1px solid var(--c-danger);
+  color: var(--c-danger);
   max-width: none;
 }
 
 .form-success {
   padding: var(--space-8);
   border-radius: var(--rc);
-  background: var(--tint);
+  background: var(--c-tint);
   max-width: 640px;
 }
 
@@ -893,7 +921,7 @@ html[dir='rtl'] .marquee .track {
  * tall dialog content.
  */
 .edbox {
-  background: var(--bg);
+  background: var(--c-surface);
   padding: 22px;
   max-block-size: 80vh;
   overflow-y: auto;
@@ -928,7 +956,7 @@ html[dir='rtl'] .marquee .track {
   display: flex;
   gap: var(--space-3);
   padding-block-start: var(--space-3);
-  border-block-start: 1px solid var(--gray-2);
+  border-block-start: 1px solid var(--c-border-2);
 }
 
 .panel-head {
@@ -949,7 +977,7 @@ html[dir='rtl'] .marquee .track {
 .link-btn {
   background: none;
   border: none;
-  color: var(--brand-700);
+  color: var(--c-link);
   cursor: pointer;
   font-size: 0.85rem;
   padding: var(--space-2);
@@ -958,11 +986,11 @@ html[dir='rtl'] .marquee .track {
 }
 
 .link-btn.danger {
-  color: var(--danger);
+  color: var(--c-danger);
 }
 
 .link-btn:focus-visible {
-  outline: 2px solid var(--brand);
+  outline: 2px solid var(--c-focus);
   outline-offset: 2px;
 }
 
@@ -978,7 +1006,7 @@ html[dir='rtl'] .marquee .track {
 }
 
 .modal-box p {
-  color: var(--ink-2);
+  color: var(--c-text-2);
   font-size: 0.9rem;
   margin-block-end: var(--space-5);
 }
@@ -1023,9 +1051,9 @@ html[dir='rtl'] .marquee .track {
 }
 
 .prose blockquote {
-  border-inline-start: 3px solid var(--brand);
+  border-inline-start: 3px solid var(--c-accent);
   padding-inline-start: var(--space-4);
-  color: var(--muted);
+  color: var(--c-muted);
   margin: 0;
 }
 
@@ -1044,12 +1072,12 @@ html[dir='rtl'] .marquee .track {
 .prose th,
 .prose td {
   padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--line);
+  border: 1px solid var(--c-border);
   text-align: start;
 }
 
 .prose a {
-  color: var(--brand);
+  color: var(--c-accent);
 }
 
 /* Scroll reveal — timings, distances and stagger delays copied from the approved prototype

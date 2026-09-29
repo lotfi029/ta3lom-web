@@ -35,17 +35,32 @@ function resolveFile(rootDir, pathname) {
   return null;
 }
 
-/** Resolves once the server is listening. Caller is responsible for closing it. */
-export function startStaticServer(rootDir, port) {
+/**
+ * Resolves once the server is listening. Caller is responsible for closing it.
+ *
+ * `adminFallback` mirrors deploy/.htaccess's `^(ar|en)/admin(/.*)?$ → /$1/index.html` rewrite
+ * (the admin is client-rendered, so none of its URLs exist on disk). Off by default: the a11y and
+ * e2e walks only visit prerendered routes and must 404 on anything that isn't.
+ *
+ * `csp`, when given, is sent as the Content-Security-Policy header on every response — the same
+ * policy deploy/.htaccess sends in production (scripts/lib/csp.mjs), so e2e exercises the real
+ * policy and a violation fails locally instead of first appearing on the live site.
+ */
+export function startStaticServer(rootDir, port, { adminFallback = false, csp = null } = {}) {
   return new Promise((resolve, reject) => {
     const server = createServer((req, res) => {
-      const file = resolveFile(rootDir, decodeURIComponent(req.url ?? '/'));
+      const pathname = decodeURIComponent(req.url ?? '/');
+      let file = resolveFile(rootDir, pathname);
+      const admin = adminFallback && !file ? /^\/(ar|en)\/admin(\/|$|\?)/.exec(pathname) : null;
+      if (admin) file = resolveFile(rootDir, `/${admin[1]}/index.html`);
       if (!file) {
         res.writeHead(404);
         res.end('Not found');
         return;
       }
-      res.writeHead(200, { 'Content-Type': MIME[extname(file)] ?? 'application/octet-stream' });
+      const headers = { 'Content-Type': MIME[extname(file)] ?? 'application/octet-stream' };
+      if (csp) headers['Content-Security-Policy'] = csp;
+      res.writeHead(200, headers);
       res.end(readFileSync(file));
     });
     server.listen(port, () => resolve(server));

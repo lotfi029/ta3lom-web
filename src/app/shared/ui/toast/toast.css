@@ -9,8 +9,8 @@
   max-width: min(90vw, 420px);
   padding: var(--space-4) var(--space-4);
   border-radius: var(--r);
-  background: var(--ink);
-  color: var(--bg);
+  background: var(--c-inverse);
+  color: var(--c-on-inverse);
   box-shadow: var(--shadow-lg);
   animation: toast-in var(--dur-2) var(--ease);
 }
@@ -58,7 +58,7 @@
 }
 
 .close:focus-visible {
-  outline: 2px solid var(--brand);
+  outline: 2px solid var(--c-focus);
   outline-offset: 2px;
 }
 

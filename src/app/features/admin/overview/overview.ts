@@ -1,5 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/auth.service';
 import { I18nService } from '../../../core/i18n';
 import { SeoService } from '../../../core/seo.service';
@@ -15,7 +16,7 @@ import { AdminOverviewData } from './overview.data';
  */
 @Component({
   selector: 'ta-overview',
-  imports: [Button, AdminPageHeader],
+  imports: [Button, AdminPageHeader, RouterLink],
   templateUrl: './overview.html',
   styleUrl: './overview.css',
   // Component-scoped, not root (see overview.data.ts's header comment) — a fresh
@@ -32,6 +33,19 @@ export class Overview {
   // .value() is undefined in both cases, which is not enough on its own to pick the right
   // message (see overview.html).
   protected readonly isAdmin = computed(() => this.auth.currentEditor()?.role === 'admin');
+
+  /** CR-01 FE-2: emails that failed in the last 7 days (admins only — the log is admin-only). */
+  protected readonly failedMailCount = computed(() => {
+    const since = Date.now() - 7 * 24 * 60 * 60 * 1000;
+    return (this.data.failedMail.value()?.items ?? []).filter((entry) => new Date(entry.createdAt).getTime() >= since).length;
+  });
+
+  protected failedMailMessage(count: number): string {
+    return this.i18n.pick(
+      `تعذّر إرسال ${count} رسالة بريد خلال الأيام السبعة الماضية.`,
+      `${count} email(s) failed to send in the last 7 days.`,
+    );
+  }
 
   protected readonly title = this.i18n.pick('نظرة عامة', 'Overview');
   protected readonly note = this.i18n.pick(

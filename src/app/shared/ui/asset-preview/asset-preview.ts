@@ -1,30 +1,12 @@
-import { DOCUMENT } from '@angular/common';
 import { Component, computed, inject, input, output } from '@angular/core';
-import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
+import { SafeResourceUrl } from '@angular/platform-browser';
 import { AdminAsset } from '../../../core/admin-media.data';
+import { TrustedFrameUrl } from '../../../core/trusted-frame-url';
 import { I18nService } from '../../../core/i18n';
 import { assetKindLabel, assetLabel } from '../../util/asset-label';
 import { formatBytes } from '../../util/format-bytes';
 import { youtubeThumbnailUrl } from '../../util/youtube-id';
 import { Dialog } from '../dialog/dialog';
-
-/** Both candidates are composed away from the user — `asset.url` by the server (PUBLIC_MEDIA_BASE
- *  + storageKey, or a stub in dev), `fileUrl` by the caller from API_URL and a UUID — so this is
- *  defence in depth against a bug, not against an attacker: it keeps
- *  `bypassSecurityTrustResourceUrl` below from ever trusting a `javascript:`/`data:` value,
- *  mirroring how video-modal.ts's YOUTUBE_ID_PATTERN guards its own trusted iframe src. An
- *  origin allow-list was considered instead and rejected — PUBLIC_MEDIA_BASE differs between
- *  dev (the stub's own absolute `http://localhost:3000/...`) and prod, so the front end has no
- *  single expected origin to compare against; protocol is the check that holds in both.
- *
- *  Resolved against the document's base URL rather than parsed bare, because `fileUrl` is only
- *  absolute in production: core/api.token.ts points the browser at the relative `/api` in
- *  development (so dev requests are same-origin and the deployed CORS allow-list can stay exactly
- *  `https://ta3lom.sa`). `new URL('/api/media/…/file')` with no base throws, which made this
- *  return false and silently rendered no iframe at all locally. Resolution does not weaken the
- *  check — `javascript:` and `data:` are absolute URLs and keep their own protocol regardless of
- *  the base, so they are still rejected. */
-const SAFE_RESOURCE_PROTOCOLS = new Set(['http:', 'https:']);
 
 /**
  * Read-only "view this asset" dialog for the media library — non-negotiable #1's `.tile`
@@ -45,8 +27,7 @@ const SAFE_RESOURCE_PROTOCOLS = new Set(['http:', 'https:']);
   styleUrl: './asset-preview.css',
 })
 export class AssetPreview {
-  private readonly sanitizer = inject(DomSanitizer);
-  private readonly document = inject(DOCUMENT);
+  private readonly frames = inject(TrustedFrameUrl);
   protected readonly i18n = inject(I18nService);
 
   readonly asset = input<AdminAsset | null>(null);
@@ -60,14 +41,14 @@ export class AssetPreview {
 
   protected readonly open = computed(() => this.asset() !== null);
 
-  /** Null for anything that isn't a PDF with a safe url — the template's `@if` on this is what
-   *  keeps the iframe from ever being created for an image/YouTube asset or a malformed url. */
+  /** Null for anything that isn't a PDF with an allowed url — the template's `@if` on this is what
+   *  keeps the iframe from ever being created for an image/YouTube asset or a malformed url.
+   *  core/trusted-frame-url.ts is the check: only the API's own file endpoints are frameable
+   *  (media-library always passes `fileUrl`, built from API_URL). */
   protected readonly trustedPdfUrl = computed<SafeResourceUrl | null>(() => {
     const asset = this.asset();
     if (asset?.kind !== 'pdf' || !asset.url) return null;
-    const src = this.fileUrl() ?? asset.url;
-    if (!isSafeResourceUrl(src, this.document.baseURI)) return null;
-    return this.sanitizer.bypassSecurityTrustResourceUrl(src);
+    return this.frames.trust(this.fileUrl() ?? asset.url);
   });
 
   protected readonly youtubeThumbnail = youtubeThumbnailUrl;
@@ -86,10 +67,3 @@ export class AssetPreview {
   }
 }
 
-function isSafeResourceUrl(url: string, base: string): boolean {
-  try {
-    return SAFE_RESOURCE_PROTOCOLS.has(new URL(url, base).protocol);
-  } catch {
-    return false;
-  }
-}

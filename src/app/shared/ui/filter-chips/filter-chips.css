@@ -11,9 +11,9 @@
   min-height: 44px;
   padding-inline: var(--space-4);
   border-radius: var(--rp);
-  border: 1px solid var(--line);
-  background: #fff;
-  color: var(--ink);
+  border: 1px solid var(--c-border);
+  background: var(--c-surface);
+  color: var(--c-text);
   font-size: 0.88rem;
   font-weight: 500;
   font-family: inherit;
@@ -25,12 +25,12 @@
    minimum for this text size. --brand-700 on white (4.86:1) and white on --brand-900
    (6.64:1) both pass. */
 .fchip:hover {
-  border-color: var(--brand);
-  color: var(--brand-700);
+  border-color: var(--c-accent);
+  color: var(--c-link);
 }
 
 .fchip.on {
-  background: var(--brand-900);
-  border-color: var(--brand-900);
-  color: #fff;
+  background: var(--c-brand-deep);
+  border-color: var(--c-accent-strong);
+  color: var(--c-on-brand);
 }

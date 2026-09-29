@@ -54,7 +54,7 @@
                     </span>
                     <span class="person-body">
                       <b>{{ label(member.nameAr, member.nameEn) }}</b>
-                      <span class="ti">{{ label(member.titleAr, member.titleEn) }}</span>
+                      <span class="ti">{{ jobTitleOf(member) }}</span>
                       @if (member.briefAr) {
                         <span class="br">{{ label(member.briefAr, member.briefEn) }}</span>
                       }
@@ -103,28 +103,13 @@
         [ngTemplateOutletContext]="{ $implicit: data.leadershipStructure.value(), level: 2 }"
       />
 
-      @if (orgCharts().length > 0) {
-        <h2 class="org-title root">{{ orgChartTitle }}</h2>
-        <!-- One diagram per top-level unit, each headed by that unit's own box. There is no
-             shared parent box above them any more: units in different branches are not related,
-             and the old single chart drew them in one row as though they were. -->
-        <div class="orgcharts">
-          @for (chart of orgCharts(); track chart.root) {
-            <!-- Presentational: every name in the boxes is already a real heading above, so
-                 exposing them again would make a screen reader read the whole structure twice. -->
-            <div class="orgchart" aria-hidden="true" taReveal>
-              <div class="lvl"><div class="box top">{{ chart.root }}</div></div>
-              @for (row of chart.rows; track $index) {
-                <div class="v"></div>
-                <div class="lvl">
-                  @for (name of row; track name) {
-                    <div class="box">{{ name }}</div>
-                  }
-                </div>
-              }
-            </div>
-          }
-        </div>
+      <!-- CR-01 FE-5: the job-title chart (GET /job-titles/chart) — the structure, where the
+           sections above are the people. Read by screen readers: the titles appear nowhere else. -->
+      @if ((data.jobTitleChart.value()?.length ?? 0) > 0) {
+        <section class="chart-band" aria-labelledby="org-chart-title">
+          <h2 class="org-title root" id="org-chart-title">{{ orgChartTitle }}</h2>
+          <ta-org-chart [nodes]="data.jobTitleChart.value()!" taReveal />
+        </section>
       }
     }
   </div>

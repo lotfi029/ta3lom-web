@@ -155,6 +155,25 @@ and showing the errors is more usable and more accessible.
 
 ---
 
+## CR-01 additions
+
+Built by the CR-01 change request (see `frontend-session-notes.md` in the Docs tree). The names here
+are the real selectors.
+
+| Component / util | Contract | Notes |
+|---|---|---|
+| `ta-theme-toggle` (`layout/`) | `onDark?: boolean` | `aria-pressed` "Dark mode" button, 44 px. Wraps `core/theme.service.ts` (`light \| dark \| system`, persisted, live OS listener). A pre-paint inline script sets `data-theme` first (CSP-hashed) |
+| `ta-button` | new `loading` input | `aria-busy` + `aria-disabled`, clicks swallowed, width kept, spinner stops under reduced motion. Callers that need an announcement add their own `role=status` |
+| `ta-email-chips` | `emails` (model), `inputId`, `label`, `max = 10` | Validated, deduped, paste a list. Focus moves after a removal and is announced; a full list is read-only, not disabled (keeps focus) |
+| `ta-map-embed` | `location`, `label`, `eager?` | Click-to-load, sandboxed iframe via `TrustedFrameUrl`. URL from numbers only (`shared/util/map-url.ts`). The directions link belongs to the **caller**, outside any `@defer` (ADR-010) |
+| `ta-feedback-card` | `item: BeneficiaryFeedbackDto`, emits `openImage`, `playVideo` | `<figure>/<blockquote>/<figcaption>`, no headings. 6-line clamp with read-more only on real overflow. The parent owns the one lightbox and one video modal |
+| `ta-org-chart` | `nodes: JobTitleChartNodeDto[]`, `caption?` | Nested lists, **not** aria-hidden. Logical-property connectors (mirrors in RTL). Container-query layouts: tree ≥ 1000, scrolling tree 700–999, vertical < 700. A tab stop only while it scrolls |
+| `core/trusted-frame-url.ts` | `TrustedFrameUrl.trust(url)` | The **only** `bypassSecurityTrustResourceUrl` (ESLint bans the rest). Allow-list = CSP `frame-src` |
+| `shared/util/chart-forest.ts` | `resolveChartForest`, `resolveTone`, `selfAndDescendants` | The API's chart rules on the client, for the admin preview and the "reports to" exclusion |
+| `shared/util/parse-maps-url.ts` | `parseMapsUrl(text)` | Pin > camera > query; short links refused, never guessed |
+
+---
+
 ## Accessibility rules that apply to all of them
 
 Enforced by `npm run a11y` (axe-core over the built output) and by the `rtl-reviewer` and

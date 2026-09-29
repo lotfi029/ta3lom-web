@@ -1,0 +1,25 @@
+<div class="map-embed">
+  @if (!src()) {
+    <p class="map-poster static">{{ unavailable }}</p>
+  } @else if (loaded()) {
+    <iframe
+      #frame
+      class="map-frame"
+      [src]="src()"
+      [title]="label()"
+      loading="lazy"
+      sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"
+    ></iframe>
+  } @else {
+    <button type="button" class="map-poster" (click)="load()">
+      <svg class="pin" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z" />
+      </svg>
+      <span class="poster-title">{{ loadLabel }}</span>
+      <span class="poster-label">{{ label() }}</span>
+      <span class="poster-note">{{ privacyNote() }}</span>
+    </button>
+  }
+</div>
+<!-- The poster the visitor pressed is gone; say what replaced it (not for the admin's eager preview). -->
+<p class="visually-hidden" role="status">{{ clicked() ? loadedNote : '' }}</p>

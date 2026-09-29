@@ -20,6 +20,9 @@ import { IconName, isIconName } from '../../shared/ui/icon/icon.data';
 import { PageHead } from '../../shared/ui/page-head/page-head';
 import { Reveal } from '../../shared/util/reveal.directive';
 import { SettingsData } from '../../core/settings.data';
+import { RouterLink } from '@angular/router';
+import { MapEmbed } from '../../shared/ui/map-embed/map-embed';
+import { buildDirectionsUrl } from '../../shared/util/map-url';
 
 interface ContactModel {
   name: string;
@@ -34,7 +37,7 @@ const PHONE_PATTERN = /^0\d{2}\s?\d{3}\s?\d{4}$/;
 /** FR-25 / US-12. Abuse controls (FR-29) are the honeypot + elapsedMs, both checked server-side. */
 @Component({
   selector: 'ta-contact',
-  imports: [FormRoot, FormField, Button, Icon, PageHead, Reveal],
+  imports: [FormRoot, FormField, Button, Icon, MapEmbed, PageHead, Reveal, RouterLink],
   templateUrl: './contact.html',
   styleUrl: './contact.css',
 })
@@ -122,6 +125,22 @@ export class Contact {
   protected readonly licenceLabel = this.i18n.pick('رقم الترخيص', 'Licence no.');
   protected readonly socialHeading = this.i18n.pick('حسابات التواصل الاجتماعي', 'Social accounts');
   protected readonly mapLabel = this.i18n.pick('موقعنا على الخريطة', 'Find us on the map');
+
+  /** CR-01 FE-3: the licence number links to /about/licensing (the name keeps the visible number). */
+  protected licenceLinkLabel(licence: string): string {
+    return this.i18n.pick(`${this.licenceLabel} ${licence} — عرض التراخيص`, `${this.licenceLabel} ${licence} — view the licences`);
+  }
+
+  /** CR-01 FE-3: `org.location`, set in the admin's Contact details screen. Null until it is. */
+  protected readonly location = this.settings.orgLocation;
+  protected readonly mapTitle = computed(() => {
+    const loc = this.location();
+    const label = loc ? this.i18n.pick(loc.labelAr, loc.labelEn) : '';
+    return label || this.i18n.pick('موقع الجمعية على الخريطة', 'The association on the map');
+  });
+  protected readonly directionsUrl = computed(() => buildDirectionsUrl(this.location()));
+  protected readonly directionsLabel = this.i18n.pick('احصل على الاتجاهات', 'Get directions');
+  protected readonly newTabNote = this.i18n.pick('(تفتح في نافذة جديدة)', '(opens in a new tab)');
 
   protected readonly model = signal<ContactModel>({
     name: '',

@@ -1,0 +1,145 @@
+<section class="panel" aria-labelledby="loc-title">
+  <h2 id="loc-title">{{ i18n.pick('موقع الجمعية على الخريطة', 'Location on the map') }}</h2>
+  <p class="field-hint">
+    {{ i18n.pick(
+      'يظهر في صفحة التواصل خريطةً لا تُحمَّل إلا بضغطة الزائر، مع رابط «احصل على الاتجاهات».',
+      'Shown on the contact page as a map that loads only when the visitor presses it, with a "Get directions" link.') }}
+  </p>
+
+  <div class="loc-grid">
+    <form class="form edgrid" [formRoot]="locationForm" (submit)="onSubmit()">
+      @if (bannerError(); as message) {
+        <p class="form-banner full" role="alert">{{ message }}</p>
+      }
+
+      <div class="field full">
+        <label for="loc-paste">{{ i18n.pick('الصق رابط خرائط Google', 'Paste a Google Maps link') }}</label>
+        <div class="paste-row">
+          <input
+            id="loc-paste"
+            type="url"
+            dir="ltr"
+            spellcheck="false"
+            autocomplete="off"
+            [value]="pasted()"
+            (input)="pasted.set($any($event.target).value)"
+            (keydown.enter)="$event.preventDefault(); applyPasted()"
+            aria-describedby="loc-paste-hint loc-paste-msg"
+          />
+          <ta-button type="button" variant="lite" size="sm" (click)="applyPasted()">{{ i18n.pick('استخرج الإحداثيات', 'Use this link') }}</ta-button>
+        </div>
+        <p class="field-hint" id="loc-paste-hint">
+          {{ i18n.pick('افتح المكان في خرائط Google وانسخ العنوان من شريط المتصفح. لا يُحفظ الرابط نفسه — الأرقام فقط.', 'Open the place in Google Maps and copy the address from the browser bar. The link itself isn’t saved — only the numbers.') }}
+        </p>
+        <p id="loc-paste-msg" class="paste-msg" [class.ok]="pasteMessage()?.ok" [class.bad]="pasteMessage() && !pasteMessage()?.ok" aria-live="polite">
+          {{ pasteMessage()?.text }}
+        </p>
+      </div>
+
+      <div class="field">
+        <label for="loc-lat">{{ i18n.pick('خط العرض', 'Latitude') }} <span class="req" aria-hidden="true">*</span></label>
+        <input
+          id="loc-lat"
+          type="number"
+          dir="ltr"
+          class="mono"
+          step="any"
+          [formField]="locationForm.lat"
+          aria-required="true"
+          [attr.aria-invalid]="!!fieldError('lat')"
+          [attr.aria-describedby]="fieldError('lat') ? 'loc-lat-error' : null"
+        />
+        <p class="field-errors" id="loc-lat-error" aria-live="polite">{{ fieldError('lat') }}</p>
+      </div>
+      <div class="field">
+        <label for="loc-lng">{{ i18n.pick('خط الطول', 'Longitude') }} <span class="req" aria-hidden="true">*</span></label>
+        <input
+          id="loc-lng"
+          type="number"
+          dir="ltr"
+          class="mono"
+          step="any"
+          [formField]="locationForm.lng"
+          aria-required="true"
+          [attr.aria-invalid]="!!fieldError('lng')"
+          [attr.aria-describedby]="fieldError('lng') ? 'loc-lng-error' : null"
+        />
+        <p class="field-errors" id="loc-lng-error" aria-live="polite">{{ fieldError('lng') }}</p>
+      </div>
+
+      <div class="field full">
+        <label for="loc-zoom">
+          {{ i18n.pick('التكبير', 'Zoom') }}
+          <output class="mono zoom-out" for="loc-zoom">{{ model().zoom }}</output>
+        </label>
+        <input
+          id="loc-zoom"
+          class="zoom"
+          type="range"
+          [min]="minZoom"
+          [max]="maxZoom"
+          step="1"
+          [value]="model().zoom"
+          (input)="setZoom($any($event.target).value)"
+          [attr.aria-valuetext]="model().zoom"
+          [attr.aria-invalid]="!!fieldError('zoom')"
+          [attr.aria-describedby]="'loc-zoom-hint' + (fieldError('zoom') ? ' loc-zoom-error' : '')"
+        />
+        <p class="field-hint" id="loc-zoom-hint">{{ i18n.pick('3 = الدولة كاملة، 15 = الحي، 19 = المبنى.', '3 = the whole country, 15 = the neighbourhood, 19 = the building.') }}</p>
+        <p class="field-errors" id="loc-zoom-error" aria-live="polite">{{ fieldError('zoom') }}</p>
+      </div>
+
+      <div class="field">
+        <label for="loc-label-ar">{{ i18n.pick('وصف الموقع (عربي)', 'Label (Arabic)') }} <span class="req" aria-hidden="true">*</span></label>
+        <input
+          id="loc-label-ar"
+          type="text"
+          [formField]="locationForm.labelAr"
+          aria-required="true"
+          [attr.aria-invalid]="!!fieldError('labelAr')"
+          [attr.aria-describedby]="fieldError('labelAr') ? 'loc-label-ar-error' : null"
+        />
+        <p class="field-errors" id="loc-label-ar-error" aria-live="polite">{{ fieldError('labelAr') }}</p>
+      </div>
+      <div class="field">
+        <label for="loc-label-en">{{ i18n.pick('وصف الموقع (English)', 'Label (English)') }}</label>
+        <input
+          id="loc-label-en"
+          type="text"
+          dir="ltr"
+          [formField]="locationForm.labelEn"
+          [attr.aria-invalid]="!!fieldError('labelEn')"
+          [attr.aria-describedby]="fieldError('labelEn') ? 'loc-label-en-error' : null"
+        />
+        <p class="field-errors" id="loc-label-en-error" aria-live="polite">{{ fieldError('labelEn') }}</p>
+      </div>
+
+      <fieldset class="field full provider" [attr.aria-describedby]="fieldError('provider') ? 'loc-provider-error' : null">
+        <legend>{{ i18n.pick('مزوّد الخريطة', 'Map provider') }}</legend>
+        <label class="check">
+          <input type="radio" name="loc-provider" [checked]="model().provider === 'osm'" (change)="setProvider('osm')" />
+          <span>OpenStreetMap <span class="muted inline">{{ i18n.pick('(الافتراضي — بلا ملفات تعريف ارتباط)', '(default — no cookies)') }}</span></span>
+        </label>
+        <label class="check">
+          <input type="radio" name="loc-provider" [checked]="model().provider === 'google'" (change)="setProvider('google')" />
+          <span>Google Maps <span class="muted inline">{{ i18n.pick('(يضع ملفات تعريف ارتباط بعد ضغط الزائر)', '(sets cookies once the visitor presses)') }}</span></span>
+        </label>
+        <p class="field-errors" id="loc-provider-error" aria-live="polite">{{ fieldError('provider') }}</p>
+      </fieldset>
+
+      <div class="full edbox-foot">
+        <ta-button type="button" variant="ghost" size="sm" (click)="reset()">{{ i18n.pick('تراجع', 'Reset') }}</ta-button>
+        <ta-button type="submit" variant="primary" size="sm" [loading]="saving()">{{ i18n.pick('حفظ الموقع', 'Save location') }}</ta-button>
+      </div>
+    </form>
+
+    <div class="loc-preview">
+      <span class="label-like" id="loc-preview-label">{{ i18n.pick('معاينة', 'Preview') }}</span>
+      @if (preview(); as loc) {
+        <ta-map-embed [location]="loc" [label]="previewLabel()" [eager]="true" />
+      } @else {
+        <p class="state">{{ i18n.pick('أدخل الإحداثيات لعرض المعاينة.', 'Enter the coordinates to see a preview.') }}</p>
+      }
+    </div>
+  </div>
+</section>

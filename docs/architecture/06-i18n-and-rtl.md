@@ -145,20 +145,31 @@ Phone numbers display as `05X XXX XXXX` (FR-39). The link target is a separate f
 
 | | Arabic | English |
 |---|---|---|
-| Family | IBM Plex Sans Arabic | IBM Plex Sans |
+| Family | Readex Pro (variable, Arabic subset) | Readex Pro (variable, Latin subset) |
 | Body line height | **1.85** | 1.55 |
 | Body size | 1.02 rem | 1 rem |
 
 Arabic needs the taller line height. Arabic script has deeper descenders and richer diacritics,
 and at 1.5 the lines visually collide — it reads as cramped even to someone who cannot read the
 script. This is a real legibility difference, not a preference, and both values are tokens in
-`tokens.css`.
+`tokens.css`. Short multi-line labels (org-chart boxes, card captions) use 1.7 in Arabic rather
+than their tighter LTR value.
 
 Monospace is IBM Plex Mono, used only for numbers, ids and technical values.
 
-Fonts load from Google Fonts with `display=swap` and both `preconnect` hints. Every family has a
-real system fallback stack — a Saudi visitor on a throttled connection should see readable Arabic
-in a system font before the webfont arrives, not a blank page.
+The fonts are **self-hosted** in `src/styles/fonts/` (this section used to say Google Fonts; the
+code had already moved). CR-01 swapped IBM Plex Sans for Readex Pro: one variable woff2 per
+script, OFL licence alongside, `font-display: swap`, and the Arabic file preloaded by
+`scripts/postbuild.mjs`. No third-party font request is what lets the CSP say `font-src 'self'`.
+Every family keeps a real system fallback stack.
+
+### Direction-aware motion
+
+`base.css` sets `--dir: 1` under `[dir='ltr']` and `-1` under `[dir='rtl']`. Anything that moves
+horizontally multiplies by it — the button shine sweep, the trailing-icon nudge, a centred play
+mark's `translate` — so one rule runs inline-start → inline-end in both directions. Gradients and
+masks that must point inline-end take their direction from a custom property set under
+`:host-context([dir='rtl'])` (the org chart's scroll fade does this).
 
 ---
 
@@ -213,6 +224,7 @@ The `rtl-reviewer` subagent runs on every change touching a template or a styles
 - [ ] No horizontal page scroll at 320 px in either direction
 - [ ] `pick()` used for every bilingual content field — no inline `||`
 - [ ] Mixed Arabic/English strings render in the right order
+- [ ] Checked in light **and** dark (CR-01) — colours only from semantic `--c-*` tokens
 
 ---
 

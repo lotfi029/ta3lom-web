@@ -11,16 +11,16 @@
 }
 
 .pill.published {
-  background: color-mix(in srgb, var(--green) 15%, var(--bg));
-  color: var(--green);
+  background: color-mix(in srgb, var(--c-success-fill) 15%, var(--c-surface));
+  color: var(--c-success);
 }
 
 .pill.draft {
-  background: var(--gray-2);
-  color: var(--muted);
+  background: var(--c-surface-3);
+  color: var(--c-muted);
 }
 
 .pill.warning {
-  background: var(--gold-tint);
-  color: var(--warn-on-tint);
+  background: var(--c-gold-tint);
+  color: var(--c-warn-text);
 }

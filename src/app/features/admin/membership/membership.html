@@ -4,14 +4,6 @@
      phone numbers (PDPL). Same treatment as the volunteers screen. -->
 <p class="pdpl-notice" role="note">{{ pdplNotice }}</p>
 
-<ta-bilingual-list-editor
-  [heading]="benefitsTitle"
-  [hint]="benefitsHint"
-  [rowNoun]="benefitNoun"
-  [items]="benefits()"
-  [save]="saveBenefits"
-/>
-
 <div class="filters">
   <label>
     <span>{{ i18n.pick('الحالة', 'Status') }}</span>
@@ -21,43 +13,86 @@
       <option value="true">{{ i18n.pick('معالج', 'Handled') }}</option>
     </select>
   </label>
+  <label>
+    <span>{{ i18n.pick('المجال', 'Field') }}</span>
+    <select (change)="setFieldFilter($any($event.target).value)">
+      <option value="">{{ i18n.pick('كل المجالات', 'All fields') }}</option>
+      @for (option of fieldOptions(); track option.id) {
+        <option [value]="option.id">{{ optionName(option) }}</option>
+      }
+    </select>
+  </label>
 </div>
 
 <ta-resource-state [loading]="data.list.isLoading()" [error]="!!data.list.error()" (retry)="data.list.reload()">
   <ta-data-table
-  [data]="data.list.value() ?? { items: [], total: 0, page: 1, size: 50 }"
-  [caption]="title"
-  [emptyMessage]="i18n.pick('لا توجد طلبات عضوية بعد.', 'No membership applications yet.')"
-  (pageChange)="data.page.set($event)"
->
-  <ng-template #header>
-    <tr>
-      <th>{{ i18n.pick('الاسم', 'Name') }}</th>
-      <th>{{ i18n.pick('الجهة', 'Organisation') }}</th>
-      <th>{{ i18n.pick('الصفة', 'Role') }}</th>
-      <th>{{ i18n.pick('البريد الإلكتروني', 'Email') }}</th>
-      <th>{{ i18n.pick('الجوال', 'Phone') }}</th>
-      <th>{{ i18n.pick('الحالة', 'Status') }}</th>
-    </tr>
-  </ng-template>
-  <ng-template #row let-submission>
-    <td>{{ field(submission, 'name') }}</td>
-    <td>{{ field(submission, 'organisation') }}</td>
-    <td>{{ field(submission, 'role') }}</td>
-    <!-- dir="ltr" on Latin-script values inside an RTL table (F-21). -->
-    <td dir="ltr">{{ field(submission, 'email') }}</td>
-    <td class="mono" dir="ltr">{{ field(submission, 'phone') }}</td>
-    <td>
-      <button
-        type="button"
-        class="link-btn"
-        [attr.aria-pressed]="submission.handled"
-        [attr.aria-label]="field(submission, 'name') + ' — ' + handledLabel(submission)"
-        (click)="toggleHandled(submission)"
-      >
-        {{ handledLabel(submission) }}
-      </button>
-    </td>
-  </ng-template>
-</ta-data-table>
+    [data]="data.list.value() ?? { items: [], total: 0, page: 1, size: 50 }"
+    [caption]="title"
+    [emptyMessage]="i18n.pick('لا توجد طلبات عضوية.', 'No membership applications.')"
+    (pageChange)="data.page.set($event)"
+  >
+    <ng-template #header>
+      <tr>
+        <th>{{ i18n.pick('الاسم', 'Name') }}</th>
+        <th>{{ i18n.pick('المجال', 'Field') }}</th>
+        <th>{{ i18n.pick('الجهة', 'Organisation') }}</th>
+        <th>{{ i18n.pick('البريد الإلكتروني', 'Email') }}</th>
+        <th>{{ i18n.pick('الجوال', 'Phone') }}</th>
+        <th>{{ i18n.pick('ملاحظات', 'Notes') }}</th>
+        <th>{{ i18n.pick('الحالة', 'Status') }}</th>
+      </tr>
+    </ng-template>
+    <ng-template #row let-submission>
+      <td>
+        {{ field(submission, 'name') }}
+        @if (field(submission, 'role') !== '—') {
+          <span class="muted">{{ field(submission, 'role') }}</span>
+        }
+      </td>
+      <td>{{ fieldName(submission) }}</td>
+      <td>{{ field(submission, 'organisation') }}</td>
+      <!-- dir="ltr" on Latin-script values inside an RTL table (F-21). -->
+      <td dir="ltr">{{ field(submission, 'email') }}</td>
+      <td class="mono" dir="ltr">{{ field(submission, 'phone') }}</td>
+      <td class="notes-cell">
+        @if (notes(submission); as note) {
+          <span class="note-preview">{{ notePreview(note) }}</span>
+          <button
+            type="button"
+            class="link-btn"
+            [attr.aria-label]="i18n.pick('قراءة ملاحظات ' + field(submission, 'name'), 'Read the notes from ' + field(submission, 'name'))"
+            (click)="notesOpen.set(submission)"
+          >
+            {{ i18n.pick('عرض', 'Read') }}
+          </button>
+        } @else {
+          —
+        }
+      </td>
+      <td>
+        <button
+          type="button"
+          class="link-btn"
+          [attr.aria-pressed]="submission.handled"
+          [attr.aria-label]="field(submission, 'name') + ' — ' + handledLabel(submission)"
+          (click)="toggleHandled(submission)"
+        >
+          {{ handledLabel(submission) }}
+        </button>
+      </td>
+    </ng-template>
+  </ta-data-table>
 </ta-resource-state>
+
+<ta-dialog [open]="notesOpen() !== null" labelledBy="notes-title" (closed)="notesOpen.set(null)">
+  @if (notesOpen(); as submission) {
+    <div class="modal-box notes-box">
+      <h2 id="notes-title">{{ i18n.pick('ملاحظات ', 'Notes from ') + field(submission, 'name') }}</h2>
+      <p class="muted">{{ fieldName(submission) }}</p>
+      <p class="note-full">{{ notes(submission) }}</p>
+      <div class="dialog-actions">
+        <ta-button type="button" variant="ghost" size="sm" (click)="notesOpen.set(null)">{{ i18n.pick('إغلاق', 'Close') }}</ta-button>
+      </div>
+    </div>
+  }
+</ta-dialog>

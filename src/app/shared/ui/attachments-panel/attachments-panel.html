@@ -1,6 +1,6 @@
 <div class="panel-head">
   <span class="label">{{ i18n.pick('المرفقات', 'Attachments') }}</span>
-  <ta-button type="button" variant="lite" size="sm" [disabled]="busy()" (click)="add()">
+  <ta-button type="button" variant="lite" size="sm" [loading]="busy()" (click)="add()">
     + {{ i18n.pick('إضافة مرفق', 'Add attachment') }}
   </ta-button>
 </div>

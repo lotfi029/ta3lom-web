@@ -17,7 +17,7 @@
 }
 
 .kc {
-  background: var(--bg);
+  background: var(--c-surface);
   border-radius: var(--rc);
   padding: var(--space-5);
 }
@@ -31,11 +31,11 @@
 
 .kc span {
   font-size: 0.85rem;
-  color: var(--muted);
+  color: var(--c-muted);
 }
 
 .panel {
-  background: var(--bg);
+  background: var(--c-surface);
   border-radius: var(--rc);
   padding: var(--space-6);
   margin-block-end: var(--space-5);
@@ -47,29 +47,36 @@
 }
 
 .explanation {
-  color: var(--muted);
+  color: var(--c-muted);
   font-size: 0.9rem;
   margin-block-end: var(--space-4);
 }
 
 .adm-note {
-  background: var(--tint);
+  background: var(--c-tint);
   border-radius: var(--r);
   padding: var(--space-3) var(--space-4);
   font-size: 0.85rem;
-  color: var(--brand-900);
+  color: var(--c-accent-strong);
   margin-block-end: var(--space-5);
 }
 
 .adm-note.warn {
-  background: var(--gold-tint);
+  background: var(--c-gold-tint);
 
   /* --warn itself is 3.83:1 on --gold-tint, under AA — --warn-on-tint clears it (6.33:1). */
-  color: var(--warn-on-tint);
+  color: var(--c-warn-text);
 }
 
 .adm-note p {
   margin: 0;
+}
+
+/* The link takes the note's own (AA-checked) colour — the global link blue is ~3:1 on gold tint. */
+.adm-note a {
+  color: inherit;
+  text-decoration: underline;
+  font-weight: 500;
 }
 
 .rebuild-row {
@@ -81,7 +88,7 @@
 
 .last-build {
   font-size: 0.8rem;
-  color: var(--muted);
+  color: var(--c-muted);
 }
 
 .actlog {
@@ -94,7 +101,7 @@
   display: flex;
   gap: var(--space-3);
   padding-block: var(--space-2);
-  border-block-end: 1px solid var(--gray-2);
+  border-block-end: 1px solid var(--c-border-2);
   font-size: 0.88rem;
 }
 
@@ -105,11 +112,11 @@
 .actlog .when {
   font-family: var(--fm);
   font-size: 0.75rem;
-  color: var(--muted);
+  color: var(--c-muted);
   white-space: nowrap;
 }
 
 .state {
-  color: var(--muted);
+  color: var(--c-muted);
   font-size: 0.9rem;
 }

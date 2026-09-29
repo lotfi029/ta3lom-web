@@ -8,14 +8,31 @@ export interface ApiReference {
   relation: string;
 }
 
+/**
+ * The CR-01 membership-field 409 IN_USE `references` shape — what still uses a field is a set of
+ * APPLICATIONS (personal data), so the API sends a count and ids only, never names (PDPL).
+ * `submissionIds` is capped at the newest 20; `count` is the full total. The UI shows the count and
+ * never lists the ids.
+ */
+export interface ApiReferenceCount {
+  count: number;
+  submissionIds?: string[];
+}
+
 /** The API's standard `{code, message, fields, references, assets}` error envelope (see
  *  ta3lom-api's validation-exception-factory and its various domain exceptions). */
 export interface ApiErrorBody {
   code?: string;
   message?: string;
   fields?: Record<string, string>;
-  references?: ApiReference[];
+  references?: ApiReference[] | ApiReferenceCount;
   assets?: { id: string; originalName: string }[];
+}
+
+/** How many things a 409 IN_USE body says still reference the record, whichever shape it uses. */
+export function referenceCount(references: ApiErrorBody['references']): number {
+  if (Array.isArray(references)) return references.length;
+  return references?.count ?? 0;
 }
 
 /**
@@ -48,11 +65,26 @@ export function localizedCodeMessage(body: ApiErrorBody, i18n: I18nService): str
     case 'INVALID_YOUTUBE_ID':
       return i18n.pick('رابط يوتيوب غير صالح.', 'That is not a valid YouTube link.');
     case 'IN_USE': {
-      const count = (body.references ?? []).length;
+      const count = referenceCount(body.references);
       return i18n.pick(`مستخدم في ${count} عنصر — أعد تصنيف هذه العناصر أولاً.`, `In use by ${count} item(s) — reassign them first.`);
     }
     case 'LAST_ADMIN':
       return i18n.pick('لا يمكن إزالة آخر مشرف في النظام.', 'The last remaining admin cannot be removed.');
+    // CR-01
+    case 'PRIMARY_LICENCE':
+      return i18n.pick(
+        'لا يمكن حذف الترخيص الأساسي أو إلغاء تعيينه — اجعل ترخيصًا آخر أساسيًا أولًا.',
+        "The primary licence can't be deleted or un-marked — make another licence primary first.",
+      );
+    case 'MANAGED_BY_LICENCE':
+      return i18n.pick(
+        'رقم الترخيص يُدار الآن من صفحة «التراخيص» — عدّل رقم الترخيص الأساسي هناك.',
+        'The licence number is now managed in Licences — edit the primary licence’s number there.',
+      );
+    case 'CONSENT_REQUIRED':
+      return i18n.pick('لا يمكن النشر دون موافقة صاحب الرأي.', "Can't publish without the person’s consent.");
+    case 'MEDIA_KIND_MISMATCH':
+      return i18n.pick('نوع الوسائط لا يناسب نوع البطاقة.', 'That media type does not fit this kind of card.');
     default:
       return null;
   }

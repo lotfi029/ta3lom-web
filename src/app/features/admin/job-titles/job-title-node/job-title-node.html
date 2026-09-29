@@ -1,0 +1,50 @@
+<div class="row-main">
+  <b>{{ node().title.nameAr }}</b>
+  @if (node().title.chartLabelAr) {
+    <span class="muted">{{ i18n.pick('في المخطط: ', 'On the chart: ') }}{{ node().title.chartLabelAr }}</span>
+  }
+  <span class="muted">· {{ i18n.pick(node().title.type.nameAr, node().title.type.nameEn) }}</span>
+  <span class="muted">· {{ i18n.pick(node().title.memberCount + ' عضو', node().title.memberCount + ' member(s)') }}</span>
+  @if (!node().title.published) {
+    <span class="draft-badge">{{ i18n.pick('مسودة', 'Draft') }}</span>
+  }
+  @if (!node().title.inChart) {
+    <span class="draft-badge">{{ i18n.pick('خارج المخطط', 'Not on chart') }}</span>
+  }
+</div>
+<div class="row-actions">
+  <button type="button" class="link-btn" [attr.aria-label]="i18n.pick('إضافة مسمى يرفع إلى ' + node().title.nameAr, 'Add a title reporting to ' + name(node().title))" (click)="addChild.emit(node().title)">
+    {{ i18n.pick('إضافة تابع', 'Add report') }}
+  </button>
+  <button type="button" class="link-btn" [attr.aria-label]="i18n.pick('تعديل ' + node().title.nameAr, 'Edit ' + name(node().title))" (click)="editTitle.emit(node().title)">
+    {{ i18n.pick('تعديل', 'Edit') }}
+  </button>
+  <button type="button" class="link-btn danger" [attr.aria-label]="i18n.pick('حذف ' + node().title.nameAr, 'Delete ' + name(node().title))" (click)="deleteTitle.emit(node().title)">
+    {{ i18n.pick('حذف', 'Delete') }}
+  </button>
+</div>
+
+@if (node().children.length > 0) {
+  <ol class="type-tree nested" [attr.aria-label]="i18n.pick('المسميات التي ترفع إلى ' + node().title.nameAr, 'Titles reporting to ' + name(node().title))">
+    @for (child of node().children; track child.title.id; let i = $index, count = $count) {
+      <li class="child-li">
+        @if (canReorder()) {
+          <span class="reorder-buttons">
+            <button type="button" [attr.aria-label]="i18n.pick('نقل ' + child.title.nameAr + ' للأعلى', 'Move ' + name(child.title) + ' up')" [disabled]="i === 0" (click)="moveChild(i, -1)">↑</button>
+            <button type="button" [attr.aria-label]="i18n.pick('نقل ' + child.title.nameAr + ' للأسفل', 'Move ' + name(child.title) + ' down')" [disabled]="i === count - 1" (click)="moveChild(i, 1)">↓</button>
+          </span>
+        }
+        <ta-job-title-node
+          class="child-node"
+          [node]="child"
+          [depth]="depth() + 1"
+          [canReorder]="canReorder()"
+          (editTitle)="editTitle.emit($event)"
+          (addChild)="addChild.emit($event)"
+          (deleteTitle)="deleteTitle.emit($event)"
+          (reorderChildren)="reorderChildren.emit($event)"
+        />
+      </li>
+    }
+  </ol>
+}

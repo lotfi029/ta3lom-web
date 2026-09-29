@@ -1,6 +1,10 @@
 .foot {
-  background: var(--black);
-  color: var(--footer-text);
+  background: var(--c-surface-dark);
+
+  /* Dark mode only (the token is transparent in light): the footer's top edge against a dark page.
+     An inset shadow, not a border, so it takes no layout. */
+  box-shadow: inset 0 1px 0 var(--c-dark-surface-edge);
+  color: var(--c-on-dark);
   padding-block: 64px 28px;
 }
 
@@ -23,14 +27,14 @@
 }
 
 .foot h4 {
-  color: #fff;
+  color: var(--c-on-brand);
   font-size: 0.95rem;
   margin-block-end: var(--space-3);
   font-weight: 500;
 }
 
 .foot a {
-  color: var(--footer-text);
+  color: var(--c-on-dark);
   text-decoration: none;
   display: flex;
   align-items: center;
@@ -43,8 +47,15 @@
   max-width: 40ch;
 }
 
+/* The logo keeps its own light chip in both themes (ADR-011), so its ink parts must stay the
+   printed dark ink here even when the dark theme has re-coloured them for the header: `initial`
+   makes the sprite's var() fall back to its original fill. */
 .foot-logo {
-  background: #fff;
+  --logo-ink: initial;
+  --logo-ink-2: initial;
+  --logo-teal: initial;
+
+  background: var(--c-logo-chip);
   border-radius: var(--rc);
   padding-block: 16px;
   padding-inline: 18px;
@@ -59,20 +70,20 @@
 }
 
 .foot-bottom {
-  border-block-start: 1px solid rgb(255 255 255 / 10%);
+  border-block-start: 1px solid var(--c-border-on-dark-soft);
   margin-block-start: 44px;
   padding-block-start: 20px;
   display: flex;
   flex-wrap: wrap;
   gap: 10px 30px;
   font-size: 0.8rem;
-  color: var(--footer-muted);
+  color: var(--c-on-dark-muted);
   font-family: var(--fm);
   align-items: center;
 }
 
 .empty {
-  color: var(--footer-muted);
+  color: var(--c-on-dark-muted);
   font-size: 0.85rem;
 }
 
@@ -91,8 +102,8 @@
   min-height: 44px;
   flex: none;
   border-radius: 50%;
-  background: rgb(255 255 255 / 8%);
-  color: #fff;
+  background: var(--c-on-dark-hover);
+  color: var(--c-on-brand);
   text-decoration: none;
   font-weight: 600;
   font-size: 0.85rem;
@@ -100,11 +111,11 @@
 }
 
 .foot a:hover {
-  color: #fff;
+  color: var(--c-on-brand);
 }
 
 .soc a:hover {
-  background: var(--brand);
+  background: var(--c-brand);
   transform: translateY(-2px);
 }
 

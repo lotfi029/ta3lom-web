@@ -12,21 +12,21 @@
   padding: var(--space-4);
   margin-block-end: 10px;
   border-radius: 14px;
-  background: var(--gray);
+  background: var(--c-surface-2);
   text-decoration: none;
-  color: var(--ink);
+  color: var(--c-text);
   transition: background var(--dur-1) var(--ease);
 }
 
 .doc:hover {
-  background: var(--tint);
+  background: var(--c-tint);
 }
 
 .doc-icon {
   flex: none;
   width: 36px;
   height: 42px;
-  color: var(--brand);
+  color: var(--c-accent);
 }
 
 .doc-body {
@@ -42,7 +42,7 @@
 }
 
 .doc-meta {
-  color: var(--muted-on-gray);
+  color: var(--c-muted-2);
   font-size: 0.8rem;
 }
 
@@ -52,6 +52,6 @@
   margin-inline-start: auto;
   font-size: 0.85rem;
   font-weight: 500;
-  color: var(--brand-700);
+  color: var(--c-link);
   white-space: nowrap;
 }

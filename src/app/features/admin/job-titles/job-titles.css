@@ -1,0 +1,136 @@
+/* CR-01 FE-5 — tree beside its live chart. The shared tree/editor bits come from
+   leadership-types.css (this screen is the same tree UX). */
+
+.jt-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+  align-items: start;
+}
+
+@media (width >= 1200px) {
+  .jt-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .jt-preview {
+    position: sticky;
+    inset-block-start: var(--space-5);
+  }
+}
+
+.jt-preview h2 {
+  font-size: 1.05rem;
+  margin: 0 0 var(--space-2);
+}
+
+.jt-preview ta-org-chart {
+  margin-block-start: var(--space-4);
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-block-end: var(--space-2);
+}
+
+.filters label {
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.filters select {
+  min-block-size: 44px;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.tones {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-inline-size: 0;
+}
+
+.tones legend,
+.label-like {
+  display: block;
+  font-weight: 500;
+  font-size: 0.92rem;
+  margin-block-end: var(--space-2);
+  padding: 0;
+}
+
+.tone-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-5);
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: 44px;
+  font-size: 0.9rem;
+}
+
+/* Radios and checkboxes inside .field would otherwise get the global text-input box. */
+.tones input,
+.flags input {
+  flex: none;
+  inline-size: 1.15rem;
+  block-size: 1.15rem;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+  accent-color: var(--c-brand-strong);
+}
+
+.swatch {
+  flex: none;
+  inline-size: 22px;
+  block-size: 22px;
+  border-radius: 6px;
+  border: 1px solid var(--c-border);
+}
+
+/* "Auto" shows the four depth colours it cycles through. */
+.swatch.tone-auto {
+  background: conic-gradient(var(--chart-neutral) 0 25%, var(--chart-sky) 0 50%, var(--chart-green) 0 75%, var(--chart-brand) 0);
+}
+
+.swatch.tone-neutral {
+  background: var(--chart-neutral);
+}
+
+.swatch.tone-sky {
+  background: var(--chart-sky);
+}
+
+.swatch.tone-green {
+  background: var(--chart-green);
+}
+
+.swatch.tone-brand {
+  background: var(--chart-brand);
+}
+
+.flags {
+  display: flex;
+  flex-direction: column;
+}
+
+.draft-preview {
+  padding: var(--space-4);
+  border: 1px dashed var(--c-border-2);
+  border-radius: var(--r);
+  background: var(--c-bg);
+}
+
+.child-li {
+  flex-direction: column;
+  gap: var(--space-1);
+}

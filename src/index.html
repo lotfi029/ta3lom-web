@@ -6,6 +6,18 @@
     <base href="/" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <!--
+      Theme before first paint (CR-01 FE-1, ADR-011). Prerendered pages would otherwise paint light
+      and flip to dark once the bundle booted. Same rules as core/theme.service.ts: a stored
+      'light'/'dark' wins, anything else follows the OS. Storage can throw (private mode) — then
+      the OS decides.
+
+      ⚠️ deploy/.htaccess allows this script by its sha256 HASH in script-src (never
+      'unsafe-inline'). Changing ONE byte of the script element's text — even whitespace —
+      changes the hash: `npm run build` then fails in scripts/check-csp.mjs, which prints the new
+      hash to paste into .htaccess.
+    -->
+    <script>(function(){var t;try{t=localStorage.getItem('ta-theme')}catch(e){}if(t!=='light'&&t!=='dark'){t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}document.documentElement.setAttribute('data-theme',t)})()</script>
+    <!--
       ?v= is a cache-buster, and it is load-bearing here.
 
       Angular fingerprints its own JS and CSS (main-KJLLRVXE.js), but files in public/ are copied to

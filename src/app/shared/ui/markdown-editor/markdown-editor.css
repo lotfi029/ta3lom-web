@@ -24,10 +24,10 @@
      the editor root removes the box those popups were positioned against, so this element has to
      take over the role — it occupies the same area, so they land where they always did. */
   position: relative;
-  border: 1px solid var(--line);
+  border: 1px solid var(--c-border);
   border-radius: var(--r);
   overflow: hidden;
-  background: var(--bg);
+  background: var(--c-surface);
 }
 
 /* Prototype: the split is one column until 820px, two above it (line 391-392). Below that the
@@ -45,7 +45,7 @@
   padding: var(--space-4);
   max-block-size: 480px;
   overflow-y: auto;
-  border-block-start: 1px solid var(--line);
+  border-block-start: 1px solid var(--c-border);
   font-size: 0.92rem;
 }
 
@@ -54,7 +54,7 @@
     grid-column: 2;
     grid-row: 2;
     border-block-start: 0;
-    border-inline-start: 1px solid var(--line);
+    border-inline-start: 1px solid var(--c-border);
   }
 }
 
@@ -67,10 +67,10 @@
   justify-content: space-between;
   gap: var(--space-3);
   padding: var(--space-2) var(--space-3);
-  background: var(--gray);
-  border-block-start: 1px solid var(--line);
+  background: var(--c-surface-2);
+  border-block-start: 1px solid var(--c-border);
   font-size: 0.74rem;
-  color: var(--muted);
+  color: var(--c-muted);
 }
 
 @media (width >= 820px) {
@@ -80,6 +80,6 @@
 }
 
 .md-foot .over {
-  color: var(--danger);
+  color: var(--c-danger);
   font-weight: 600;
 }

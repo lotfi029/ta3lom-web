@@ -27,7 +27,7 @@
   border: 0;
   border-radius: var(--rp);
   background: none;
-  color: var(--muted);
+  color: var(--c-muted);
   font-size: 1.3rem;
   line-height: 1;
   cursor: pointer;
@@ -35,6 +35,6 @@
 }
 
 .picker-close:hover {
-  background: var(--gray-2);
-  color: var(--ink);
+  background: var(--c-surface-3);
+  color: var(--c-text);
 }

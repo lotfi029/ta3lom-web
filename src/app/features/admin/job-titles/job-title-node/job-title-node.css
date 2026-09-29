@@ -1,0 +1,106 @@
+:host {
+  display: block;
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.row-main {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.row-main .muted {
+  color: var(--c-muted);
+  font-size: 0.85rem;
+}
+
+.draft-badge {
+  display: inline-flex;
+  align-items: center;
+  padding-inline: var(--space-2);
+  min-block-size: 22px;
+  border-radius: var(--rp);
+  background: var(--c-surface-3);
+  color: var(--c-muted);
+  font-size: 0.75rem;
+}
+
+.row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-3);
+  margin-block-start: var(--space-1);
+}
+
+.link-btn {
+  background: none;
+  border: none;
+  color: var(--c-link);
+  cursor: pointer;
+  font-size: 0.82rem;
+  padding: var(--space-2);
+  min-inline-size: 44px;
+  min-block-size: 44px;
+}
+
+.link-btn.danger {
+  color: var(--c-danger);
+}
+
+.link-btn:focus-visible {
+  outline: 2px solid var(--c-focus);
+  outline-offset: 2px;
+}
+
+.type-tree.nested {
+  list-style: none;
+  margin: var(--space-3) 0 0;
+
+  /* Job titles go five levels deep (types stop at three): a small indent, and each level's
+     reorder buttons above its row (.child-li), or the names get no room even at desktop width. */
+  padding-inline-start: var(--space-4);
+  border-inline-start: 2px solid var(--c-border);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.child-li {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+}
+
+.reorder-buttons {
+  display: flex;
+  gap: var(--space-1);
+  flex-shrink: 0;
+  padding-block-start: 2px;
+}
+
+.reorder-buttons button {
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  border: 1px solid var(--c-border);
+  border-radius: var(--r);
+  background: var(--c-surface);
+  cursor: pointer;
+}
+
+.reorder-buttons button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.reorder-buttons button:focus-visible {
+  outline: 2px solid var(--c-focus);
+  outline-offset: 2px;
+}
+
+.child-node {
+  flex: 1;
+  min-inline-size: 0;
+}

@@ -3,15 +3,16 @@
 
 <section>
   <div class="wrap">
-    <div class="split">
-      <div taReveal>
+    <!-- CR-01 FE-2: full width. The field cards below explain every field and are the input, so the
+         old «مزايا العضوية» aside is gone (client decision). -->
+    <div class="membership" taReveal>
         @if (submitted()) {
           <div class="form-success" role="status">
             <h2 #successHeading tabindex="-1">{{ successTitle }}</h2>
             <p>{{ successBody }}</p>
           </div>
         } @else {
-          <form class="form" [formRoot]="membershipForm" (submit)="onSubmit()">
+          <form class="form membership-form" [formRoot]="membershipForm" (submit)="onSubmit()">
             @if (membershipForm().errors().length > 0) {
               <p class="form-banner" role="alert">{{ membershipForm().errors()[0].message }}</p>
             }
@@ -43,7 +44,7 @@
               </div>
 
               <div class="field">
-                <label for="m-org">{{ organisationLabel }} <span class="req" aria-hidden="true">*</span></label>
+                <label for="m-org">{{ organisationLabel }}</label>
                 <input
                   id="m-org"
                   type="text"
@@ -127,29 +128,95 @@
               </ul>
             </div>
 
+            <!-- The membership field (CR-01 FE-2). A fieldset of NATIVE radios, so arrow keys move the
+                 selection and Tab enters/leaves the group exactly as a browser does for any radio group;
+                 role="radiogroup" names the pattern for assistive tech. Each card is the radio's label, so
+                 the whole card is the 44px+ target, and its description is part of the choice. Errors and
+                 the hint reach the group through aria-describedby. -->
+            <fieldset
+              class="field field-cards"
+              role="radiogroup"
+              aria-required="true"
+              [attr.aria-invalid]="fieldInvalid()"
+              [attr.aria-describedby]="fieldInvalid() ? 'm-field-hint m-field-error' : 'm-field-hint'"
+            >
+              <legend>{{ fieldLegend }} <span class="req" aria-hidden="true">*</span></legend>
+              <p class="field-hint" id="m-field-hint">{{ fieldHint }}</p>
+
+              @if (fields().length > 0) {
+                <div class="cards">
+                  @for (field of fields(); track field.id) {
+                    <label class="card-option" [for]="'m-field-' + field.id">
+                      <input
+                        type="radio"
+                        [id]="'m-field-' + field.id"
+                        [value]="field.id"
+                        [formField]="membershipForm.fieldId"
+                      />
+                      <span class="card-text">
+                        <b>{{ fieldName(field) }}</b>
+                        @if (fieldDescription(field); as description) {
+                          <span class="card-desc">{{ description }}</span>
+                        }
+                      </span>
+                    </label>
+                  }
+                </div>
+              } @else if (fieldsResource.isLoading()) {
+                <p class="state">{{ fieldsLoading }}</p>
+              } @else if (fieldsResource.error()) {
+                <p class="form-banner" role="alert">
+                  {{ fieldsError }}
+                  <button type="button" class="link-btn" (click)="fieldsResource.reload()">{{ retryLabel }}</button>
+                </p>
+              } @else {
+                <p class="empty-fields" role="status">{{ noFieldsMessage }}</p>
+              }
+
+              <ul class="field-errors" id="m-field-error" aria-live="polite">
+                @if (fieldInvalid()) {
+                  @for (err of membershipForm.fieldId().errors(); track $index) {
+                    <li>{{ err.message }}</li>
+                  }
+                }
+              </ul>
+            </fieldset>
+
+            <div class="field">
+              <label for="m-notes">{{ notesLabel }}</label>
+              <textarea
+                id="m-notes"
+                rows="4"
+                [formField]="membershipForm.notes"
+                [attr.aria-invalid]="membershipForm.notes().touched() && !membershipForm.notes().valid()"
+                [attr.aria-describedby]="
+                  membershipForm.notes().touched() && !membershipForm.notes().valid() ? 'm-notes-hint m-notes-error' : 'm-notes-hint'
+                "
+              ></textarea>
+              <p class="field-hint" id="m-notes-hint">
+                {{ notesHint }} <span class="mono" dir="ltr">{{ model().notes.length }}/{{ notesMax }}</span>
+              </p>
+              <ul class="field-errors" id="m-notes-error" aria-live="polite">
+                @if (membershipForm.notes().touched() && !membershipForm.notes().valid()) {
+                  @for (err of membershipForm.notes().errors(); track $index) {
+                    <li>{{ err.message }}</li>
+                  }
+                }
+              </ul>
+            </div>
+
             <!-- Honeypot (FR-29) — see volunteer.html for why it sits outside the form model. -->
             <div class="visually-hidden" aria-hidden="true">
               <label for="m-website">{{ i18n.pick('الموقع الإلكتروني', 'Website') }}</label>
               <input id="m-website" #honeypot type="text" name="website" tabindex="-1" autocomplete="off" />
             </div>
 
-            <ta-button type="submit" variant="primary" [disabled]="submitting()">
-              {{ submitting() ? sendingLabel : submitLabel }}
+            <ta-button type="submit" variant="primary" [disabled]="cannotSubmit()" [loading]="submitting()">
+              {{ submitLabel }}
             </ta-button>
+            <span class="visually-hidden" role="status">{{ submitting() ? sendingLabel : '' }}</span>
           </form>
         }
-      </div>
-
-      <aside class="aside" taReveal>
-        <h2>{{ asideTitle }}</h2>
-        @if (benefits().length > 0) {
-          <ul class="benefit-list">
-            @for (benefit of benefits(); track benefit.ar) {
-              <li>{{ i18n.pick(benefit.ar, benefit.en) }}</li>
-            }
-          </ul>
-        }
-      </aside>
     </div>
   </div>
 </section>

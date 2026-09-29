@@ -1,0 +1,73 @@
+<ta-admin-page-header [heading]="title" [description]="lede" />
+
+<p class="pdpl-notice" role="note">{{ pdplNotice }}</p>
+
+<div class="filters">
+  <label>
+    <span>{{ i18n.pick('الحالة', 'Status') }}</span>
+    <select (change)="setStatus($any($event.target).value)">
+      <option value="">{{ i18n.pick('الكل', 'All') }}</option>
+      @for (status of statuses; track status) {
+        <option [value]="status">{{ statusLabel(status) }}</option>
+      }
+    </select>
+  </label>
+  <label>
+    <span>{{ i18n.pick('النوع', 'Kind') }}</span>
+    <select (change)="setKind($any($event.target).value)">
+      <option value="">{{ i18n.pick('الكل', 'All') }}</option>
+      @for (kind of kinds; track kind) {
+        <option [value]="kind">{{ kindLabel(kind) }}</option>
+      }
+    </select>
+  </label>
+  <a class="settings-link" routerLink="/admin/mail-settings">{{ i18n.pick('إعدادات البريد', 'Mail settings') }}</a>
+</div>
+
+<ta-resource-state [loading]="data.log.isLoading() && !data.log.value()" [error]="!!data.log.error()" (retry)="data.log.reload()">
+  <ta-data-table
+    [data]="data.log.value() ?? { items: [], total: 0, page: 1, size: 20 }"
+    [caption]="title"
+    [emptyMessage]="i18n.pick('لا توجد رسائل.', 'No messages.')"
+    (pageChange)="data.logPage.set($event)"
+  >
+    <ng-template #header>
+      <tr>
+        <th>{{ i18n.pick('التاريخ', 'Date') }}</th>
+        <th>{{ i18n.pick('النوع', 'Kind') }}</th>
+        <th>{{ i18n.pick('إلى', 'To') }}</th>
+        <th>{{ i18n.pick('الموضوع', 'Subject') }}</th>
+        <th>{{ i18n.pick('الحالة', 'Status') }}</th>
+        <th>{{ i18n.pick('المحاولات', 'Attempts') }}</th>
+        <th>{{ i18n.pick('الخطأ', 'Error') }}</th>
+        <th class="visually-hidden">{{ i18n.pick('إجراءات', 'Actions') }}</th>
+      </tr>
+    </ng-template>
+    <ng-template #row let-entry>
+      <td class="nowrap">{{ when(entry.createdAt) }}</td>
+      <td>{{ kindLabel(entry.kind) }}</td>
+      <td dir="ltr" class="addresses">{{ entry.toAddresses }}</td>
+      <td>{{ entry.subject }}</td>
+      <td><span class="mail-status" [class]="entry.status">{{ statusLabel(entry.status) }}</span></td>
+      <td class="mono">{{ entry.attempts }}</td>
+      <!-- dir=auto: SMTP errors are usually English, but a server may answer in Arabic. -->
+      <td class="error-cell" dir="auto">{{ entry.lastError ?? '—' }}</td>
+      <td>
+        @if (entry.status !== 'sent') {
+          <button
+            type="button"
+            class="link-btn"
+            [attr.aria-busy]="retrying() === entry.id ? 'true' : null"
+            [attr.aria-label]="i18n.pick('إعادة إرسال: ' + entry.subject, 'Retry: ' + entry.subject)"
+            (click)="retry(entry)"
+          >
+            {{ retrying() === entry.id ? i18n.pick('جارٍ…', 'Retrying…') : i18n.pick('إعادة المحاولة', 'Retry') }}
+          </button>
+        }
+        @if (rowMessage()?.id === entry.id) {
+          <p class="row-message" role="status">{{ rowMessage()!.text }}</p>
+        }
+      </td>
+    </ng-template>
+  </ta-data-table>
+</ta-resource-state>

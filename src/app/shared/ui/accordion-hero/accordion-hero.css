@@ -49,7 +49,7 @@
    */
   min-width: 44px;
   border-radius: var(--rc) var(--rc) 0 0;
-  background: rgb(0 0 0 / 22%);
+  background: var(--c-media-shade-22);
   position: relative;
   overflow: hidden;
   cursor: pointer;
@@ -60,12 +60,12 @@
   flex-direction: column;
   justify-content: flex-end;
   text-decoration: none;
-  color: #fff;
+  color: var(--c-on-brand);
 }
 
 .ac.on {
   flex-grow: 3.2;
-  background: rgb(0 0 0 / 35%);
+  background: var(--c-media-shade-35);
 }
 
 .art {
@@ -85,7 +85,7 @@
 .lbl {
   position: relative;
   padding: var(--space-4);
-  background: linear-gradient(transparent, rgb(15 38 46 / 88%));
+  background: linear-gradient(transparent, var(--c-scrim-88));
   display: flex;
   flex-direction: column;
   gap: 4px;

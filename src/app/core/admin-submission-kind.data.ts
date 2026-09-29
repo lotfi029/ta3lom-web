@@ -22,11 +22,14 @@ export abstract class AdminSubmissionKindData {
   protected readonly api = inject(API_URL);
 
   readonly handledFilter = signal<boolean | null>(null);
+  /** CR-01 BE-2: membership applications by chosen field (`?fieldId=`; the API forces kind=membership). */
+  readonly fieldFilter = signal<string | null>(null);
   readonly page = signal(1);
 
   readonly list = httpResource<PagedData<Submission>>(() => {
     const params = new URLSearchParams({ page: String(this.page()), size: '50', kind: this.kind });
     if (this.handledFilter() !== null) params.set('handled', String(this.handledFilter()));
+    if (this.fieldFilter()) params.set('fieldId', this.fieldFilter()!);
     return `${this.api}/admin/submissions?${params.toString()}`;
   });
 

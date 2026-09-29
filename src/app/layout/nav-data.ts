@@ -23,6 +23,7 @@ export function buildNavGroups(i18n: I18nService): NavGroup[] {
         { label: i18n.pick('الهوية والرسالة', 'Identity & mission'), path: '/about/identity' },
         { label: i18n.pick('الهيكل الإداري', 'Administrative structure'), path: '/about/leadership' },
         { label: i18n.pick('المواقع المرتبطة', 'Linked websites'), path: '/about/websites' },
+        { label: i18n.pick('التراخيص', 'Licences'), path: '/about/licensing' },
       ],
     },
     /**
@@ -67,7 +68,7 @@ export function buildNavGroups(i18n: I18nService): NavGroup[] {
       label: i18n.pick('شارك معنا', 'Get involved'),
       links: [
         { label: i18n.pick('التطوع', 'Volunteer'), path: '/get-involved/volunteer' },
-        { label: i18n.pick('عضوية المركز الإعلامي', 'Media membership'), path: '/get-involved/membership' },
+        { label: i18n.pick('عضوية الجمعية', 'Association membership'), path: '/get-involved/membership' },
       ],
     },
     { id: 'contact', label: i18n.pick('تواصل', 'Contact'), path: '/contact' },

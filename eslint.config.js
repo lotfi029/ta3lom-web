@@ -82,6 +82,23 @@ module.exports = defineConfig([
     },
   },
   {
+    // CLAUDE.md non-negotiable #11. Every bypassSecurityTrust* call disables Angular's sanitiser
+    // for that value, so there is exactly ONE place allowed to make one — core/trusted-frame-url.ts,
+    // which only ever trusts an https URL on an allow-listed iframe host (ADR-010). Everything else
+    // binds through the sanitiser.
+    files: ['src/**/*.ts'],
+    ignores: ['src/app/core/trusted-frame-url.ts'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'MemberExpression[property.name=/^bypassSecurityTrust/]',
+          message: 'Never bypass the sanitiser here. Iframe URLs go through core/trusted-frame-url.ts (host allow-list); HTML binds via [innerHTML] (CLAUDE.md #11).',
+        },
+      ],
+    },
+  },
+  {
     files: ['**/*.html'],
     extends: [angular.configs.templateRecommended, angular.configs.templateAccessibility],
     rules: {},

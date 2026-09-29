@@ -1,5 +1,5 @@
 .pdpl-banner {
-  background: var(--gold-tint);
+  background: var(--c-gold-tint);
   border-radius: var(--r);
   padding: var(--space-4) var(--space-5);
   margin-block-end: var(--space-5);
@@ -7,20 +7,20 @@
 
 .pdpl-banner p {
   margin: 0;
-  color: var(--warn-on-tint);
+  color: var(--c-warn-text);
   font-size: 0.9rem;
 }
 
 .field-hint {
   font-size: 0.8rem;
-  color: var(--muted);
+  color: var(--c-muted);
   margin: var(--space-1) 0 0;
 }
 
 .thumb-label {
   display: block;
   font-size: 0.9rem;
-  color: var(--ink-2);
+  color: var(--c-text-2);
   margin-block-end: var(--space-2);
 }
 
@@ -50,14 +50,14 @@
 }
 
 .panel {
-  background: var(--bg);
+  background: var(--c-surface);
   border-radius: var(--rc);
   padding: var(--space-6);
   margin-block-end: var(--space-5);
 }
 
 .state {
-  color: var(--muted);
+  color: var(--c-muted);
   font-size: 0.9rem;
 }
 
@@ -89,7 +89,7 @@
 }
 
 .member-name .muted {
-  color: var(--muted);
+  color: var(--c-muted);
   font-size: 0.8rem;
 }
 
@@ -99,8 +99,8 @@
   padding-inline: var(--space-2);
   min-block-size: 22px;
   border-radius: var(--rp);
-  background: var(--gray-2);
-  color: var(--muted);
+  background: var(--c-surface-3);
+  color: var(--c-muted);
   font-size: 0.75rem;
 }
 
@@ -109,4 +109,43 @@
   flex-wrap: wrap;
   gap: var(--space-3);
   margin-inline-start: auto;
+}
+
+/* CR-01 FE-5: the "missing job title" filter, and the filtered (non-reorderable) list. */
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-block-end: var(--space-4);
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: 44px;
+  font-size: 0.9rem;
+}
+
+.check input {
+  flex: none;
+  inline-size: 1.15rem;
+  block-size: 1.15rem;
+  margin: 0;
+  accent-color: var(--c-brand-strong);
+}
+
+.plain-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plain-list > li {
+  padding: var(--space-3);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r);
 }

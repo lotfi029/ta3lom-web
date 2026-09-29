@@ -12,7 +12,7 @@
 }
 
 .note {
-  color: var(--muted);
+  color: var(--c-muted);
   font-size: 0.9rem;
   margin-block-start: var(--space-1);
 }

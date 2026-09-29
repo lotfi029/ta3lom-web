@@ -1,5 +1,24 @@
 <ta-admin-page-header [heading]="title" [description]="lede" />
 
+<div class="org-cards">
+  <section class="panel licence-card" aria-labelledby="licence-card-title">
+    <h2 id="licence-card-title">{{ i18n.pick('رقم الترخيص', 'Licence number') }}</h2>
+    @if (settings.licenceNumber(); as number) {
+      <p class="licence-number mono" dir="ltr">{{ number }}</p>
+    } @else {
+      <p class="state">{{ i18n.pick('لم يُحدد ترخيص أساسي بعد.', 'No primary licence has been set yet.') }}</p>
+    }
+    <p class="field-hint">
+      {{ i18n.pick(
+        'يظهر في صفحة التواصل، وهو رقم الترخيص الأساسي — يُعدَّل من صفحة التراخيص.',
+        'Shown on the contact page. It is the primary licence’s number — edit it in Licences.') }}
+    </p>
+    <a class="link-btn" routerLink="/admin/licenses">{{ i18n.pick('تعديل في «التراخيص»', 'Edit in Licences') }}</a>
+  </section>
+
+  <ta-admin-location-card />
+</div>
+
 
 <ta-dialog [open]="editing()" labelledBy="channel-editor-title" (closed)="cancelEdit()">
 @if (editing()) {
@@ -113,7 +132,7 @@
 
       <div class="full edbox-foot">
         <ta-button type="button" variant="ghost" size="sm" (click)="cancelEdit()">{{ i18n.pick('إلغاء', 'Cancel') }}</ta-button>
-        <ta-button type="submit" variant="primary" size="sm" [disabled]="saving()">{{ i18n.pick('حفظ', 'Save') }}</ta-button>
+        <ta-button type="submit" variant="primary" size="sm" [loading]="saving()">{{ i18n.pick('حفظ', 'Save') }}</ta-button>
       </div>
     </form>
   </section>
@@ -212,7 +231,7 @@
       }
       <div class="dialog-actions">
         <ta-button type="button" variant="ghost" size="sm" (click)="cancelDelete()">{{ i18n.pick('إلغاء', 'Cancel') }}</ta-button>
-        <ta-button type="button" variant="primary" size="sm" [disabled]="deleting()" (click)="confirmDelete()">{{ i18n.pick('حذف', 'Delete') }}</ta-button>
+        <ta-button type="button" variant="primary" size="sm" [loading]="deleting()" (click)="confirmDelete()">{{ i18n.pick('حذف', 'Delete') }}</ta-button>
       </div>
     </div>
   }

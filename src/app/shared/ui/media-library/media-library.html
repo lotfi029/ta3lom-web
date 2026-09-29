@@ -65,7 +65,7 @@
         [attr.aria-describedby]="youtubeError() ? 'yt-error' : null"
         (input)="youtubeInput.set($any($event.target).value)"
       />
-      <ta-button type="button" variant="lite" size="sm" [disabled]="youtubeAdding()" (click)="addYoutube()">
+      <ta-button type="button" variant="lite" size="sm" [loading]="youtubeAdding()" (click)="addYoutube()">
         {{ i18n.pick('إضافة', 'Add') }}
       </ta-button>
     </div>
@@ -197,7 +197,7 @@
       </div>
       <div class="dialog-actions">
         <ta-button type="button" variant="ghost" size="sm" (click)="cancelAlt()">{{ i18n.pick('إلغاء', 'Cancel') }}</ta-button>
-        <ta-button type="button" variant="primary" size="sm" [disabled]="!altAr().trim() || altSaving()" (click)="saveAlt()">
+        <ta-button type="button" variant="primary" size="sm" [disabled]="!altAr().trim()" [loading]="altSaving()" (click)="saveAlt()">
           {{ i18n.pick('حفظ', 'Save') }}
         </ta-button>
       </div>
@@ -224,7 +224,7 @@
         <ta-button type="button" variant="ghost" size="sm" [disabled]="deleting()" (click)="cancelDelete()">
           {{ i18n.pick('إلغاء', 'Cancel') }}
         </ta-button>
-        <ta-button type="button" variant="primary" size="sm" [disabled]="deleting()" (click)="confirmDelete()">
+        <ta-button type="button" variant="primary" size="sm" [loading]="deleting()" (click)="confirmDelete()">
           {{ deleting() ? i18n.pick('جارٍ الحذف…', 'Deleting…') : i18n.pick('حذف', 'Delete') }}
         </ta-button>
       </div>

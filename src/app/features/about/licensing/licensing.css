@@ -1,0 +1,242 @@
+/* CR-01 FE-3 — /about/licensing. Tokens only, logical properties only. */
+
+.primary-band {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-6);
+  padding: var(--space-7);
+  border-radius: var(--r-lg);
+  background: var(--c-tint);
+  border: 1px solid var(--c-border);
+  margin-block-end: var(--space-9);
+}
+
+.band-text {
+  min-inline-size: 0;
+}
+
+.band-text h2 {
+  font-size: clamp(1.3rem, 2.4vw, 1.7rem);
+  font-weight: 500;
+}
+
+/* The number is the headline: large, mono, isolated LTR inside an RTL page. */
+.band-number {
+  margin-block: var(--space-3) var(--space-4);
+  font-size: clamp(2rem, 6vw, 3.2rem);
+  line-height: 1.1;
+  color: var(--c-accent-strong);
+  overflow-wrap: anywhere;
+  max-width: none;
+}
+
+.band-meta,
+.card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-6);
+  margin: 0;
+}
+
+.band-meta dt,
+.card-meta dt {
+  font-size: 0.78rem;
+  color: var(--c-muted);
+}
+
+/* --c-muted is under 4.5:1 on the tinted band; the band's labels use the secondary text colour. */
+.band-meta dt {
+  color: var(--c-text-2);
+}
+
+.band-meta dd,
+.card-meta dd {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.card-meta {
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.btn-like {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 44px;
+  padding: 11px var(--space-5);
+  border-radius: var(--r);
+  border: 0;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.btn-like.primary {
+  background: var(--c-brand-strong);
+  color: var(--c-on-brand);
+}
+
+.btn-like.primary:hover {
+  background: var(--c-brand-deep);
+}
+
+.grid-title {
+  font-size: 1.4rem;
+  margin-block-end: var(--space-5);
+}
+
+.license-grid {
+  display: grid;
+  gap: var(--space-5);
+  grid-template-columns: minmax(0, 1fr);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+@media (width >= 700px) {
+  .license-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (width >= 1000px) {
+  .license-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.license-card {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--c-border);
+  border-radius: var(--rc);
+  background: var(--c-surface);
+  overflow: hidden;
+}
+
+.thumb {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  background: var(--c-surface-2);
+  color: var(--c-accent);
+  padding: var(--space-4);
+}
+
+/* A document scan keeps its own light ground in dark mode, like a logo. */
+.thumb:has(img) {
+  background: var(--c-logo-chip);
+}
+
+.pdf-icon {
+  inline-size: 56px;
+  block-size: 64px;
+}
+
+.pdf-tag {
+  position: absolute;
+  inset-block-end: var(--space-3);
+  inset-inline-end: var(--space-3);
+  padding: 2px var(--space-2);
+  border-radius: var(--r);
+  background: var(--c-surface);
+  color: var(--c-text-2);
+  font-family: var(--fm);
+  font-size: 0.75rem;
+}
+
+.card-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  flex: 1;
+}
+
+.card-body h3 {
+  font-size: 1.05rem;
+}
+
+.primary-chip {
+  align-self: flex-start;
+  padding: 2px var(--space-3);
+  border-radius: var(--rp);
+  background: var(--c-tint);
+  color: var(--c-accent-strong);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-block-start: auto;
+}
+
+.action {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  min-inline-size: 44px;
+  padding-inline: var(--space-4);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r);
+  background: none;
+  color: var(--c-link);
+  font: inherit;
+  font-size: 0.9rem;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.action:hover {
+  border-color: var(--c-link);
+}
+
+.btn-like:focus-visible,
+.action:focus-visible {
+  outline: 3px solid var(--c-focus);
+  outline-offset: 3px;
+}
+
+.lightbox {
+  padding: var(--space-5);
+  background: var(--c-surface);
+}
+
+.lightbox-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-block-end: var(--space-4);
+}
+
+.lightbox-head h2 {
+  font-size: 1.1rem;
+}
+
+.lightbox-close {
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  border: 0;
+  border-radius: var(--rp);
+  background: var(--c-surface-2);
+  color: var(--c-text);
+  font-size: 1.4rem;
+  cursor: pointer;
+}
+
+.lightbox ta-image {
+  display: block;
+  max-block-size: 75vh;
+  background: var(--c-logo-chip);
+}

@@ -6,6 +6,7 @@
          burger is display:none above that, see admin-shell.css. -->
     <div class="sidebar-head">
       <a class="brand" routerLink="/admin/overview">{{ siteName }}</a>
+      <ta-theme-toggle class="theme" [onDark]="true" />
       <button
         #burger
         type="button"

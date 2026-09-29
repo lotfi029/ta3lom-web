@@ -1,19 +1,19 @@
 .panel {
-  background: var(--bg);
+  background: var(--c-surface);
   border-radius: var(--rc);
   padding: var(--space-6);
   margin-block-end: var(--space-5);
 }
 
 .state {
-  color: var(--muted);
+  color: var(--c-muted);
   font-size: 0.9rem;
 }
 
 .thumb-label {
   display: block;
   font-size: 0.9rem;
-  color: var(--ink-2);
+  color: var(--c-text-2);
   margin-block-end: var(--space-2);
 }
 
@@ -28,7 +28,7 @@
   block-size: 60px;
   object-fit: contain;
   border-radius: var(--r);
-  background: var(--gray);
+  background: var(--c-surface-2);
 }
 
 .published-toggle {
@@ -52,7 +52,7 @@
   block-size: 40px;
   object-fit: contain;
   border-radius: var(--r);
-  background: var(--gray);
+  background: var(--c-surface-2);
   flex-shrink: 0;
 }
 
@@ -64,7 +64,7 @@
 }
 
 .partner-name .muted {
-  color: var(--muted);
+  color: var(--c-muted);
   font-size: 0.8rem;
 }
 

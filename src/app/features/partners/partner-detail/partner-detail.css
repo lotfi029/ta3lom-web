@@ -7,7 +7,7 @@
   inline-size: 120px;
   block-size: 120px;
   border-radius: var(--r);
-  background: #fff;
+  background: var(--c-logo-chip);
   overflow: hidden;
   margin-block-end: var(--space-4);
 }
@@ -25,14 +25,14 @@
   display: grid;
   place-items: center;
   background: var(--grad);
-  color: #fff;
+  color: var(--c-on-brand);
   font-weight: 600;
   font-size: 2.5rem;
 }
 
 .partner-year {
   font-size: 0.92rem;
-  color: var(--muted-on-gray);
+  color: var(--c-muted-2);
 }
 
 .partner-site {
@@ -43,6 +43,6 @@
      44px of non-negotiable #7. */
   min-block-size: 44px;
   margin-block-start: var(--space-2);
-  color: var(--brand-700);
+  color: var(--c-link);
   font-weight: 500;
 }

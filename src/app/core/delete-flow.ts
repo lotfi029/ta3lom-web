@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Signal, signal } from '@angular/core';
-import { ApiErrorBody, ApiReference, localizedCodeMessage } from './api-error-message';
+import { ApiErrorBody, ApiReference, localizedCodeMessage, referenceCount } from './api-error-message';
 import { I18nService } from './i18n';
 
 export interface DeleteFlow<T> {
@@ -9,8 +9,11 @@ export interface DeleteFlow<T> {
   readonly deleting: Signal<boolean>;
   /** Set on a failed delete; the dialog renders this and stays open. Null on open/success. */
   readonly error: Signal<string | null>;
-  /** Populated on a 409 IN_USE body that carries `references` — what still points at the item. */
+  /** Populated on a 409 IN_USE body that carries `references` as a LIST — what still points at the item. */
   readonly references: Signal<ApiReference[] | null>;
+  /** How many things still reference the item, on any 409 IN_USE — including the CR-01
+   *  `{ count, submissionIds }` shape, whose ids are deliberately never kept here (PDPL). */
+  readonly referenceCount: Signal<number | null>;
   request(item: T): void;
   cancel(): void;
   confirm(): Promise<void>;
@@ -33,28 +36,43 @@ export interface DeleteFlow<T> {
  * `mapSubmissionError` already uses for save errors, so IN_USE and LAST_ADMIN read in real
  * Arabic/English here too, not just on a form save.
  */
-export function createDeleteFlow<T>(remove: (item: T) => Promise<void>, i18n: I18nService): DeleteFlow<T> {
+export interface DeleteFlowOptions {
+  /** The message for a 409 IN_USE, given how many things still reference the item — for screens
+   *  whose right advice is not the generic "reassign them first" (membership fields: "unpublish
+   *  instead"). */
+  inUseMessage?: (count: number) => string;
+}
+
+export function createDeleteFlow<T>(
+  remove: (item: T) => Promise<void>,
+  i18n: I18nService,
+  options: DeleteFlowOptions = {},
+): DeleteFlow<T> {
   const target = signal<T | null>(null);
   const deleting = signal(false);
   const error = signal<string | null>(null);
   const references = signal<ApiReference[] | null>(null);
+  const count = signal<number | null>(null);
 
   return {
     target: target.asReadonly(),
     deleting: deleting.asReadonly(),
     error: error.asReadonly(),
     references: references.asReadonly(),
+    referenceCount: count.asReadonly(),
 
     request(item: T): void {
       target.set(item);
       error.set(null);
       references.set(null);
+      count.set(null);
     },
 
     cancel(): void {
       target.set(null);
       error.set(null);
       references.set(null);
+      count.set(null);
     },
 
     async confirm(): Promise<void> {
@@ -69,11 +87,12 @@ export function createDeleteFlow<T>(remove: (item: T) => Promise<void>, i18n: I1
       } catch (caught) {
         if (caught instanceof HttpErrorResponse) {
           const body = caught.error as ApiErrorBody | null;
-          if (body?.code === 'IN_USE' && body.references) {
-            references.set(body.references);
-          }
+          const inUse = body?.code === 'IN_USE';
+          if (inUse && Array.isArray(body.references)) references.set(body.references);
+          if (inUse) count.set(referenceCount(body.references));
           error.set(
-            (body && localizedCodeMessage(body, i18n)) ??
+            (inUse && options.inUseMessage ? options.inUseMessage(referenceCount(body.references)) : null) ??
+              (body && localizedCodeMessage(body, i18n)) ??
               i18n.pick('تعذّر الحذف. حاول مرة أخرى.', 'Could not delete. Please try again.'),
           );
         } else {

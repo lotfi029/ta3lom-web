@@ -7,8 +7,8 @@
 .sidebar {
   display: flex;
   flex-direction: column;
-  background: var(--surface-dark);
-  color: var(--on-surface-dark);
+  background: var(--c-surface-dark);
+  color: var(--c-on-dark);
   padding: var(--space-6) var(--space-5);
   position: sticky;
   inset-block-start: 0;
@@ -16,10 +16,23 @@
   overflow-y: auto;
 }
 
+/* Dark mode draws an edge where the sidebar meets the (now also dark) page — a pseudo-element
+   rather than a border so it takes no layout (light mode is pixel-identical) and, being placed with
+   inset-inline-end, lands on the correct side in both directions. */
+.sidebar::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  inline-size: 1px;
+  background: var(--c-dark-surface-edge);
+  pointer-events: none;
+}
+
 .brand {
   font-weight: 700;
   font-size: 1.05rem;
-  color: var(--bg);
+  color: var(--c-on-brand);
   text-decoration: none;
   min-block-size: 44px;
   display: flex;
@@ -31,7 +44,13 @@
 .sidebar-head {
   display: flex;
   align-items: center;
+  gap: var(--space-2);
   margin-block-end: var(--space-7);
+}
+
+/* Pushed to the inline-end of the head, before the ≤820px burger. */
+.theme {
+  margin-inline-start: auto;
 }
 
 .sidebar-body {
@@ -54,13 +73,12 @@
   min-inline-size: 44px;
   align-items: center;
   justify-content: center;
-  margin-inline-start: auto;
 }
 
 .burger span {
   inline-size: 20px;
   block-size: 2px;
-  background: var(--bg);
+  background: var(--c-surface);
 }
 
 nav {
@@ -76,26 +94,26 @@ nav a {
   min-block-size: 44px;
   padding-inline: var(--space-3);
   border-radius: var(--r);
-  color: var(--on-surface-dark);
+  color: var(--c-on-dark);
   text-decoration: none;
   font-size: 0.92rem;
 }
 
 nav a:hover {
-  background: rgb(255 255 255 / 8%);
-  color: var(--bg);
+  background: var(--c-on-dark-hover);
+  color: var(--c-on-brand);
 }
 
 nav a.on {
   /* var(--bg) text on var(--brand) is 3.40:1, under the 4.5:1 AA minimum — --brand-900 clears
      it (6.64:1) while staying the same brand hue. */
-  background: var(--brand-900);
-  color: var(--bg);
+  background: var(--c-brand-deep);
+  color: var(--c-on-brand);
   font-weight: 600;
 }
 
 nav a:focus-visible {
-  outline: 2px solid var(--bg);
+  outline: 2px solid var(--c-on-brand);
   outline-offset: 2px;
 }
 
@@ -103,7 +121,7 @@ nav a:focus-visible {
   margin: var(--space-5) 0 var(--space-1);
   padding-inline: var(--space-3);
   font-size: 0.72rem;
-  color: var(--on-surface-dark-muted);
+  color: var(--c-on-dark-muted);
 }
 
 /* The LTR-only letter-spacing/uppercase for this class lives in base.css as a global utility,
@@ -116,19 +134,19 @@ nav a:focus-visible {
 .who {
   margin-block-start: var(--space-6);
   padding-block-start: var(--space-5);
-  border-block-start: 1px solid rgb(255 255 255 / 12%);
+  border-block-start: 1px solid var(--c-border-on-dark);
   display: flex;
   flex-direction: column;
   gap: 2px;
 }
 
 .who b {
-  color: var(--bg);
+  color: var(--c-on-brand);
   font-size: 0.9rem;
 }
 
 .who span {
-  color: var(--on-surface-dark-muted);
+  color: var(--c-on-dark-muted);
   font-size: 0.8rem;
 }
 
@@ -139,19 +157,19 @@ nav a:focus-visible {
   border: none;
   border-radius: var(--r);
   background: transparent;
-  color: var(--on-surface-dark);
+  color: var(--c-on-dark);
   text-align: start;
   font-size: 0.88rem;
   cursor: pointer;
 }
 
 .signout:hover {
-  background: rgb(255 255 255 / 8%);
-  color: var(--bg);
+  background: var(--c-on-dark-hover);
+  color: var(--c-on-brand);
 }
 
 .signout:focus-visible {
-  outline: 2px solid var(--bg);
+  outline: 2px solid var(--c-on-brand);
   outline-offset: 2px;
 }
 

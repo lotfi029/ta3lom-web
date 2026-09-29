@@ -1,8 +1,134 @@
-.cta {
-  margin-block-start: 14px;
+/* CR-01 FE-4 — four bands. Tokens only, logical properties only. */
+
+.impact {
+  padding-block: var(--space-9) 0;
+}
+
+.impact-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-6);
+  padding: var(--space-6) var(--space-7);
+  border: 1px solid var(--c-border);
+  border-radius: var(--rc);
+  background: var(--c-tint);
+}
+
+.impact-title {
+  font-size: 1.1rem;
+  font-weight: 500;
+  color: var(--c-accent-strong);
+}
+
+.body-band {
+  padding-block: var(--space-9);
+}
+
+.reading {
+  max-inline-size: 72ch;
+  margin-inline: auto;
+}
+
+.voices {
+  padding-block: var(--space-9);
+  background: var(--c-surface-2);
+}
+
+.voices-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4) var(--space-6);
+  margin-block-end: var(--space-6);
+}
+
+.voices-head .sec-title {
+  margin: 0;
+}
+
+.voices-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (width >= 700px) {
+  .voices-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (width >= 1000px) {
+  .voices-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.voice {
+  min-inline-size: 0;
+  border-radius: var(--rc);
+}
+
+.voice:focus-visible {
+  outline: 3px solid var(--c-focus);
+  outline-offset: 3px;
+}
+
+.more {
+  display: flex;
+  justify-content: center;
+  margin-block-start: var(--space-7);
+}
+
+.cta-band {
+  padding-block: var(--space-9) 88px;
 }
 
 .cta-arrow {
   inline-size: 16px;
   block-size: 16px;
+}
+
+.lightbox {
+  padding: var(--space-5);
+  background: var(--c-surface);
+}
+
+.lightbox-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-block-end: var(--space-4);
+}
+
+.lightbox-head h2 {
+  font-size: 1.1rem;
+}
+
+.lightbox-close {
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  border: 0;
+  border-radius: var(--rp);
+  background: var(--c-surface-2);
+  color: var(--c-text);
+  font-size: 1.4rem;
+  cursor: pointer;
+}
+
+.lightbox ta-image {
+  display: block;
+  max-block-size: 70vh;
+}
+
+.lightbox-cap {
+  margin-block-start: var(--space-3);
+  color: var(--c-text-2);
 }

@@ -7,7 +7,7 @@
 .statement-body {
   font-size: 1.05rem;
   font-weight: 500;
-  color: var(--ink);
+  color: var(--c-text);
   max-width: none;
 }
 
@@ -30,7 +30,7 @@
 
 .values p {
   font-size: 0.94rem;
-  color: var(--muted-on-gray);
+  color: var(--c-muted-2);
   max-width: none;
 }
 

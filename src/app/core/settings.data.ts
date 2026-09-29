@@ -11,10 +11,26 @@ import { BilingualItem, readBilingualItems } from './bilingual-item';
  * lists — an object wrapping the array, because the admin write DTO validates with `@IsObject()`
  * and class-validator rejects a bare array.
  */
-export type SettingValue = { value?: string } | { items?: unknown[] } | undefined;
+export type SettingValue = { value?: string } | { items?: unknown[] } | Partial<OrgLocation> | undefined;
 export type SettingsMap = Record<string, SettingValue>;
 
 export const LICENCE_NUMBER_KEY = 'licence.number';
+export const ORG_LOCATION_KEY = 'org.location';
+
+/**
+ * CR-01 BE-3: the `org.location` setting's value. Hand-declared ON PURPOSE — the settings endpoint
+ * types every value as a free JSON object, so api.types.ts has no DTO for it; this is the shape from
+ * backend-session-notes.md ("`OrgLocationDto` … whitelist + forbidNonWhitelisted"):
+ * lat −90..90, lng −180..180, zoom int 3..19, labelAr ≤ 120, labelEn? ≤ 120, provider osm|google.
+ */
+export interface OrgLocation {
+  lat: number;
+  lng: number;
+  zoom: number;
+  labelAr: string;
+  labelEn?: string | null;
+  provider: 'osm' | 'google';
+}
 
 /**
  * GET /settings, unauthenticated — it returns only the API's PUBLIC_KEYS allow-list, so a private
@@ -37,11 +53,34 @@ export class SettingsData {
     return typeof value === 'string' && value.trim() ? value : null;
   });
 
+  /**
+   * CR-01 FE-3: where the association is, for the contact map. Null until an admin sets it (the
+   * contact page then keeps its plain "find us" block), or if what came back isn't usable numbers.
+   */
+  readonly orgLocation = computed<OrgLocation | null>(() => {
+    const raw = this.settings.value()?.[ORG_LOCATION_KEY] as Partial<OrgLocation> | undefined;
+    if (!raw || typeof raw.lat !== 'number' || typeof raw.lng !== 'number' || typeof raw.labelAr !== 'string') return null;
+    return {
+      lat: raw.lat,
+      lng: raw.lng,
+      zoom: typeof raw.zoom === 'number' ? raw.zoom : 15,
+      labelAr: raw.labelAr,
+      labelEn: raw.labelEn ?? null,
+      provider: raw.provider === 'google' ? 'google' : 'osm',
+    };
+  });
+
   constructor() {
     refreshAfterHydration(this.settings);
   }
 
-  /** One editable bilingual list, e.g. `volunteer.areas` or `membership.benefits`. */
+  /** Writes one setting's whole value object (PATCH /admin/settings), then refreshes the read side. */
+  async saveValue(key: string, value: object): Promise<void> {
+    await firstValueFrom(this.http.patch(`${this.api}/admin/settings`, { key, value }));
+    this.settings.reload();
+  }
+
+  /** One editable bilingual list, e.g. `volunteer.areas`. */
   items(key: string): BilingualItem[] {
     const entry = this.settings.value()?.[key];
     return readBilingualItems(entry && 'items' in entry ? (entry as { items?: BilingualItem[] }) : undefined);

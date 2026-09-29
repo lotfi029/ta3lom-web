@@ -1,6 +1,6 @@
 .hero {
-  background: var(--indigo);
-  color: #fff;
+  background: var(--c-surface-indigo);
+  color: var(--c-on-brand);
   position: relative;
   overflow: hidden;
   padding: 0;
@@ -11,8 +11,8 @@
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(900px 520px at 50% -10%, rgb(26 150 193 / 60%), transparent 60%),
-    radial-gradient(700px 400px at 85% 70%, rgb(195 175 114 / 22%), transparent 60%);
+    radial-gradient(900px 520px at 50% -10%, var(--c-hero-glow-brand), transparent 60%),
+    radial-gradient(700px 400px at 85% 70%, var(--c-hero-glow-gold), transparent 60%);
   animation: glow 14s ease-in-out infinite alternate;
 }
 
@@ -47,24 +47,24 @@
 }
 
 .hero .eyebrow {
-  background: rgb(195 175 114 / 18%);
-  color: var(--gold-200);
+  background: var(--c-gold-glass);
+  color: var(--c-gold-on-dark);
 }
 
 .hero h1 {
   font-size: clamp(2.3rem, 6.4vw, 4.4rem);
   line-height: 1.1;
-  color: #fff;
+  color: var(--c-on-brand);
   max-width: 16ch;
 }
 
 .hero h1 em {
   font-style: normal;
-  color: var(--gold-200);
+  color: var(--c-gold-on-dark);
 }
 
 .hero p {
-  color: rgb(255 255 255 / 78%);
+  color: var(--c-on-dark-78);
   font-size: 1.1rem;
   margin: 22px auto 30px;
   max-width: 56ch;
@@ -80,7 +80,7 @@
 .guar {
   margin-block-start: 18px;
   font-size: 0.85rem;
-  color: rgb(255 255 255 / 70%);
+  color: var(--c-on-dark-70);
   display: flex;
   gap: var(--space-2);
   align-items: center;
@@ -89,7 +89,7 @@
 .search {
   display: flex;
   align-items: center;
-  background: #fff;
+  background: var(--c-surface);
   border-radius: var(--rp);
   padding-block: 6px;
   padding-inline: 22px 6px;
@@ -105,7 +105,7 @@
   font: inherit;
   font-size: 0.95rem;
   padding-block: 8px;
-  color: var(--ink);
+  color: var(--c-text);
 
   /* Padding alone left this at 40px in English and exactly 44px in Arabic — the only thing
      separating them is the 1.55 vs 1.85 body line-height, which is far too thin a margin to
@@ -133,7 +133,7 @@
  * 2px offset leaves a dark gap between the pill and the ring, so the two whites never touch.
  */
 .search:focus-within {
-  outline: 2px solid var(--bg);
+  outline: 2px solid var(--c-on-brand);
   outline-offset: 2px;
 }
 
@@ -143,7 +143,7 @@
 
 .stat-card {
   padding: var(--space-7) var(--space-6);
-  background: var(--gray);
+  background: var(--c-surface-2);
   border-radius: var(--rc);
   text-align: center;
 }
@@ -152,13 +152,13 @@
   display: block;
 
   /* .stat-card's background is --gray — --muted is 4.41:1 there, under the AA minimum. */
-  color: var(--muted-on-gray);
+  color: var(--c-muted-2);
   font-size: 0.85rem;
   margin-block-start: var(--space-2);
 }
 
 .partners-section {
-  background: var(--gray);
+  background: var(--c-surface-2);
   padding-block-end: 60px;
 }
 

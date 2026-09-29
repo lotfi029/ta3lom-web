@@ -22,6 +22,6 @@ export class GetInvolvedSubnav {
 
   protected readonly links = [
     { path: '/get-involved/volunteer', label: this.i18n.pick('التطوع', 'Volunteer') },
-    { path: '/get-involved/membership', label: this.i18n.pick('عضوية المركز الإعلامي', 'Media membership') },
+    { path: '/get-involved/membership', label: this.i18n.pick('عضوية الجمعية', 'Association membership') },
   ];
 }

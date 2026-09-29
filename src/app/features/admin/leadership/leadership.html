@@ -13,23 +13,40 @@
         <p class="form-banner full" role="alert">{{ memberForm().errors()[0].message }}</p>
       }
 
+      <!-- CR-01 FE-5: the job title decides the type; there is no free-text title any more. -->
       <div class="field">
-        <label for="member-type">{{ i18n.pick('النوع', 'Type') }} <span class="req" aria-hidden="true">*</span></label>
+        <label for="member-job-title">{{ i18n.pick('المسمى الوظيفي', 'Job title') }} <span class="req" aria-hidden="true">*</span></label>
         <select
-          id="member-type"
-          [formField]="memberForm.typeId"
-          aria-required="true"
-          [attr.aria-invalid]="memberForm.typeId().touched() && !memberForm.typeId().valid()"
-          [attr.aria-describedby]="memberForm.typeId().touched() && !memberForm.typeId().valid() ? 'member-type-error' : null"
+          id="member-job-title"
+          [formField]="memberForm.jobTitleId"
+          [attr.aria-required]="!editingUnlinked()"
+          [attr.aria-invalid]="memberForm.jobTitleId().touched() && !memberForm.jobTitleId().valid()"
+          [attr.aria-describedby]="'member-job-title-hint' + (memberForm.jobTitleId().touched() && !memberForm.jobTitleId().valid() ? ' member-job-title-error' : '')"
         >
-          <option value="">{{ i18n.pick('اختر نوعًا', 'Choose a type') }}</option>
-          @for (opt of typeOptions(); track opt.type.id) {
-            <option [value]="opt.type.id">{{ '—'.repeat(opt.depth) }} {{ opt.type.nameAr }}</option>
+          @if (editingUnlinked()) {
+            <option value="">{{ i18n.pick('— لم يُحدد بعد (يبقى: ' + editing()!.titleAr + ') —', '— Not set yet (keeps: ' + editing()!.titleAr + ') —') }}</option>
+          } @else {
+            <option value="">{{ i18n.pick('اختر المسمى الوظيفي', 'Choose the job title') }}</option>
+          }
+          @for (group of titleGroups(); track group.type.id) {
+            <optgroup [label]="i18n.pick(group.type.nameAr, group.type.nameEn)">
+              @for (opt of group.titles; track opt.title.id) {
+                <option [value]="opt.title.id">{{ '—'.repeat(opt.depth) }} {{ opt.title.nameAr }}{{ opt.title.published ? '' : i18n.pick(' (مسودة)', ' (draft)') }}</option>
+              }
+            </optgroup>
           }
         </select>
-        <ul class="field-errors" id="member-type-error" aria-live="polite">
-          @if (memberForm.typeId().touched() && !memberForm.typeId().valid()) {
-            @for (err of memberForm.typeId().errors(); track $index) {
+        <p class="field-hint" id="member-job-title-hint">
+          @if (selectedTitle(); as t) {
+            {{ i18n.pick('النوع: ', 'Type: ') }}<b>{{ i18n.pick(t.type.nameAr, t.type.nameEn) }}</b>
+            {{ i18n.pick('— يُحدَّد من المسمى.', '— set by the job title.') }}
+          } @else {
+            {{ i18n.pick('المسميات تُدار من «المسميات الوظيفية»، ومنها يُحدَّد نوع القيادة.', 'Titles are managed in Job titles; the leadership type follows from the title.') }}
+          }
+        </p>
+        <ul class="field-errors" id="member-job-title-error" aria-live="polite">
+          @if (memberForm.jobTitleId().touched() && !memberForm.jobTitleId().valid()) {
+            @for (err of memberForm.jobTitleId().errors(); track $index) {
               <li>{{ err.message }}</li>
             }
           }
@@ -58,30 +75,6 @@
         <label for="member-name-en">{{ i18n.pick('الاسم (English)', 'Name (English)') }}</label>
         <input id="member-name-en" type="text" dir="ltr" [formField]="memberForm.nameEn" />
       </div>
-      <div class="field">
-        <label for="member-title-ar">{{ i18n.pick('المسمى الوظيفي (عربي)', 'Title (Arabic)') }} <span class="req" aria-hidden="true">*</span></label>
-        <input
-          id="member-title-ar"
-          type="text"
-          [formField]="memberForm.titleAr"
-          aria-required="true"
-          [attr.aria-invalid]="memberForm.titleAr().touched() && !memberForm.titleAr().valid()"
-          [attr.aria-describedby]="memberForm.titleAr().touched() && !memberForm.titleAr().valid() ? 'member-title-ar-error' : null"
-        />
-        <ul class="field-errors" id="member-title-ar-error" aria-live="polite">
-          @if (memberForm.titleAr().touched() && !memberForm.titleAr().valid()) {
-            @for (err of memberForm.titleAr().errors(); track $index) {
-              <li>{{ err.message }}</li>
-            }
-          }
-        </ul>
-      </div>
-
-      <div class="field">
-        <label for="member-title-en">{{ i18n.pick('المسمى الوظيفي (English)', 'Title (English)') }}</label>
-        <input id="member-title-en" type="text" dir="ltr" [formField]="memberForm.titleEn" />
-      </div>
-
       <div class="field">
         <label for="member-phone">{{ i18n.pick('رقم الجوال', 'Mobile number') }}</label>
         <input
@@ -165,19 +158,30 @@
 
       <div class="full edbox-foot">
         <ta-button type="button" variant="ghost" size="sm" (click)="cancelEdit()">{{ i18n.pick('إلغاء', 'Cancel') }}</ta-button>
-        <ta-button type="submit" variant="primary" size="sm" [disabled]="saving()">{{ i18n.pick('حفظ', 'Save') }}</ta-button>
+        <ta-button type="submit" variant="primary" size="sm" [loading]="saving()">{{ i18n.pick('حفظ', 'Save') }}</ta-button>
       </div>
     </form>
   </section>
 }
 </ta-dialog>
 
+<div class="filters">
+  <label class="check">
+    <input type="checkbox" [checked]="onlyUnlinked()" (change)="onlyUnlinked.set($any($event.target).checked)" />
+    <span>{{ i18n.pick('بدون مسمى وظيفي فقط', 'Missing job title only') }} ({{ unlinkedCount() }})</span>
+  </label>
+</div>
+
 <ta-resource-state
   [loading]="data.list.isLoading() || typesData.list.isLoading()"
   [error]="!!data.list.error() || !!typesData.list.error()"
   (retry)="data.list.reload(); typesData.list.reload()"
 >
+@if (onlyUnlinked() && unlinkedCount() === 0) {
+  <p class="state">{{ i18n.pick('كل الأعضاء مرتبطون بمسمى وظيفي.', 'Every member is linked to a job title.') }}</p>
+}
 @for (opt of typeOptions(); track opt.type.id) {
+  @if (!onlyUnlinked() || membersFor(opt.type.id).length > 0) {
   <section class="panel" [style.margin-inline-start.px]="opt.depth * 24">
     <div class="panel-head">
       <h2>{{ opt.type.nameAr }}</h2>
@@ -187,16 +191,38 @@
     @if (membersFor(opt.type.id).length === 0) {
       <p class="state">{{ i18n.pick('لا يوجد أعضاء بعد.', 'No members yet.') }}</p>
     } @else {
-      <ta-reorder-list [items]="membersFor(opt.type.id)" [caption]="opt.type.nameAr" (reordered)="onReorder($event)">
-        <ng-template #item let-member>
+      @if (onlyUnlinked()) {
+        <!-- Filtered: a partial list of the type, so no reorder (the API needs the full set). -->
+        <ul class="plain-list" role="list" [attr.aria-label]="opt.type.nameAr">
+          @for (member of membersFor(opt.type.id); track member.id) {
+            <li><ng-container [ngTemplateOutlet]="memberRow" [ngTemplateOutletContext]="{ $implicit: member }" /></li>
+          }
+        </ul>
+      } @else {
+        <ta-reorder-list [items]="membersFor(opt.type.id)" [caption]="opt.type.nameAr" (reordered)="onReorder($event)">
+          <ng-template #item let-member>
+            <ng-container [ngTemplateOutlet]="memberRow" [ngTemplateOutletContext]="{ $implicit: member }" />
+          </ng-template>
+        </ta-reorder-list>
+      }
+    }
+  </section>
+  }
+}
+</ta-resource-state>
+
+<ng-template #memberRow let-member>
           <div class="member-row">
             @if (member.photo?.url) {
               <img class="row-thumb round" [src]="member.photo.url" [alt]="i18n.pick(member.photo.altAr ?? '', member.photo.altEn)" />
             }
             <div class="member-name">
               <b>{{ member.nameAr }}</b>
-              <span class="muted">{{ member.titleAr }}</span>
+              <span class="muted">{{ member.jobTitle?.nameAr ?? member.titleAr }}</span>
             </div>
+            @if (!member.jobTitleId) {
+              <ta-status-pill state="warning" [warningReason]="unlinkedLabel" />
+            }
             @if (!member.published) {
               <span class="draft-badge">{{ i18n.pick('مسودة', 'Draft') }}</span>
             }
@@ -219,12 +245,7 @@
               </button>
             </div>
           </div>
-        </ng-template>
-      </ta-reorder-list>
-    }
-  </section>
-}
-</ta-resource-state>
+</ng-template>
 
 <ta-dialog [open]="deleteTarget() !== null" labelledBy="del-member-title" (closed)="cancelDelete()">
   @if (deleteTarget(); as target) {
@@ -236,7 +257,7 @@
       }
       <div class="dialog-actions">
         <ta-button type="button" variant="ghost" size="sm" (click)="cancelDelete()">{{ i18n.pick('إلغاء', 'Cancel') }}</ta-button>
-        <ta-button type="button" variant="primary" size="sm" [disabled]="deleting()" (click)="confirmDelete()">{{ i18n.pick('حذف', 'Delete') }}</ta-button>
+        <ta-button type="button" variant="primary" size="sm" [loading]="deleting()" (click)="confirmDelete()">{{ i18n.pick('حذف', 'Delete') }}</ta-button>
       </div>
     </div>
   }

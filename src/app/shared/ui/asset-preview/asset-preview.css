@@ -19,14 +19,14 @@
   min-height: 44px;
   border-radius: var(--rp);
   border: none;
-  background: rgb(15 38 46 / 70%);
-  color: #fff;
+  background: var(--c-scrim-70);
+  color: var(--c-on-brand);
   font-size: 1.1rem;
   cursor: pointer;
 }
 
 .preview-close:hover {
-  background: rgb(15 38 46 / 90%);
+  background: var(--c-scrim-90);
 }
 
 .preview-title {
@@ -39,7 +39,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--gray);
+  background: var(--c-surface-2);
   border-radius: var(--r);
   overflow: hidden;
   margin-block-end: var(--space-5);
@@ -74,7 +74,7 @@
 .preview-meta dt {
   font-family: var(--fm);
   font-size: 0.8rem;
-  color: var(--muted);
+  color: var(--c-muted);
   overflow-wrap: break-word;
   min-inline-size: 0;
 }
@@ -97,13 +97,13 @@
   align-items: center;
   min-block-size: 44px;
   padding-inline: var(--space-3);
-  border: 1px solid var(--line);
+  border: 1px solid var(--c-border);
   border-radius: var(--r);
-  color: var(--brand-900);
+  color: var(--c-accent-strong);
   font-size: 0.85rem;
   text-decoration: none;
 }
 
 .action-link:hover {
-  background: var(--tint);
+  background: var(--c-tint);
 }

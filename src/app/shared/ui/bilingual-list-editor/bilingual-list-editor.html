@@ -55,7 +55,7 @@
 
   <div class="edbox-foot" data-list-foot>
     <ta-button type="button" variant="lite" size="sm" (click)="add()">+ {{ rowNoun() }}</ta-button>
-    <ta-button type="button" variant="primary" size="sm" [disabled]="saving()" (click)="onSave()">
+    <ta-button type="button" variant="primary" size="sm" [loading]="saving()" (click)="onSave()">
       {{ i18n.pick('حفظ', 'Save') }}
     </ta-button>
     <!-- The live region is ALWAYS in the DOM and only its TEXT changes. Mounting a role="status"

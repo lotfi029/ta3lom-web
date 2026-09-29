@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { API_URL } from '../../../core/api.token';
 import { AuthService } from '../../../core/auth.service';
+import type { Schemas } from '../../../core/api-schemas';
 import { PagedData } from '../../../core/paged-data';
 
 /**
@@ -66,6 +67,13 @@ export class AdminOverviewData {
   // skips the fetch entirely rather than issuing a request guaranteed to fail for most users.
   readonly recentActivity = httpResource<PagedData<AuditEntry>>(() =>
     this.auth.currentEditor()?.role === 'admin' ? `${this.api}/admin/audit?size=8` : undefined,
+  );
+
+  // CR-01 FE-2: failed emails in the last 7 days. The mail log is admin-only like the audit log,
+  // so an editor never requests it. There is no date filter on the endpoint; the newest 50 failures
+  // are plenty to count a week's worth, and the count is computed from createdAt below.
+  readonly failedMail = httpResource<Schemas['MailLogPageDto']>(() =>
+    this.auth.currentEditor()?.role === 'admin' ? `${this.api}/admin/mail-log?status=failed&size=50` : undefined,
   );
 
   async rebuildNow(): Promise<void> {

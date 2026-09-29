@@ -2,8 +2,8 @@
    the full-width element; the inner .wrap keeps the links on the same measure as the content. */
 :host {
   display: block;
-  background: #fff;
-  border-block-end: 1px solid var(--line);
+  background: var(--c-surface);
+  border-block-end: 1px solid var(--c-border);
 }
 
 .about-subnav {
@@ -31,20 +31,20 @@
   padding-inline: var(--space-4);
   border-radius: var(--rp);
   text-decoration: none;
-  color: var(--ink);
+  color: var(--c-text);
   font-size: 0.9rem;
   transition: background var(--dur-1);
 }
 
 .about-subnav a:hover:not(.on) {
-  background: var(--gray-2);
+  background: var(--c-surface-3);
 }
 
 /* Back to the prototype's ink-on-white active pill. A previous version used --brand-900 on
    --tint to fix a 3.11:1 contrast failure, but that failure belongs to brand-on-tint; the
    prototype's own active state is white on --ink at roughly 13:1 and never had the problem. */
 .about-subnav a.on {
-  background: var(--ink);
-  color: #fff;
+  background: var(--c-inverse);
+  color: var(--c-on-inverse);
   font-weight: 500;
 }

@@ -1,4 +1,4 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { I18nService } from '../../../core/i18n';
@@ -9,11 +9,12 @@ import { Image } from '../../../shared/ui/image/image';
 import { PageHead } from '../../../shared/ui/page-head/page-head';
 import { Reveal } from '../../../shared/util/reveal.directive';
 import { avatarInitial } from '../../../shared/util/avatar-initial';
-import { orgCharts, telHref } from './leadership.util';
+import { OrgChart } from '../../../shared/ui/org-chart/org-chart';
+import { memberTitle, telHref } from './leadership.util';
 
 @Component({
   selector: 'ta-leadership',
-  imports: [AboutSubnav, Image, NgTemplateOutlet, PageHead, Reveal, RouterLink],
+  imports: [AboutSubnav, Image, NgTemplateOutlet, OrgChart, PageHead, Reveal, RouterLink],
   templateUrl: './leadership.html',
   styleUrl: './leadership.css',
 })
@@ -52,17 +53,10 @@ export class Leadership {
     return avatarInitial(this.label(member.nameAr, member.nameEn));
   }
 
-  /**
-   * One diagram per top-level unit, each rooted on that unit — see `orgCharts()` for why they are
-   * separate now rather than one flattened chart under a shared box.
-   *
-   * Within a diagram the descendants are still stacked by depth rather than joined by real edges:
-   * leadership types are capped at depth three, so a short stack reads the hierarchy without
-   * drawing connectors, which at 320px would be unreadable anyway.
-   */
-  protected readonly orgCharts = computed(() =>
-    orgCharts(this.data.leadershipStructure.value() ?? [], (n) => this.label(n.nameAr, n.nameEn)),
-  );
+  /** CR-01 FE-5: the linked job title's name, else the legacy free-text title. */
+  protected jobTitleOf(member: LeadershipMember): string {
+    return memberTitle(member, (ar, en) => this.i18n.pick(ar, en));
+  }
 
   constructor() {
     this.seo.set({
