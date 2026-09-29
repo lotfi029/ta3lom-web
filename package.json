@@ -22,15 +22,15 @@
   "private": true,
   "packageManager": "npm@11.17.0",
   "dependencies": {
-    "@angular/aria": "^22.1.5",
-    "@angular/common": "^22.1.0",
-    "@angular/compiler": "^22.1.0",
-    "@angular/core": "^22.1.0",
-    "@angular/forms": "^22.1.0",
-    "@angular/localize": "^22.1.5",
-    "@angular/platform-browser": "^22.1.0",
-    "@angular/platform-server": "^22.1.0",
-    "@angular/router": "^22.1.0",
+    "@angular/aria": "^22.1.6",
+    "@angular/common": "^22.1.6",
+    "@angular/compiler": "^22.1.6",
+    "@angular/core": "^22.1.6",
+    "@angular/forms": "^22.1.6",
+    "@angular/localize": "^22.1.6",
+    "@angular/platform-browser": "^22.1.6",
+    "@angular/platform-server": "^22.1.6",
+    "@angular/router": "^22.1.6",
     "@angular/ssr": "^22.1.7",
     "@toast-ui/editor": "^3.2.2",
     "rxjs": "~7.8.0",
@@ -39,7 +39,7 @@
   "devDependencies": {
     "@angular/build": "^22.1.7",
     "@angular/cli": "^22.1.7",
-    "@angular/compiler-cli": "^22.1.0",
+    "@angular/compiler-cli": "^22.1.6",
     "@axe-core/playwright": "^4.13.0",
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.63.0",
@@ -55,5 +55,10 @@
     "typescript": "~6.0.2",
     "typescript-eslint": "8.69.0",
     "vitest": "^4.1.11"
+  },
+  "overrides": {
+    "@toast-ui/editor": {
+      "dompurify": "^3.4.13"
+    }
   }
 }
