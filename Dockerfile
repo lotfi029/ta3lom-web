@@ -4,7 +4,13 @@
 # stage prerenders every route and needs the LIVE API (ADR-002):
 #   - scripts/routes.mjs fetches slugs from $API_URL (the workflow passes https://api.ta3lom.sa);
 #   - the prerender calls environment.production.ts's https://api.ta3lom.sa.
-# For a local build against the stub API: docker build --build-arg API_URL=http://host.docker.internal:3000 .
+#
+# Test builds: docker build --build-arg BUILD_MODE=ci -t ta3lom-web:test .
+# That starts scripts/stub-api.mjs inside the build step and runs `build:ci` (environment.ci.ts →
+# http://localhost:3000), so it needs no network and sends nothing to production. A local
+# production-mode build would prerender against the live API from a home IP, which trips
+# Hostinger's burst block (ta3lom-api DEPLOY.md, 403 cause 4). Never push a ci image: the workflow
+# keeps the default.
 #
 # BUILD_ID must change on every content rebuild. Without it Docker's layer cache reuses the old
 # prerender whenever the source is unchanged, and published content never reaches the site.
@@ -18,9 +24,15 @@ RUN npm ci
 COPY . .
 ARG API_URL=http://127.0.0.1:3000
 ARG BUILD_ID=dev
+ARG BUILD_MODE=production
 ENV API_URL=$API_URL \
     NODE_OPTIONS=--max-old-space-size=3072
-RUN echo "ta3lom-web build ${BUILD_ID}" && npm run build
+RUN echo "ta3lom-web build ${BUILD_ID} (${BUILD_MODE})" && \
+    if [ "$BUILD_MODE" = "ci" ]; then \
+      (node scripts/stub-api.mjs > /tmp/stub.log 2>&1 &) && \
+      for i in $(seq 1 30); do node -e "fetch('http://localhost:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))" && break; sleep 1; done && \
+      API_URL=http://localhost:3000 npm run build:ci; \
+    else npm run build; fi
 # deploy/.htaccess stays the single source of the CSP; nginx gets a generated copy.
 RUN node docker/gen-nginx-csp.mjs > /tmp/csp.conf
 
