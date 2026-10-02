@@ -56,6 +56,10 @@ const RETRIES = 4;
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+/** `HTTP 403 (Server: hcdn)` — the Server header names the layer that answered (hcdn = the CDN,
+ *  LiteSpeed = the origin), which is the first thing ta3lom-api's DEPLOY.md §"403 Forbidden" asks. */
+const statusLine = (res) => `HTTP ${res.status} (Server: ${res.headers.get('server') ?? 'none'})`;
+
 async function apiFetch(path) {
   let last;
 
@@ -64,17 +68,19 @@ async function apiFetch(path) {
     if (res.ok) return res;
 
     last = res;
-    // 403 here is the edge, not the API — worth waiting out. A 404/422 is a real answer and
-    // retrying it only delays a failure that is not going to change.
+    // 403 here is the host, not the API — worth waiting out. The usual cause is the previous
+    // build's own burst of prerender requests from this same build server (see
+    // src/app/core/prerender-http-cache.server.ts). A 404/422 is a real answer and retrying it
+    // only delays a failure that is not going to change.
     if (res.status !== 403 && res.status < 500) break;
     if (attempt < RETRIES) {
       const wait = 2000 * 2 ** attempt;
-      console.warn(`routes.mjs: ${path} -> HTTP ${res.status}, retrying in ${wait / 1000}s`);
+      console.warn(`routes.mjs: ${path} -> ${statusLine(res)}, retrying in ${wait / 1000}s`);
       await sleep(wait);
     }
   }
 
-  throw new Error(`${path} -> HTTP ${last.status}`);
+  throw new Error(`${path} -> ${statusLine(last)}`);
 }
 
 const STATIC_ROUTES = [

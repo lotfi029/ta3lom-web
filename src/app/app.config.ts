@@ -13,6 +13,7 @@ import { routes } from './app.routes';
 import { provideClientHydration, withNoHttpTransferCache } from '@angular/platform-browser';
 import { authInterceptor } from './core/auth.interceptor';
 import { errorInterceptor } from './core/error.interceptor';
+import { prerenderHttpCacheInterceptor } from './core/prerender-http-cache';
 import { I18nService } from './core/i18n';
 import { resolveDevLocalePrefix } from './core/dev-locale-prefix';
 import { installForeignErrorFilter } from './core/foreign-error-filter';
@@ -30,7 +31,9 @@ export const appConfig: ApplicationConfig = {
     provideClientHydration(withNoHttpTransferCache()),
     // errorInterceptor first so it sees the response last (Angular unwinds interceptors
     // in reverse order), after authInterceptor has already had its one 401-retry attempt.
-    provideHttpClient(withInterceptors([errorInterceptor, authInterceptor])),
+    // prerenderHttpCacheInterceptor last, next to the network: a pass-through in the browser,
+    // it only does anything at build time (see app.config.server.ts).
+    provideHttpClient(withInterceptors([errorInterceptor, authInterceptor, prerenderHttpCacheInterceptor])),
     provideAppInitializer(() => {
       const document = inject(DOCUMENT);
       const locale = inject(LOCALE_ID);
