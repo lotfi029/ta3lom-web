@@ -69,16 +69,20 @@ jobs:
           build-args: |
             API_URL=${{ env.API_URL }}
             BUILD_ID=${{ github.run_id }}
+          # Only master moves :latest (compose's first-boot default). A manual run from a branch
+          # still builds and pushes its sha tag, for testing.
           tags: |
             ${{ env.IMAGE }}:${{ steps.tag.outputs.tag }}
-            ${{ env.IMAGE }}:latest
+            ${{ github.ref == 'refs/heads/master' && format('{0}:latest', env.IMAGE) || '' }}
           # npm ci is cached; BUILD_ID busts everything after it, so content is always re-fetched.
           cache-from: type=gha,scope=web
           cache-to: type=gha,mode=max,scope=web
 
   deploy:
     needs: build
-    if: vars.VPS_ENABLED == 'true'
+    # Only master ships to production, whatever triggered the run.
+    if: vars.VPS_ENABLED == 'true' && github.ref == 'refs/heads/master'
+    permissions: {}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
