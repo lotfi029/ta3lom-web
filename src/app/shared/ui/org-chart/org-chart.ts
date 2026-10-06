@@ -116,8 +116,9 @@ export class OrgChart {
     }
 
     // Skip the layouts already known to be too wide for this column; try the rest.
-    let target: 0 | 1 | 2 = 0;
-    while (target < 2 && this.natural[target] && available < this.natural[target] * MIN_SCALE) target++;
+    let next = 0;
+    while (next < 2 && this.natural[next] && available < this.natural[next]! * MIN_SCALE) next++;
+    const target = next as 0 | 1 | 2;
     if (target !== this.level()) {
       this.reset();
       this.level.set(target);

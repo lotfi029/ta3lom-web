@@ -47,7 +47,10 @@ test.describe('CR-01 FE-5 org chart', () => {
       ['ar', 'نائب مجلس الإدارة', 'أعضاء مجلس الإدارة'],
       ['en', 'Vice Chair', 'Board members'],
     ] as const) {
-      // See settledChart() below.
+      // 1440px: wide enough for the FULL tree (CR-02 F10). Narrower, the compact layout stacks the
+      // last level vertically, and siblings that are all leaves share an x — this test would then
+      // compare nothing.
+      await page.setViewportSize({ width: 1440, height: 900 });
       await settledChart(page, `/${locale}/about/leadership`);
       const [a, b] = await boxRects(page, [vice, members]);
       if (locale === 'ar') expect(a.x).toBeGreaterThan(b.x);
@@ -71,4 +74,26 @@ test.describe('CR-01 FE-5 org chart', () => {
     );
     expect(vice.y).toBeGreaterThan(chair.y + chair.height - 1);
   });
+
+  // CR-02 F10: the whole structure is visible at every width — scaled, compacted or vertical, but
+  // never scrolled sideways, neither the page nor the chart's own box.
+  for (const locale of ['ar', 'en'] as const) {
+    for (const width of [1440, 1100, 820, 375, 320]) {
+      test(`${locale} @${width}px: no horizontal scroll on the page or in the chart`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 900 });
+        await settledChart(page, `/${locale}/about/leadership`);
+        // The fit is applied one animation frame after layout (org-chart.ts measure()), so poll.
+        await expect(page.locator('ta-org-chart .scroller')).toHaveClass(/fitted/);
+        await expect
+          .poll(() =>
+            page.evaluate(() => {
+              const scroller = document.querySelector<HTMLElement>('ta-org-chart .scroller')!;
+              const doc = document.documentElement;
+              return Math.max(doc.scrollWidth - doc.clientWidth, scroller.scrollWidth - scroller.clientWidth);
+            }),
+          )
+          .toBeLessThanOrEqual(0);
+      });
+    }
+  }
 });
