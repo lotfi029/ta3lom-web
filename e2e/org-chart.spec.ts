@@ -1,4 +1,28 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+
+/**
+ * Opens the page with the chart in its FINAL position, for tests that measure boxes once. Two
+ * things used to move it under the measurement, and showed up only under full-suite load:
+ *  - after hydration, refreshAfterHydration() reloads /job-titles/chart and the answer re-renders
+ *    the chart, so an element read before it lands can be detached — networkidle waits for it
+ *    (as membership.spec.ts does);
+ *  - the chart's taReveal slides it 28px over 0.8s once scrolled into view, so two boxes read a
+ *    moment apart came from different frames — reduced motion, which the directive honours by not
+ *    animating at all (non-negotiable #8), takes the animation out of a layout test.
+ */
+async function settledChart(page: Page, path: string) {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(path, { waitUntil: 'networkidle' });
+  await page.locator('ta-org-chart').scrollIntoViewIfNeeded();
+}
+
+/** Every rect read in one evaluate, i.e. from the same frame. */
+function boxRects(page: Page, labels: readonly string[]) {
+  return page.evaluate((wanted) => {
+    const boxes = [...document.querySelectorAll('ta-org-chart .box')];
+    return wanted.map((text) => boxes.find((b) => b.textContent?.includes(text))!.getBoundingClientRect().toJSON() as DOMRect);
+  }, labels);
+}
 
 /**
  * CR-01 FE-5, public: the job-title chart on /about/leadership against the stub's seed — the
@@ -23,13 +47,11 @@ test.describe('CR-01 FE-5 org chart', () => {
       ['ar', 'نائب مجلس الإدارة', 'أعضاء مجلس الإدارة'],
       ['en', 'Vice Chair', 'Board members'],
     ] as const) {
-      await page.goto(`/${locale}/about/leadership`);
-      const chart = page.locator('ta-org-chart');
-      await chart.scrollIntoViewIfNeeded();
-      const a = await chart.locator('.box').filter({ hasText: vice }).boundingBox();
-      const b = await chart.locator('.box').filter({ hasText: members }).boundingBox();
-      if (locale === 'ar') expect(a!.x).toBeGreaterThan(b!.x);
-      else expect(a!.x).toBeLessThan(b!.x);
+      // See settledChart() below.
+      await settledChart(page, `/${locale}/about/leadership`);
+      const [a, b] = await boxRects(page, [vice, members]);
+      if (locale === 'ar') expect(a.x).toBeGreaterThan(b.x);
+      else expect(a.x).toBeLessThan(b.x);
     }
   });
 
@@ -41,12 +63,12 @@ test.describe('CR-01 FE-5 org chart', () => {
 
   test('at 320px the chart is a vertical tree and nothing scrolls sideways', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 800 });
-    await page.goto('/ar/about/leadership');
-    await page.locator('ta-org-chart').scrollIntoViewIfNeeded();
+    await settledChart(page, '/ar/about/leadership');
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow).toBe(0);
-    const chair = await page.locator('ta-org-chart .box').first().boundingBox();
-    const vice = await page.locator('ta-org-chart .box').nth(1).boundingBox();
-    expect(vice!.y).toBeGreaterThan(chair!.y + chair!.height - 1);
+    const [chair, vice] = await page.evaluate(() =>
+      [...document.querySelectorAll('ta-org-chart .box')].slice(0, 2).map((el) => el.getBoundingClientRect().toJSON() as DOMRect),
+    );
+    expect(vice.y).toBeGreaterThan(chair.y + chair.height - 1);
   });
 });
