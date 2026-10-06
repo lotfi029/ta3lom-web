@@ -1,4 +1,8 @@
 <div class="stat" [class.start]="align() === 'start'">
-  <span class="num mono">{{ display() }}{{ suffix() }}</span>
+  @if (text(); as text) {
+    <span class="num mono">{{ text }}</span>
+  } @else {
+    <span class="num mono">{{ display() }}{{ suffix() }}</span>
+  }
   <span class="label">{{ label() }}</span>
 </div>
