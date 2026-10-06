@@ -5,7 +5,12 @@ import { FigureRow, FiguresEditor } from './figures-editor';
 
 @Component({
   imports: [FiguresEditor],
-  template: `<ta-figures-editor [(figures)]="figures" heading="أرقام" [movable]="movable()" [error]="error()" />`,
+  template: `<ta-figures-editor
+    [(figures)]="figures"
+    heading="أرقام"
+    [movable]="movable()"
+    [error]="error()"
+  />`,
 })
 class Host {
   readonly figures = signal<FigureRow[]>([
@@ -19,7 +24,9 @@ class Host {
 /** CR-02 F8 — the editor shared by programs and the documents figures panel. */
 describe('FiguresEditor', () => {
   function render() {
-    TestBed.configureTestingModule({ providers: [provideZonelessChangeDetection(), { provide: LOCALE_ID, useValue: 'ar' }] });
+    TestBed.configureTestingModule({
+      providers: [provideZonelessChangeDetection(), { provide: LOCALE_ID, useValue: 'ar' }],
+    });
     const fixture = TestBed.createComponent(Host);
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
@@ -33,7 +40,9 @@ describe('FiguresEditor', () => {
   it('renders one row per figure, capped by the API limits', () => {
     const { el } = render();
     expect(el.querySelectorAll('.figure-row')).toHaveLength(2);
-    const [value, labelAr, labelEn] = [...el.querySelectorAll<HTMLInputElement>('.figure-row:first-child input, .figure-row input')].slice(0, 3);
+    const [value, labelAr, labelEn] = [
+      ...el.querySelectorAll<HTMLInputElement>('.figure-row:first-child input, .figure-row input'),
+    ].slice(0, 3);
     expect(value.value).toBe('43K');
     expect(value.maxLength).toBe(20);
     expect(labelAr.maxLength).toBe(60);
@@ -54,7 +63,9 @@ describe('FiguresEditor', () => {
     for (let i = 0; i < 4; i++) click('إضافة رقم');
     expect(host.figures()).toHaveLength(6);
     expect(host.figures()[5]).toEqual({ value: '', labelAr: '', labelEn: '' });
-    expect([...el.querySelectorAll('button')].some((b) => b.textContent!.includes('إضافة رقم'))).toBe(false);
+    expect(
+      [...el.querySelectorAll('button')].some((b) => b.textContent!.includes('إضافة رقم')),
+    ).toBe(false);
   });
 
   it('removes a row', () => {
@@ -65,10 +76,14 @@ describe('FiguresEditor', () => {
 
   it('moves rows only when movable, and never past either end', () => {
     const { el, host, fixture, click } = render();
-    expect([...el.querySelectorAll('button')].some((b) => b.textContent!.includes('أعلى'))).toBe(false);
+    expect([...el.querySelectorAll('button')].some((b) => b.textContent!.includes('أعلى'))).toBe(
+      false,
+    );
     host.movable.set(true);
     fixture.detectChanges();
-    const up = [...el.querySelectorAll<HTMLButtonElement>('button')].filter((b) => b.textContent!.includes('أعلى'));
+    const up = [...el.querySelectorAll<HTMLButtonElement>('button')].filter((b) =>
+      b.textContent!.includes('أعلى'),
+    );
     expect(up[0].disabled).toBe(true);
     click('أسفل', 0);
     expect(host.figures().map((f) => f.value)).toEqual(['81٪', '43K']);

@@ -1,8 +1,8 @@
 <span class="visually-hidden" role="status" aria-live="polite">{{ announcement() }}</span>
-<ol class="reorder-list" [attr.aria-label]="caption()">
+<ol class="reorder-list" [attr.aria-label]="caption()" [attr.aria-busy]="busy() || null">
   @for (item of items(); track item.id; let i = $index, count = $count) {
     <li
-      draggable="true"
+      [attr.draggable]="busy() ? 'false' : 'true'"
       (dragstart)="onDragStart(item.id)"
       (dragover)="onDragOver($event)"
       (drop)="onDrop(item.id)"
@@ -16,6 +16,7 @@
           type="button"
           [attr.aria-label]="i18n.pick('نقل للأعلى', 'Move up')"
           [disabled]="i === 0"
+          [attr.aria-disabled]="busy() || null"
           (click)="move(i, -1)"
         >
           ↑
@@ -24,6 +25,7 @@
           type="button"
           [attr.aria-label]="i18n.pick('نقل للأسفل', 'Move down')"
           [disabled]="i === count - 1"
+          [attr.aria-disabled]="busy() || null"
           (click)="move(i, 1)"
         >
           ↓

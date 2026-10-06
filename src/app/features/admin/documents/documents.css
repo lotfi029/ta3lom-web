@@ -61,3 +61,44 @@
   gap: var(--space-3);
   white-space: nowrap;
 }
+
+/* CR-02 F8: the section picker — two labelled chip groups side by side, wrapping on a phone. */
+.section-picker {
+  display: flex;
+  flex-wrap: wrap;
+
+  /* No bottom margin: ta-filter-chips brings its own. */
+  column-gap: var(--space-6);
+}
+
+.picker-label {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--c-muted);
+  margin-block-end: var(--space-2);
+}
+
+.section-title {
+  font-size: 1.1rem;
+  margin-block: 0 var(--space-3);
+}
+
+.empty {
+  color: var(--c-muted);
+}
+
+.doc-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.doc-title {
+  flex: 1;
+  min-inline-size: 12rem;
+}
+
+.panel {
+  margin-block-start: var(--space-8);
+}

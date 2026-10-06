@@ -1,13 +1,22 @@
-<div class="figures" role="group" [attr.aria-labelledby]="uid + '-head'" [attr.aria-describedby]="error() ? uid + '-error' : null">
+<div
+  class="figures"
+  role="group"
+  [attr.aria-labelledby]="uid + '-head'"
+  [attr.aria-describedby]="error() ? uid + '-error' : null"
+>
   <div class="figures-head">
     <span class="thumb-label" [id]="uid + '-head'">{{ heading() }}</span>
     @if (figures().length < max()) {
-      <ta-button type="button" variant="ghost" size="sm" (click)="add()">+ {{ i18n.pick('إضافة رقم', 'Add figure') }}</ta-button>
+      <ta-button type="button" variant="ghost" size="sm" (click)="add()"
+        >+ {{ i18n.pick('إضافة رقم', 'Add figure') }}</ta-button
+      >
     }
   </div>
   @for (fig of figures(); track $index) {
     <div class="figure-row">
-      <label class="visually-hidden" [for]="uid + '-value-' + $index">{{ label($index, 'القيمة', 'value') }}</label>
+      <label class="visually-hidden" [for]="uid + '-value-' + $index">{{
+        label($index, 'القيمة', 'value')
+      }}</label>
       <input
         [id]="uid + '-value-' + $index"
         type="text"
@@ -17,7 +26,9 @@
         [value]="fig.value"
         (input)="update($index, { value: $any($event.target).value })"
       />
-      <label class="visually-hidden" [for]="uid + '-label-ar-' + $index">{{ label($index, 'التسمية (عربي)', 'label (Arabic)') }}</label>
+      <label class="visually-hidden" [for]="uid + '-label-ar-' + $index">{{
+        label($index, 'التسمية (عربي)', 'label (Arabic)')
+      }}</label>
       <input
         [id]="uid + '-label-ar-' + $index"
         type="text"
@@ -27,7 +38,9 @@
         [value]="fig.labelAr"
         (input)="update($index, { labelAr: $any($event.target).value })"
       />
-      <label class="visually-hidden" [for]="uid + '-label-en-' + $index">{{ label($index, 'التسمية (English)', 'label (English)') }}</label>
+      <label class="visually-hidden" [for]="uid + '-label-en-' + $index">{{
+        label($index, 'التسمية (English)', 'label (English)')
+      }}</label>
       <input
         [id]="uid + '-label-en-' + $index"
         type="text"
@@ -41,16 +54,22 @@
       @if (movable()) {
         <button type="button" class="link-btn" [disabled]="$first" (click)="move($index, -1)">
           {{ i18n.pick('أعلى', 'Up') }}
-          <span class="visually-hidden">{{ i18n.pick('رقم مميز ' + ($index + 1), 'figure ' + ($index + 1)) }}</span>
+          <span class="visually-hidden">{{
+            i18n.pick('رقم مميز ' + ($index + 1), 'figure ' + ($index + 1))
+          }}</span>
         </button>
         <button type="button" class="link-btn" [disabled]="$last" (click)="move($index, 1)">
           {{ i18n.pick('أسفل', 'Down') }}
-          <span class="visually-hidden">{{ i18n.pick('رقم مميز ' + ($index + 1), 'figure ' + ($index + 1)) }}</span>
+          <span class="visually-hidden">{{
+            i18n.pick('رقم مميز ' + ($index + 1), 'figure ' + ($index + 1))
+          }}</span>
         </button>
       }
       <button type="button" class="link-btn danger" (click)="remove($index)">
         {{ i18n.pick('إزالة', 'Remove') }}
-        <span class="visually-hidden">{{ i18n.pick('رقم مميز ' + ($index + 1), 'figure ' + ($index + 1)) }}</span>
+        <span class="visually-hidden">{{
+          i18n.pick('رقم مميز ' + ($index + 1), 'figure ' + ($index + 1))
+        }}</span>
       </button>
     </div>
   }

@@ -23,6 +23,10 @@ export class ReorderList<T extends { id: string }> {
 
   readonly items = input.required<T[]>();
   readonly caption = input.required<string>();
+  /** True while the caller's PATCH is in flight: moves are blocked, so a second move can't be sent
+   *  from an order the server hasn't confirmed yet (a double submit). aria-disabled, not
+   *  `disabled`: disabling the button that was just pressed would drop keyboard focus to <body>. */
+  readonly busy = input(false);
   /** Emits the full reordered id array — the caller PATCHes it, then reloads its own data
    *  resource; this component holds no server state of its own. */
   readonly reordered = output<string[]>();
@@ -36,6 +40,7 @@ export class ReorderList<T extends { id: string }> {
   protected readonly announcement = signal('');
 
   protected move(index: number, direction: -1 | 1): void {
+    if (this.busy()) return;
     const list = [...this.items()];
     const target = index + direction;
     if (target < 0 || target >= list.length) return;
@@ -55,7 +60,7 @@ export class ReorderList<T extends { id: string }> {
   protected onDrop(targetId: string): void {
     const draggedId = this.draggedId();
     this.draggedId.set(null);
-    if (!draggedId || draggedId === targetId) return;
+    if (this.busy() || !draggedId || draggedId === targetId) return;
 
     const list = [...this.items()];
     const fromIndex = list.findIndex((item) => item.id === draggedId);
