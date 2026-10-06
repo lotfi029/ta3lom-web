@@ -1,0 +1,5 @@
+/* Several managed figures stack in the sidebar, one per row, with the same rhythm as the cards. */
+.figures {
+  display: grid;
+  gap: var(--space-4);
+}

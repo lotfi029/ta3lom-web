@@ -45,7 +45,11 @@ export const ABOUT_LINKS: readonly SectionLink[] = [
   { path: '/about/websites', titleAr: 'المواقع المرتبطة', titleEn: 'Linked websites' },
 ];
 
-export const GOVERNANCE_GROUP = { titleAr: 'الحوكمة', titleEn: 'Governance', path: '/about/governance' };
+export const GOVERNANCE_GROUP = {
+  titleAr: 'الحوكمة',
+  titleEn: 'Governance',
+  path: '/about/governance',
+};
 
 const EMPTY_AR = 'لا توجد مستندات منشورة في هذا القسم بعد.';
 const EMPTY_EN = 'No published documents in this section yet.';
@@ -141,7 +145,10 @@ export function sectionDef(section: DocumentSection): DocSectionDef | undefined 
 }
 
 /** Every section key, governance order first, then press — the admin's order. */
-export const ALL_DOCUMENT_SECTIONS: readonly DocumentSection[] = [...GOVERNANCE_SECTIONS.map((d) => d.section), 'press'];
+export const ALL_DOCUMENT_SECTIONS: readonly DocumentSection[] = [
+  ...GOVERNANCE_SECTIONS.map((d) => d.section),
+  'press',
+];
 
 export function sectionLabel(i18n: I18nService, section: DocumentSection): string {
   const def = sectionDef(section) ?? PRESS_SECTION_LABEL;
@@ -165,7 +172,10 @@ export function aboutCrumbs(i18n: I18nService, title: string): Crumb[] {
 export function governanceCrumbs(i18n: I18nService, title: string): Crumb[] {
   return [
     { label: i18n.pick('الرئيسية', 'Home'), path: '/' },
-    { label: i18n.pick(GOVERNANCE_GROUP.titleAr, GOVERNANCE_GROUP.titleEn), path: GOVERNANCE_GROUP.path },
+    {
+      label: i18n.pick(GOVERNANCE_GROUP.titleAr, GOVERNANCE_GROUP.titleEn),
+      path: GOVERNANCE_GROUP.path,
+    },
     { label: title },
   ];
 }

@@ -2,6 +2,7 @@ import { Routes } from '@angular/router';
 import { authGuard } from './core/auth.guard';
 import { PublicLayout } from './layout/public-layout/public-layout';
 import { PlaceholderPage, PlaceholderRouteData } from './features/placeholder/placeholder-page';
+import type { DocumentSection } from './core/site-sections';
 
 /**
  * FR-03's site map. Every real feature route is lazy (`loadComponent`) — eagerly importing
@@ -12,6 +13,15 @@ import { PlaceholderPage, PlaceholderRouteData } from './features/placeholder/pl
  */
 function page(placeholder: PlaceholderRouteData) {
   return { component: PlaceholderPage, data: { placeholder } };
+}
+
+/** CR-02 F6: a Governance documents page — the generic component, told its section by route data. */
+function docPage(docSection: DocumentSection) {
+  return {
+    loadComponent: () =>
+      import('./features/about/document-section/document-section').then((m) => m.DocumentSectionPage),
+    data: { docSection },
+  };
 }
 
 /**
@@ -53,8 +63,15 @@ export const routes: Routes = [
         path: 'about/governance',
         loadComponent: () => import('./features/about/governance/governance').then((m) => m.Governance),
       },
-      { path: 'about/reports', loadComponent: () => import('./features/about/reports/reports').then((m) => m.Reports) },
-      { path: 'about/assembly', loadComponent: () => import('./features/about/assembly/assembly').then((m) => m.Assembly) },
+      // CR-02 F6: every Governance documents page but /about/governance is one component, told its
+      // section by route data. Static routes — listed in scripts/routes.mjs STATIC_ROUTES.
+      { path: 'about/reports', ...docPage('reports') },
+      { path: 'about/assembly', ...docPage('assembly') },
+      { path: 'about/strategic-plan', ...docPage('strategic_plan') },
+      { path: 'about/operational-plan', ...docPage('operational_plan') },
+      { path: 'about/project-reports', ...docPage('project_reports') },
+      { path: 'about/committees', ...docPage('committees') },
+      { path: 'about/committee-decisions', ...docPage('committee_decisions') },
       {
         path: 'about/beneficiaries',
         loadComponent: () => import('./features/about/beneficiaries/beneficiaries').then((m) => m.Beneficiaries),

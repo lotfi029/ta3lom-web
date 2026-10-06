@@ -22,7 +22,9 @@ export class SectionSubnav {
   readonly group = input.required<'about' | 'governance'>();
 
   protected readonly links = computed(() =>
-    ((this.group() === 'governance' ? GOVERNANCE_SECTIONS : ABOUT_LINKS) as readonly SectionLink[]).map((l) => ({
+    (
+      (this.group() === 'governance' ? GOVERNANCE_SECTIONS : ABOUT_LINKS) as readonly SectionLink[]
+    ).map((l) => ({
       path: l.path,
       label: this.i18n.pick(l.titleAr, l.titleEn),
     })),

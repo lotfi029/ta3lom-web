@@ -21,7 +21,7 @@ describe('Stat', () => {
       'IntersectionObserver',
       class {
         observe = observe;
-        disconnect() {}
+        disconnect = vi.fn();
       },
     );
     const fixture = render({ text: '43K', label: 'مستفيد' });

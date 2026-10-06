@@ -141,6 +141,8 @@ const db = {
   posts: [],
   videos: [],
   documents: [],
+  /** CR-02: one row per configured section — a missing row reads as defaults, like the API. */
+  documentSectionPages: {},
   partners: [],
   websites: [],
   leadershipTypes: [],
@@ -269,6 +271,33 @@ db.documents.push({
   createdAt: now(),
   updatedAt: now(),
 });
+
+// CR-02: one new section with a document and a figures panel, reports with the panel on and no
+// figures (the stats-total fallback, as the migration seeds it), committees left empty — so the
+// screenshots and the a11y sweep cover all three panel states.
+db.documents.push({
+  id: nid(),
+  section: 'strategic_plan',
+  titleAr: 'الخطة الاستراتيجية 2025–2030',
+  titleEn: 'Strategic plan 2025–2030',
+  metaAr: 'PDF',
+  metaEn: 'PDF',
+  assetId: pdfAsset.id,
+  published: true,
+  sort: 0,
+  createdAt: now(),
+  updatedAt: now(),
+});
+db.documentSectionPages.reports = { showSummary: true, summaryTitleAr: 'ملخص الأثر', summaryTitleEn: 'Impact summary', figures: [] };
+db.documentSectionPages.strategic_plan = {
+  showSummary: true,
+  summaryTitleAr: 'أهداف الخطة',
+  summaryTitleEn: 'Plan goals',
+  figures: [
+    { value: '5', labelAr: 'أهداف استراتيجية', labelEn: 'Strategic goals' },
+    { value: '81٪', labelAr: 'نسبة الإنجاز', labelEn: null },
+  ],
+};
 
 db.partners.push({
   id: nid(),
@@ -488,9 +517,37 @@ on('GET', '/videos', (req, res, { query }) => {
   );
 });
 
+// CR-02: ta3lom-api's document-sections.ts — the API 400s any other key, and so does this stub, so
+// a typo in the web's section registry fails e2e instead of rendering an empty page.
+const DOC_SECTIONS = ['governance', 'reports', 'assembly', 'press', 'strategic_plan', 'operational_plan', 'project_reports', 'committees', 'committee_decisions'];
+const SUMMARY_SECTIONS = DOC_SECTIONS.filter((x) => x !== 'press' && x !== 'governance');
+function assertDocSection(section, field = 'section') {
+  if (!DOC_SECTIONS.includes(section)) {
+    throw new ApiError(400, 'VALIDATION_FAILED', 'Validation failed', { fields: { [field]: `${field} must be one of the following values: ${DOC_SECTIONS.join(', ')}` } });
+  }
+}
+function sectionPage(section) {
+  const row = db.documentSectionPages[section];
+  return {
+    section,
+    showSummary: row?.showSummary ?? false,
+    summaryTitleAr: row?.summaryTitleAr ?? null,
+    summaryTitleEn: row?.summaryTitleEn ?? null,
+    figures: row?.figures ?? [],
+  };
+}
+
+on('GET', '/documents/sections/:section', (req, res, { params }) => {
+  assertDocSection(params.section);
+  const page = sectionPage(params.section);
+  // The public read blanks a hidden panel, so drafted figures never leak (document-section-pages.service.ts).
+  sendJson(res, 200, page.showSummary ? page : { section: params.section, showSummary: false, summaryTitleAr: null, summaryTitleEn: null, figures: [] });
+});
+
 on('GET', '/documents', (req, res, { query }) => {
   if (!query.section) throw new ApiError(400, 'VALIDATION_FAILED', 'Validation failed', { fields: { section: 'section is required' } });
-  const items = db.documents.filter((d) => d.published && d.section === query.section);
+  assertDocSection(query.section);
+  const items = db.documents.filter((d) => d.published && d.section === query.section).sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0));
   sendJson(
     res,
     200,
@@ -1010,7 +1067,64 @@ standardFive('videos', db.videos, {
   listFilter: byCategorySlug,
   publish: (row) => assertPublishable([row.thumbnailId]),
 });
+// CR-02: section-scoped reorder and the figures panels. Registered before standardFive's
+// generic `/admin/documents/reorder` and `/admin/documents/:id`, which would otherwise claim these
+// paths first (the router is first-match).
+on('PATCH', '/admin/documents/reorder', (req, res, { body }) => {
+  const actor = requireAuth(req);
+  assertDocSection(body?.section);
+  const ids = body?.ids;
+  if (!Array.isArray(ids) || ids.length === 0) throw new ApiError(400, 'VALIDATION_FAILED', 'Validation failed', { fields: { ids: 'ids should not be empty' } });
+  const group = db.documents.filter((d) => d.section === body.section);
+  if (ids.length !== group.length || new Set(ids).size !== ids.length || !group.every((d) => ids.includes(d.id))) {
+    throw new ApiError(400, 'REORDER_INCOMPLETE', 'The full ordered set of this section must be provided');
+  }
+  ids.forEach((id, index) => {
+    const row = db.documents.find((d) => d.id === id);
+    if (row) row.sort = index;
+  });
+  recordAudit(actor, 'document.reorder', 'documents', null);
+  // The API's handler returns void: 200 with an empty body.
+  res.writeHead(200);
+  res.end();
+});
+on('GET', '/admin/documents/sections', (req, res) => {
+  requireAuth(req);
+  sendJson(res, 200, DOC_SECTIONS.map((section) => ({ ...sectionPage(section), hasSummary: SUMMARY_SECTIONS.includes(section) })));
+});
+on('PUT', '/admin/documents/sections/:section', (req, res, { params, body }) => {
+  const actor = requireAuth(req);
+  const { section } = params;
+  assertDocSection(section);
+  if (!SUMMARY_SECTIONS.includes(section)) throw new ApiError(400, 'SECTION_HAS_NO_SUMMARY', `The ${section} page has no figures panel`);
+  const figures = Array.isArray(body?.figures) ? body.figures : null;
+  if (typeof body?.showSummary !== 'boolean' || !figures || figures.length > 6) {
+    throw new ApiError(400, 'VALIDATION_FAILED', 'Validation failed', { fields: { figures: 'figures must contain no more than 6 elements' } });
+  }
+  const blank = (v) => (typeof v === 'string' && v.trim() ? v.trim() : null);
+  for (const f of figures) {
+    if (!blank(f?.value) || !blank(f?.labelAr) || f.value.trim().length > 20 || f.labelAr.trim().length > 60) {
+      throw new ApiError(400, 'VALIDATION_FAILED', 'Validation failed', { fields: { figures: 'each figure needs a value (≤ 20) and an Arabic label (≤ 60)' } });
+    }
+  }
+  if (body.showSummary && figures.length === 0 && section !== 'reports') {
+    throw new ApiError(400, 'SUMMARY_FIGURES_REQUIRED', 'A shown figures panel needs at least one figure', { fields: { figures: 'at least one figure is required while the panel is shown' } });
+  }
+  db.documentSectionPages[section] = {
+    showSummary: body.showSummary,
+    summaryTitleAr: blank(body.summaryTitleAr),
+    summaryTitleEn: blank(body.summaryTitleEn),
+    figures: figures.map((f) => ({ value: f.value.trim(), labelAr: f.labelAr.trim(), labelEn: blank(f.labelEn) })),
+  };
+  recordAudit(actor, 'document.section_page.update', 'documents', section);
+  sendJson(res, 200, { ...sectionPage(section), hasSummary: true });
+});
+
 standardFive('documents', db.documents, {
+  listFilter: (row, query) => {
+    if (query.section !== undefined) assertDocSection(query.section);
+    return !query.section || row.section === query.section;
+  },
   // documents.mapper.ts deliberately does NOT embed a full AssetRef — it flattens just the two
   // fields a download row needs off the joined asset, to avoid a second request. This stub used
   // to return a `file` object the real API never sends, which is exactly the kind of drift that

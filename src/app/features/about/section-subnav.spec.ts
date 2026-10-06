@@ -8,7 +8,11 @@ import { SectionSubnav } from './section-subnav';
 describe('SectionSubnav', () => {
   function render(group: 'about' | 'governance') {
     TestBed.configureTestingModule({
-      providers: [provideZonelessChangeDetection(), provideRouter([]), { provide: LOCALE_ID, useValue: 'ar' }],
+      providers: [
+        provideZonelessChangeDetection(),
+        provideRouter([]),
+        { provide: LOCALE_ID, useValue: 'ar' },
+      ],
     });
     const fixture = TestBed.createComponent(SectionSubnav);
     fixture.componentRef.setInput('group', group);
