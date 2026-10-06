@@ -128,55 +128,12 @@
 
       <!-- Not in the prototype's editor, but backed by the API's `figures` field and rendered on
            the public program page — kept, spanning both columns like the other wide blocks. -->
-      <div class="full figures">
-        <div class="figures-head">
-        <span class="thumb-label">{{ i18n.pick('أرقام مميزة', 'Highlight figures') }}</span>
-        @if (model().figures.length < 6) {
-          <ta-button type="button" variant="ghost" size="sm" (click)="addFigure()">+ {{ i18n.pick('إضافة رقم', 'Add figure') }}</ta-button>
-        }
-      </div>
-      @for (fig of model().figures; track $index) {
-        <div class="figure-row">
-          <label class="visually-hidden" [for]="'fig-value-' + $index">
-            {{ i18n.pick('رقم مميز ' + ($index + 1) + ' — القيمة', 'Figure ' + ($index + 1) + ' — value') }}
-          </label>
-          <input
-            [id]="'fig-value-' + $index"
-            type="text"
-            class="figure-input value"
-            [placeholder]="i18n.pick('القيمة، مثل 1,240', 'Value, e.g. 1,240')"
-            [value]="fig.value"
-            (input)="updateFigure($index, { value: $any($event.target).value })"
-          />
-          <label class="visually-hidden" [for]="'fig-label-ar-' + $index">
-            {{ i18n.pick('رقم مميز ' + ($index + 1) + ' — التسمية (عربي)', 'Figure ' + ($index + 1) + ' — label (Arabic)') }}
-          </label>
-          <input
-            [id]="'fig-label-ar-' + $index"
-            type="text"
-            class="figure-input"
-            [placeholder]="i18n.pick('التسمية (عربي)', 'Label (Arabic)')"
-            [value]="fig.labelAr"
-            (input)="updateFigure($index, { labelAr: $any($event.target).value })"
-          />
-          <label class="visually-hidden" [for]="'fig-label-en-' + $index">
-            {{ i18n.pick('رقم مميز ' + ($index + 1) + ' — التسمية (English)', 'Figure ' + ($index + 1) + ' — label (English)') }}
-          </label>
-          <input
-            [id]="'fig-label-en-' + $index"
-            type="text"
-            class="figure-input"
-            dir="ltr"
-            [placeholder]="i18n.pick('التسمية (English)', 'Label (English)')"
-            [value]="fig.labelEn ?? ''"
-            (input)="updateFigure($index, { labelEn: $any($event.target).value })"
-          />
-          <button type="button" class="link-btn danger" (click)="removeFigure($index)">
-            {{ i18n.pick('إزالة', 'Remove') }}
-            <span class="visually-hidden">{{ i18n.pick('رقم مميز ' + ($index + 1), 'figure ' + ($index + 1)) }}</span>
-          </button>
-        </div>
-      }
+      <div class="full">
+        <ta-figures-editor
+          [figures]="model().figures"
+          (figuresChange)="model.set({ ...model(), figures: $event })"
+          [heading]="i18n.pick('أرقام مميزة', 'Highlight figures')"
+        />
       </div>
 
       <!-- One element with expressions, not an @if/@else on `editing()` — see the note on the

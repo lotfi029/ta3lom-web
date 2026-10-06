@@ -11,6 +11,7 @@ import { createDeleteFlow } from '../../../core/delete-flow';
 import { AdminPageHeader } from '../../../shared/ui/admin-page-header/admin-page-header';
 import { AttachmentsPanel } from '../../../shared/ui/attachments-panel/attachments-panel';
 import { Button } from '../../../shared/ui/button/button';
+import { FiguresEditor } from '../../../shared/ui/figures-editor/figures-editor';
 import { DataTable } from '../../../shared/ui/data-table/data-table';
 import { ResourceState } from '../../../shared/ui/resource-state/resource-state';
 import { Dialog } from '../../../shared/ui/dialog/dialog';
@@ -42,7 +43,7 @@ const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
  */
 @Component({
   selector: 'ta-admin-programs',
-  imports: [AdminPageHeader, AttachmentsPanel, Button, DataTable, ResourceState, Dialog, FormField, FormRoot, MarkdownEditor, ReorderList, StatusPill],
+  imports: [AdminPageHeader, AttachmentsPanel, Button, DataTable, ResourceState, Dialog, FiguresEditor, FormField, FormRoot, MarkdownEditor, ReorderList, StatusPill],
   templateUrl: './programs.html',
   styleUrl: './programs.css',
 })
@@ -172,19 +173,6 @@ export class Programs {
   protected clearThumbnail(): void {
     this.thumbnail.set(null);
     this.model.set({ ...this.model(), thumbnailId: null });
-  }
-
-  protected addFigure(): void {
-    this.model.set({ ...this.model(), figures: [...this.model().figures, { value: '', labelAr: '', labelEn: '' }] });
-  }
-
-  protected updateFigure(index: number, patch: Partial<ProgramFigure>): void {
-    const figures = this.model().figures.map((f, i) => (i === index ? { ...f, ...patch } : f));
-    this.model.set({ ...this.model(), figures });
-  }
-
-  protected removeFigure(index: number): void {
-    this.model.set({ ...this.model(), figures: this.model().figures.filter((_, i) => i !== index) });
   }
 
   /** Passed to `<ta-attachments-panel>` — the panel's "Add" needs a real id to attach to, so a

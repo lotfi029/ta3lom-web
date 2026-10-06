@@ -101,43 +101,146 @@
 }
 </ta-dialog>
 
-<ta-resource-state [loading]="data.list.isLoading()" [error]="!!data.list.error()" (retry)="data.list.reload()">
-  <ta-data-table [data]="data.list.value() ?? { items: [], total: 0, page: 1, size: 50 }" [caption]="title" [emptyMessage]="i18n.pick('لا توجد مستندات بعد.', 'No documents yet.')"
-    (pageChange)="data.page.set($event)"
-  >
-  <ng-template #header>
-    <tr>
-      <th>{{ i18n.pick('العنوان', 'Title') }}</th>
-      <th>{{ i18n.pick('القسم', 'Section') }}</th>
-      <th>{{ i18n.pick('الحالة', 'Status') }}</th>
-      <th class="visually-hidden">{{ i18n.pick('إجراءات', 'Actions') }}</th>
-    </tr>
-  </ng-template>
-  <ng-template #row let-doc>
-    <td>
-      <b>{{ doc.titleAr }}</b>
-      <span class="muted">{{ doc.titleEn || i18n.pick('لا يوجد عنوان إنجليزي', 'No English title') }}</span>
-    </td>
-    <td>{{ sectionLabel(doc.section) }}</td>
-    <td>
-      <ta-status-pill [state]="statusFor(doc)" [warningReason]="!doc.assetId ? i18n.pick('بلا ملف', 'No file') : undefined" />
-    </td>
-    <td class="row-actions">
-      <button type="button" class="link-btn" [attr.aria-label]="i18n.pick('تعديل ' + doc.titleAr, 'Edit ' + (doc.titleEn || doc.titleAr))" (click)="startEdit(doc)">
-        {{ i18n.pick('تعديل', 'Edit') }}
-      </button>
-      <button
-        type="button"
-        class="link-btn danger"
-        [attr.aria-label]="i18n.pick('حذف ' + doc.titleAr, 'Delete ' + (doc.titleEn || doc.titleAr))"
-        (click)="requestDelete(doc)"
-      >
-        {{ i18n.pick('حذف', 'Delete') }}
-      </button>
-    </td>
-  </ng-template>
-</ta-data-table>
+<div class="section-picker">
+  <div class="picker-group">
+    <span class="picker-label" aria-hidden="true">{{ i18n.pick('الحوكمة', 'Governance') }}</span>
+    <ta-filter-chips
+      [options]="governanceChips"
+      [active]="data.section()"
+      [allLabel]="null"
+      [ariaLabel]="i18n.pick('أقسام الحوكمة', 'Governance sections')"
+      (categorySelected)="selectSection($event)"
+    />
+  </div>
+  <div class="picker-group">
+    <span class="picker-label" aria-hidden="true">{{ i18n.pick('الإعلام', 'Media') }}</span>
+    <ta-filter-chips
+      [options]="mediaChips"
+      [active]="data.section()"
+      [allLabel]="null"
+      [ariaLabel]="i18n.pick('أقسام الإعلام', 'Media sections')"
+      (categorySelected)="selectSection($event)"
+    />
+  </div>
+</div>
+
+<h2 class="section-title" tabindex="-1" #sectionTitle>{{ activeLabel() }}</h2>
+<!-- A chip swaps the list (and maybe the figures panel) without moving focus; say what changed. -->
+<p class="visually-hidden" role="status" aria-live="polite">{{ sectionStatus() }}</p>
+
+<ta-resource-state [loading]="data.list.isLoading() && !data.list.hasValue()" [error]="!!data.list.error()" (retry)="data.list.reload()">
+  @if ((data.list.value()?.items ?? []).length === 0) {
+    <p class="empty">{{ i18n.pick('لا توجد مستندات في هذا القسم بعد.', 'No documents in this section yet.') }}</p>
+  } @else {
+    <ta-reorder-list
+      [items]="data.list.value()?.items ?? []"
+      [caption]="i18n.pick('ترتيب مستندات ' + activeLabel(), 'Order of ' + activeLabel() + ' documents')"
+      [busy]="reordering()"
+      (reordered)="onReorder($event)"
+    >
+      <ng-template #item let-doc>
+        <span class="doc-row">
+          <span class="doc-title">
+            <b>{{ doc.titleAr }}</b>
+            <span class="muted">{{ doc.titleEn || i18n.pick('لا يوجد عنوان إنجليزي', 'No English title') }}</span>
+          </span>
+          <ta-status-pill [state]="statusFor(doc)" [warningReason]="!doc.assetId ? i18n.pick('بلا ملف', 'No file') : undefined" />
+          <span class="row-actions">
+            <button type="button" class="link-btn" [attr.aria-label]="i18n.pick('تعديل ' + doc.titleAr, 'Edit ' + (doc.titleEn || doc.titleAr))" (click)="startEdit(doc)">
+              {{ i18n.pick('تعديل', 'Edit') }}
+            </button>
+            <button
+              type="button"
+              class="link-btn danger"
+              [attr.aria-label]="i18n.pick('حذف ' + doc.titleAr, 'Delete ' + (doc.titleEn || doc.titleAr))"
+              (click)="requestDelete(doc)"
+            >
+              {{ i18n.pick('حذف', 'Delete') }}
+            </button>
+          </span>
+        </span>
+      </ng-template>
+    </ta-reorder-list>
+  }
 </ta-resource-state>
+
+@if (activePage()?.hasSummary) {
+  <section class="edbox panel" aria-labelledby="panel-title">
+    <h2 class="edbox-title" id="panel-title">{{ i18n.pick('لوحة الأرقام', 'Figures panel') }}</h2>
+    <p class="field-hint" id="panel-hint">
+      {{ i18n.pick('تظهر بجانب قائمة المستندات في صفحة «' + activeLabel() + '».', 'Shown beside the document list on the “' + activeLabel() + '” page.') }}
+    </p>
+    <form class="form edgrid" [formRoot]="panelForm" (submit)="onSavePanel()">
+      @if (panelForm().errors().length > 0) {
+        <p class="form-banner full" role="alert">{{ panelForm().errors()[0].message }}</p>
+      }
+
+      <div class="full">
+        <label class="published-toggle">
+          <input
+            type="checkbox"
+            [formField]="panelForm.showSummary"
+            [attr.aria-describedby]="data.section() === 'reports' ? 'panel-hint panel-fallback-hint' : 'panel-hint'"
+          />
+          {{ i18n.pick('إظهار لوحة الأرقام', 'Show the figures panel') }}
+        </label>
+        @if (data.section() === 'reports') {
+          <p class="field-hint" id="panel-fallback-hint">
+            {{ i18n.pick('إذا لم تُضف أرقامًا يُعرض إجمالي المستفيدين من الإحصاءات تلقائيًا.', 'With no figures added, the beneficiaries total from the statistics is shown automatically.') }}
+          </p>
+        }
+      </div>
+
+      <div class="field">
+        <label for="panel-title-ar">{{ i18n.pick('عنوان اللوحة (عربي)', 'Panel title (Arabic)') }}</label>
+        <input
+          id="panel-title-ar"
+          type="text"
+          placeholder="ملخص الأثر"
+          [formField]="panelForm.summaryTitleAr"
+          [attr.aria-invalid]="!panelForm.summaryTitleAr().valid()"
+          [attr.aria-describedby]="!panelForm.summaryTitleAr().valid() ? 'panel-title-ar-error' : null"
+        />
+        <ul class="field-errors" id="panel-title-ar-error" aria-live="polite">
+          @for (err of panelForm.summaryTitleAr().errors(); track $index) {
+            <li>{{ err.message }}</li>
+          }
+        </ul>
+      </div>
+      <div class="field">
+        <label for="panel-title-en">{{ i18n.pick('عنوان اللوحة (English)', 'Panel title (English)') }}</label>
+        <input
+          id="panel-title-en"
+          type="text"
+          dir="ltr"
+          placeholder="Impact summary"
+          [formField]="panelForm.summaryTitleEn"
+          [attr.aria-invalid]="!panelForm.summaryTitleEn().valid()"
+          [attr.aria-describedby]="!panelForm.summaryTitleEn().valid() ? 'panel-title-en-error' : null"
+        />
+        <ul class="field-errors" id="panel-title-en-error" aria-live="polite">
+          @for (err of panelForm.summaryTitleEn().errors(); track $index) {
+            <li>{{ err.message }}</li>
+          }
+        </ul>
+      </div>
+
+      <div class="full">
+        <ta-figures-editor
+          [figures]="panelModel().figures"
+          (figuresChange)="setFigures($event)"
+          [heading]="i18n.pick('الأرقام', 'Figures')"
+          [movable]="true"
+          [error]="figuresError()"
+        />
+      </div>
+
+      <div class="full edbox-foot">
+        <ta-button type="submit" variant="primary" size="sm" [loading]="panelSaving()">{{ i18n.pick('حفظ اللوحة', 'Save panel') }}</ta-button>
+      </div>
+    </form>
+  </section>
+}
 
 <ta-dialog [open]="deleteTarget() !== null" labelledBy="del-doc-title" (closed)="cancelDelete()">
   @if (deleteTarget(); as target) {

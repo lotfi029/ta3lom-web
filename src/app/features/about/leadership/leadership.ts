@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 import { I18nService } from '../../../core/i18n';
 import { SeoService, SITE_TITLE } from '../../../core/seo.service';
 import { AboutData, LeadershipMember } from '../about.data';
-import { AboutSubnav } from '../about-subnav';
+import { SectionSubnav } from '../section-subnav';
 import { Image } from '../../../shared/ui/image/image';
 import { PageHead } from '../../../shared/ui/page-head/page-head';
 import { Reveal } from '../../../shared/util/reveal.directive';
@@ -14,7 +14,7 @@ import { memberTitle, telHref } from './leadership.util';
 
 @Component({
   selector: 'ta-leadership',
-  imports: [AboutSubnav, Image, NgTemplateOutlet, OrgChart, PageHead, Reveal, RouterLink],
+  imports: [SectionSubnav, Image, NgTemplateOutlet, OrgChart, PageHead, Reveal, RouterLink],
   templateUrl: './leadership.html',
   styleUrl: './leadership.css',
 })

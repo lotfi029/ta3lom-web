@@ -6,7 +6,7 @@ import { Dialog } from '../../../shared/ui/dialog/dialog';
 import { Image } from '../../../shared/ui/image/image';
 import { PageHead } from '../../../shared/ui/page-head/page-head';
 import { Reveal } from '../../../shared/util/reveal.directive';
-import { AboutSubnav } from '../about-subnav';
+import { SectionSubnav } from '../section-subnav';
 import { License, LicensingData } from './licensing.data';
 
 /**
@@ -16,7 +16,7 @@ import { License, LicensingData } from './licensing.data';
  */
 @Component({
   selector: 'ta-licensing',
-  imports: [AboutSubnav, Dialog, Image, PageHead, Reveal],
+  imports: [SectionSubnav, Dialog, Image, PageHead, Reveal],
   templateUrl: './licensing.html',
   styleUrl: './licensing.css',
 })

@@ -35,13 +35,12 @@ describe('OrgChart', () => {
     expect(el.querySelector('[aria-hidden="true"]')).toBeNull();
   });
 
-  it('names the tree by its caption; not a tab stop unless it actually scrolls', () => {
+  it('names the tree by its caption; never a scroll region (CR-02: the chart fits its column)', () => {
     const el = render(FOREST);
     const tree = el.querySelector('ul.forest') as HTMLElement;
     const caption = el.querySelector(`#${tree.getAttribute('aria-labelledby')}`) as HTMLElement;
     expect(caption.classList).toContain('visually-hidden');
     expect(caption.textContent).toContain('الهيكل التنظيمي');
-    // jsdom has no layout, so nothing overflows: no tabindex, no region.
     const scroller = el.querySelector('.scroller') as HTMLElement;
     expect(scroller.hasAttribute('tabindex')).toBe(false);
     expect(scroller.hasAttribute('role')).toBe(false);
@@ -59,6 +58,16 @@ describe('OrgChart', () => {
   it('English labels fall back to Arabic', () => {
     const el = render(FOREST, 'en');
     expect(Array.from(el.querySelectorAll('.box-label')).map((n) => n.textContent)).toEqual(['Chair', 'نائب مجلس الإدارة', 'Board members']);
+  });
+
+  it('marks branches whose children are all leaves — stacked vertically in compact mode', () => {
+    const el = render([
+      { id: 'root', label: { ar: 'الجمعية العمومية', en: null }, tone: 'neutral', children: FOREST },
+    ]);
+    const lists = el.querySelectorAll('ul.tree:not(.forest)');
+    // root → chair is not a leaf branch (chair has children); chair → vice/members is.
+    expect(lists[0].classList).not.toContain('leaves');
+    expect(lists[1].classList).toContain('leaves');
   });
 
   it('renders nothing for an empty forest', () => {

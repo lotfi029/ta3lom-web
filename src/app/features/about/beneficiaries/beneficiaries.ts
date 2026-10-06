@@ -13,7 +13,7 @@ import { Stat } from '../../../shared/ui/stat/stat';
 import { VideoModal } from '../../../shared/ui/video-modal/video-modal';
 import { Reveal } from '../../../shared/util/reveal.directive';
 import { AboutData } from '../about.data';
-import { AboutSubnav } from '../about-subnav';
+import { SectionSubnav } from '../section-subnav';
 import { BeneficiariesData, FeedbackFilter, FeedbackKind } from './beneficiaries.data';
 
 /**
@@ -30,7 +30,7 @@ import { BeneficiariesData, FeedbackFilter, FeedbackKind } from './beneficiaries
  */
 @Component({
   selector: 'ta-beneficiaries',
-  imports: [AboutSubnav, Button, Dialog, FeedbackCard, FilterChips, Image, PageHead, Reveal, Stat, VideoModal],
+  imports: [SectionSubnav, Button, Dialog, FeedbackCard, FilterChips, Image, PageHead, Reveal, Stat, VideoModal],
   templateUrl: './beneficiaries.html',
   styleUrl: './beneficiaries.css',
 })

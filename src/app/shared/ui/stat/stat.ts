@@ -3,6 +3,10 @@ import { Component, DestroyRef, ElementRef, afterNextRender, inject, input, sign
 /**
  * Counts up from 0 to `value` once the element scrolls into view, then stops — never
  * repeats. Static (jumps straight to the final value) under prefers-reduced-motion.
+ *
+ * Or, with `text`, shows an editor-managed figure exactly as typed ("43K", "81٪") — no count-up.
+ * Those strings are never parsed into numbers: "43K" is not 43, and guessing would misreport a
+ * licensed non-profit's figures.
  */
 @Component({
   selector: 'ta-stat',
@@ -10,7 +14,9 @@ import { Component, DestroyRef, ElementRef, afterNextRender, inject, input, sign
   styleUrl: './stat.css',
 })
 export class Stat {
-  readonly value = input.required<number>();
+  readonly value = input<number>(0);
+  /** A managed figure shown as-is; when set, `value` and the count-up are ignored. */
+  readonly text = input<string | null>(null);
   readonly label = input.required<string>();
   readonly suffix = input('');
   readonly duration = input(1200);
@@ -29,6 +35,7 @@ export class Stat {
   }
 
   private observe(): void {
+    if (this.text() !== null) return;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       this.display.set(this.value());
       return;

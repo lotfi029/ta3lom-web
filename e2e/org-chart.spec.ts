@@ -1,4 +1,28 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+
+/**
+ * Opens the page with the chart in its FINAL position, for tests that measure boxes once. Two
+ * things used to move it under the measurement, and showed up only under full-suite load:
+ *  - after hydration, refreshAfterHydration() reloads /job-titles/chart and the answer re-renders
+ *    the chart, so an element read before it lands can be detached — networkidle waits for it
+ *    (as membership.spec.ts does);
+ *  - the chart's taReveal slides it 28px over 0.8s once scrolled into view, so two boxes read a
+ *    moment apart came from different frames — reduced motion, which the directive honours by not
+ *    animating at all (non-negotiable #8), takes the animation out of a layout test.
+ */
+async function settledChart(page: Page, path: string) {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(path, { waitUntil: 'networkidle' });
+  await page.locator('ta-org-chart').scrollIntoViewIfNeeded();
+}
+
+/** Every rect read in one evaluate, i.e. from the same frame. */
+function boxRects(page: Page, labels: readonly string[]) {
+  return page.evaluate((wanted) => {
+    const boxes = [...document.querySelectorAll('ta-org-chart .box')];
+    return wanted.map((text) => boxes.find((b) => b.textContent?.includes(text))!.getBoundingClientRect().toJSON() as DOMRect);
+  }, labels);
+}
 
 /**
  * CR-01 FE-5, public: the job-title chart on /about/leadership against the stub's seed — the
@@ -23,13 +47,14 @@ test.describe('CR-01 FE-5 org chart', () => {
       ['ar', 'نائب مجلس الإدارة', 'أعضاء مجلس الإدارة'],
       ['en', 'Vice Chair', 'Board members'],
     ] as const) {
-      await page.goto(`/${locale}/about/leadership`);
-      const chart = page.locator('ta-org-chart');
-      await chart.scrollIntoViewIfNeeded();
-      const a = await chart.locator('.box').filter({ hasText: vice }).boundingBox();
-      const b = await chart.locator('.box').filter({ hasText: members }).boundingBox();
-      if (locale === 'ar') expect(a!.x).toBeGreaterThan(b!.x);
-      else expect(a!.x).toBeLessThan(b!.x);
+      // 1440px: wide enough for the FULL tree (CR-02 F10). Narrower, the compact layout stacks the
+      // last level vertically, and siblings that are all leaves share an x — this test would then
+      // compare nothing.
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await settledChart(page, `/${locale}/about/leadership`);
+      const [a, b] = await boxRects(page, [vice, members]);
+      if (locale === 'ar') expect(a.x).toBeGreaterThan(b.x);
+      else expect(a.x).toBeLessThan(b.x);
     }
   });
 
@@ -41,12 +66,50 @@ test.describe('CR-01 FE-5 org chart', () => {
 
   test('at 320px the chart is a vertical tree and nothing scrolls sideways', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 800 });
-    await page.goto('/ar/about/leadership');
-    await page.locator('ta-org-chart').scrollIntoViewIfNeeded();
+    await settledChart(page, '/ar/about/leadership');
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow).toBe(0);
-    const chair = await page.locator('ta-org-chart .box').first().boundingBox();
-    const vice = await page.locator('ta-org-chart .box').nth(1).boundingBox();
-    expect(vice!.y).toBeGreaterThan(chair!.y + chair!.height - 1);
+    const [chair, vice] = await page.evaluate(() =>
+      [...document.querySelectorAll('ta-org-chart .box')].slice(0, 2).map((el) => el.getBoundingClientRect().toJSON() as DOMRect),
+    );
+    expect(vice.y).toBeGreaterThan(chair.y + chair.height - 1);
   });
+
+  // CR-02 F10: the whole structure is visible at every width — scaled, compacted or vertical, but
+  // never scrolled sideways, neither the page nor the chart's own box.
+  for (const locale of ['ar', 'en'] as const) {
+    for (const width of [1440, 1100, 820, 375, 320]) {
+      test(`${locale} @${width}px: no horizontal scroll on the page or in the chart`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 900 });
+        await settledChart(page, `/${locale}/about/leadership`);
+        // The fit is applied one animation frame after layout (org-chart.ts measure()), so poll.
+        await expect(page.locator('ta-org-chart .scroller')).toHaveClass(/fitted/);
+        await expect
+          .poll(() =>
+            page.evaluate(() => {
+              const scroller = document.querySelector<HTMLElement>('ta-org-chart .scroller')!;
+              const doc = document.documentElement;
+              return Math.max(doc.scrollWidth - doc.clientWidth, scroller.scrollWidth - scroller.clientWidth);
+            }),
+          )
+          .toBeLessThanOrEqual(0);
+      });
+    }
+  }
+
+  // Regression (CI on PR #28): responsive.spec resizes and reads scrollWidth in the SAME moment. The
+  // fit (scale) is applied one animation frame after a resize, so the chart must stay contained
+  // during that frame too — read immediately, no poll, no wait.
+  for (const [locale, from, to] of [
+    ['ar', 430, 768],
+    ['en', 430, 1024],
+  ] as const) {
+    test(`${locale}: resizing ${from}→${to}px never widens the page, not even for one frame`, async ({ page }) => {
+      await page.setViewportSize({ width: from, height: 900 });
+      await settledChart(page, `/${locale}/about/leadership`);
+      await page.setViewportSize({ width: to, height: 900 });
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      expect(overflow).toBeLessThanOrEqual(1);
+    });
+  }
 });

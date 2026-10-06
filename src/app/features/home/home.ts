@@ -35,8 +35,8 @@ export class Home {
   private readonly router = inject(Router);
 
   protected readonly logoAlt = this.i18n.pick('شعار جمعية التعلم الإلكتروني', 'E-Learning Association logo');
-  protected readonly leadStart = this.i18n.pick('فكرتك تتعلّم.', 'Your idea, learning.');
-  protected readonly leadAccent = this.i18n.pick('بكل بساطة.', 'Made simple.');
+  protected readonly leadStart = this.i18n.pick('تعلّم', 'Learn');
+  protected readonly leadAccent = this.i18n.pick('ذاتيًا.', 'on your own.');
   protected readonly lede = this.i18n.pick(
     'جمعية تعليمية ملتزمة بتحسين التعليم وتمكين كل فرد من تحقيق إمكانياته الكاملة. نعمل على توفير الفرص التعليمية للجميع، بغض النظر عن الخلفية أو الظروف الاجتماعية. نحن نؤمن بقيم العدالة والتعاون والاحترام والابتكار. من خلال برامجنا ومبادراتنا، نسعى لبناء مجتمع متعلم ومزدهر.',
     'An educational association committed to improving education and empowering every individual to reach their full potential. We work to provide educational opportunities for everyone, regardless of background or social circumstances. We believe in justice, collaboration, respect and innovation. Through our programs and initiatives, we strive to build an educated, thriving community.',

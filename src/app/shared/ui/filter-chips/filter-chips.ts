@@ -18,7 +18,8 @@ export interface FilterChipOption {
 export class FilterChips {
   readonly options = input.required<FilterChipOption[]>();
   readonly active = input.required<string>();
-  readonly allLabel = input.required<string>();
+  /** The leading "all" chip; null leaves it out (the admin's section picker has no "all"). */
+  readonly allLabel = input.required<string | null>();
   readonly ariaLabel = input.required<string>();
   readonly categorySelected = output<string>();
 }

@@ -9,7 +9,7 @@ import { Image } from '../../../shared/ui/image/image';
 import { PageHead } from '../../../shared/ui/page-head/page-head';
 import { Reveal } from '../../../shared/util/reveal.directive';
 import { avatarInitial } from '../../../shared/util/avatar-initial';
-import { AboutSubnav } from '../about-subnav';
+import { SectionSubnav } from '../section-subnav';
 import { WebsiteCard, WebsitesData } from './websites.data';
 
 /**
@@ -24,7 +24,7 @@ import { WebsiteCard, WebsitesData } from './websites.data';
  */
 @Component({
   selector: 'ta-websites',
-  imports: [FilterChips, Image, PageHead, Reveal, AboutSubnav],
+  imports: [FilterChips, Image, PageHead, Reveal, SectionSubnav],
   templateUrl: './websites.html',
   styleUrl: './websites.css',
 })

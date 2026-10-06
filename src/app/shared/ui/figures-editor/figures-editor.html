@@ -1,0 +1,85 @@
+<span class="visually-hidden" role="status" aria-live="polite">{{ announcement() }}</span>
+<div
+  class="figures"
+  role="group"
+  [attr.aria-labelledby]="uid + '-head'"
+  [attr.aria-describedby]="error() ? uid + '-error' : null"
+>
+  <div class="figures-head">
+    <span class="thumb-label" [id]="uid + '-head'">{{ heading() }}</span>
+    @if (figures().length < max()) {
+      <ta-button type="button" variant="ghost" size="sm" (click)="add()"
+        >+ {{ i18n.pick('إضافة رقم', 'Add figure') }}</ta-button
+      >
+    }
+  </div>
+  @for (fig of figures(); track $index) {
+    <div class="figure-row">
+      <label class="visually-hidden" [for]="uid + '-value-' + $index">{{
+        label($index, 'القيمة', 'value')
+      }}</label>
+      <input
+        [id]="uid + '-value-' + $index"
+        type="text"
+        class="figure-input value"
+        dir="ltr"
+        maxlength="20"
+        [attr.aria-invalid]="invalid(fig) || null"
+        [attr.aria-describedby]="invalid(fig) ? uid + '-error' : null"
+        [placeholder]="i18n.pick('القيمة، مثل 1,240', 'Value, e.g. 1,240')"
+        [value]="fig.value"
+        (input)="update($index, { value: $any($event.target).value })"
+      />
+      <label class="visually-hidden" [for]="uid + '-label-ar-' + $index">{{
+        label($index, 'التسمية (عربي)', 'label (Arabic)')
+      }}</label>
+      <input
+        [id]="uid + '-label-ar-' + $index"
+        type="text"
+        class="figure-input"
+        maxlength="60"
+        [attr.aria-invalid]="invalid(fig) || null"
+        [attr.aria-describedby]="invalid(fig) ? uid + '-error' : null"
+        [placeholder]="i18n.pick('التسمية (عربي)', 'Label (Arabic)')"
+        [value]="fig.labelAr"
+        (input)="update($index, { labelAr: $any($event.target).value })"
+      />
+      <label class="visually-hidden" [for]="uid + '-label-en-' + $index">{{
+        label($index, 'التسمية (English)', 'label (English)')
+      }}</label>
+      <input
+        [id]="uid + '-label-en-' + $index"
+        type="text"
+        class="figure-input"
+        dir="ltr"
+        maxlength="60"
+        [placeholder]="i18n.pick('التسمية (English)', 'Label (English)')"
+        [value]="fig.labelEn ?? ''"
+        (input)="update($index, { labelEn: $any($event.target).value })"
+      />
+      @if (movable()) {
+        <button type="button" class="link-btn" [id]="uid + '-up-' + $index" [attr.aria-disabled]="$first || null" (click)="move($index, -1)">
+          {{ i18n.pick('أعلى', 'Up') }}
+          <span class="visually-hidden">{{
+            i18n.pick('الرقم ' + ($index + 1), 'figure ' + ($index + 1))
+          }}</span>
+        </button>
+        <button type="button" class="link-btn" [id]="uid + '-down-' + $index" [attr.aria-disabled]="$last || null" (click)="move($index, 1)">
+          {{ i18n.pick('أسفل', 'Down') }}
+          <span class="visually-hidden">{{
+            i18n.pick('الرقم ' + ($index + 1), 'figure ' + ($index + 1))
+          }}</span>
+        </button>
+      }
+      <button type="button" class="link-btn danger" [id]="uid + '-remove-' + $index" (click)="remove($index)">
+        {{ i18n.pick('إزالة', 'Remove') }}
+        <span class="visually-hidden">{{
+          i18n.pick('الرقم ' + ($index + 1), 'figure ' + ($index + 1))
+        }}</span>
+      </button>
+    </div>
+  }
+  @if (error(); as message) {
+    <p class="field-errors" [id]="uid + '-error'" role="alert">{{ message }}</p>
+  }
+</div>

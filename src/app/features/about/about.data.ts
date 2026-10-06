@@ -1,6 +1,8 @@
 import { httpResource } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { API_URL } from '../../core/api.token';
+import type { Schemas } from '../../core/api-schemas';
+import type { DocumentSection } from '../../core/site-sections';
 import { refreshAfterHydration } from '../../core/refresh-after-hydration';
 import { Locale, pick } from '../../core/i18n';
 import { PagedData } from '../../core/paged-data';
@@ -14,7 +16,11 @@ export interface AssetRef {
   altEn: string | null;
 }
 
-export type DocumentSection = 'governance' | 'reports' | 'assembly' | 'press';
+export type { DocumentSection };
+
+/** CR-02 — a documents page's managed figures panel (`GET /documents/sections/:section`). */
+export type SectionPage = Schemas['SectionPageDto'];
+export type SectionFigure = Schemas['SectionPageFigureDto'];
 
 export interface DocumentItem {
   id: string;
@@ -118,16 +124,10 @@ export class AboutData {
   readonly governanceDocs = httpResource<PagedData<DocumentItem>>(
     () => `${this.api}/documents?section=governance&size=100`,
   );
-  readonly reportsDocs = httpResource<PagedData<DocumentItem>>(
-    () => `${this.api}/documents?section=reports&size=100`,
-  );
-  readonly assemblyDocs = httpResource<PagedData<DocumentItem>>(
-    () => `${this.api}/documents?section=assembly&size=100`,
-  );
 
   readonly settings = httpResource<SettingsMap>(() => `${this.api}/settings`);
 
-  /** Feeds the beneficiaries total on /about/reports and /about/beneficiaries. Declared here,
+  /** Feeds the beneficiaries total on /about/reports (the panel's fallback) and /about/beneficiaries. Declared here,
    *  and `StatItem` re-declared above, rather than imported from features/home: nothing may
    *  import from `features` (the boundaries rule in CLAUDE.md), and the same six fields already
    *  appear in two feature services for that reason — see media.data.ts's docMeta note. */
@@ -143,8 +143,6 @@ export class AboutData {
   constructor() {
     refreshAfterHydration(
       this.governanceDocs,
-      this.reportsDocs,
-      this.assemblyDocs,
       this.settings,
       this.stats,
       this.aboutItems,
@@ -155,6 +153,17 @@ export class AboutData {
 
   documentFileUrl(id: string): string {
     return `${this.api}/documents/${id}/file`;
+  }
+
+  /** CR-02 — one documents section, for the generic documents page. Created per page by the
+   *  component (which registers it with `refreshAfterHydration`), like `leaderDetail` below. */
+  sectionDocs(section: DocumentSection) {
+    return httpResource<PagedData<DocumentItem>>(() => `${this.api}/documents?section=${section}&size=100`);
+  }
+
+  /** CR-02 — that section's figures panel. The API answers defaults for a section never configured. */
+  sectionPage(section: DocumentSection) {
+    return httpResource<SectionPage>(() => `${this.api}/documents/sections/${section}`);
   }
 
   /** One leadership member, for their profile page. Keyed on the uuid because a member carries no

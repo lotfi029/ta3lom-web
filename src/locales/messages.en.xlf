@@ -57,10 +57,19 @@
         <source>أقسام من نحن</source>
         <target>About sections</target>
         <context-group purpose="location">
-          <context context-type="sourcefile">src/app/features/about/about-subnav.html</context>
-          <context context-type="linenumber">1</context>
+          <context context-type="sourcefile">src/app/features/about/section-subnav.html</context>
+          <context context-type="linenumber">6</context>
         </context-group>
         <note priority="1" from="description">About section subnav landmark label</note>
+      </trans-unit>
+      <trans-unit id="governanceSubnavLabel" datatype="html">
+        <source>أقسام الحوكمة</source>
+        <target>Governance sections</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/features/about/section-subnav.html</context>
+          <context context-type="linenumber">2</context>
+        </context-group>
+        <note priority="1" from="description">Governance section subnav landmark label</note>
       </trans-unit>
       <trans-unit id="involveSubnavLabel" datatype="html">
         <source>أقسام شارك معنا</source>
