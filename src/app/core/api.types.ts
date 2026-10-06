@@ -612,6 +612,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/documents/sections/{section}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["DocumentsController_section"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/documents/{id}/file": {
         parameters: {
             query?: never;
@@ -658,6 +674,38 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["DocumentsAdminController_reorder"];
+        trace?: never;
+    };
+    "/admin/documents/sections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["DocumentsAdminController_sections"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/documents/sections/{section}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["DocumentsAdminController_updateSection"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/admin/documents/{id}": {
@@ -1994,9 +2042,23 @@ export interface components {
             thumbnailId?: string | null;
             published?: boolean;
         };
+        SectionPageFigureDto: {
+            value: string;
+            labelAr: string;
+            labelEn: string | null;
+        };
+        SectionPageDto: {
+            /** @enum {string} */
+            section: "governance" | "reports" | "assembly" | "press" | "strategic_plan" | "operational_plan" | "project_reports" | "committees" | "committee_decisions";
+            /** @description false → no panel on the page, even on reports (public responses then carry null titles and no figures). true with figures → show them. true with no figures (reports only) → the web shows the stats total. */
+            showSummary: boolean;
+            summaryTitleAr: string | null;
+            summaryTitleEn: string | null;
+            figures: components["schemas"]["SectionPageFigureDto"][];
+        };
         CreateDocumentDto: {
             /** @enum {string} */
-            section: "governance" | "reports" | "assembly" | "press";
+            section: "governance" | "reports" | "assembly" | "press" | "strategic_plan" | "operational_plan" | "project_reports" | "committees" | "committee_decisions";
             titleAr: string;
             titleEn?: string;
             metaAr?: string;
@@ -2005,9 +2067,36 @@ export interface components {
             assetId?: string | null;
             published?: boolean;
         };
+        ReorderDocumentsDto: {
+            ids: string[];
+            /** @enum {string} */
+            section: "governance" | "reports" | "assembly" | "press" | "strategic_plan" | "operational_plan" | "project_reports" | "committees" | "committee_decisions";
+        };
+        AdminSectionPageDto: {
+            /** @enum {string} */
+            section: "governance" | "reports" | "assembly" | "press" | "strategic_plan" | "operational_plan" | "project_reports" | "committees" | "committee_decisions";
+            /** @description false → no panel on the page, even on reports (public responses then carry null titles and no figures). true with figures → show them. true with no figures (reports only) → the web shows the stats total. */
+            showSummary: boolean;
+            summaryTitleAr: string | null;
+            summaryTitleEn: string | null;
+            figures: components["schemas"]["SectionPageFigureDto"][];
+            /** @description Whether this section may have a figures panel at all. */
+            hasSummary: boolean;
+        };
+        SectionFigureDto: {
+            value: string;
+            labelAr: string;
+            labelEn?: string | null;
+        };
+        UpdateSectionPageDto: {
+            showSummary: boolean;
+            summaryTitleAr?: string | null;
+            summaryTitleEn?: string | null;
+            figures: components["schemas"]["SectionFigureDto"][];
+        };
         UpdateDocumentDto: {
             /** @enum {string} */
-            section?: "governance" | "reports" | "assembly" | "press";
+            section?: "governance" | "reports" | "assembly" | "press" | "strategic_plan" | "operational_plan" | "project_reports" | "committees" | "committee_decisions";
             titleAr?: string;
             titleEn?: string;
             metaAr?: string;
@@ -4019,7 +4108,7 @@ export interface operations {
             query?: {
                 page?: components["schemas"]["Object"];
                 size?: components["schemas"]["Object"];
-                section?: "governance" | "reports" | "assembly" | "press";
+                section?: "governance" | "reports" | "assembly" | "press" | "strategic_plan" | "operational_plan" | "project_reports" | "committees" | "committee_decisions";
                 published?: boolean;
             };
             header?: never;
@@ -4033,6 +4122,27 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    DocumentsController_section: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                section: "governance" | "reports" | "assembly" | "press" | "strategic_plan" | "operational_plan" | "project_reports" | "committees" | "committee_decisions";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SectionPageDto"];
+                };
             };
         };
     };
@@ -4059,8 +4169,8 @@ export interface operations {
         parameters: {
             query?: {
                 page?: components["schemas"]["Object"];
-                size?: components["schemas"]["Object"];
-                section?: "governance" | "reports" | "assembly" | "press";
+                size?: number;
+                section?: "governance" | "reports" | "assembly" | "press" | "strategic_plan" | "operational_plan" | "project_reports" | "committees" | "committee_decisions";
                 published?: boolean;
             };
             header?: never;
@@ -4109,7 +4219,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ReorderDto"];
+                "application/json": components["schemas"]["ReorderDocumentsDto"];
             };
         };
         responses: {
@@ -4118,6 +4228,50 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    DocumentsAdminController_sections: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminSectionPageDto"][];
+                };
+            };
+        };
+    };
+    DocumentsAdminController_updateSection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                section: "governance" | "reports" | "assembly" | "press" | "strategic_plan" | "operational_plan" | "project_reports" | "committees" | "committee_decisions";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateSectionPageDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminSectionPageDto"];
+                };
             };
         };
     };
