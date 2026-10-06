@@ -90,9 +90,15 @@
     padding-block: var(--space-2) var(--space-4);
   }
 
-  /* Fitted: never scrolls. The tree is scaled into the column by org-chart.ts (--oc-scale). */
+  /* Fitted: never scrolls. The tree is scaled into the column by org-chart.ts (--oc-scale).
+     `clip`, not `visible`, on the inline axis: the scale is re-measured one animation frame AFTER a
+     resize, and in that frame the unscaled max-content tree would widen the whole page (CI caught
+     it at 768 and 1024px). `clip` contains it without making a scroll container — no scrollbar, no
+     tab stop — and the margin keeps the outer boxes' shadows. The block axis stays visible for the
+     scaled tree's negative margin. */
   .scroller.fitted {
-    overflow: visible;
+    overflow: clip visible;
+    overflow-clip-margin: var(--space-2);
   }
 
   .forest {

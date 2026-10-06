@@ -96,4 +96,20 @@ test.describe('CR-01 FE-5 org chart', () => {
       });
     }
   }
+
+  // Regression (CI on PR #28): responsive.spec resizes and reads scrollWidth in the SAME moment. The
+  // fit (scale) is applied one animation frame after a resize, so the chart must stay contained
+  // during that frame too — read immediately, no poll, no wait.
+  for (const [locale, from, to] of [
+    ['ar', 430, 768],
+    ['en', 430, 1024],
+  ] as const) {
+    test(`${locale}: resizing ${from}→${to}px never widens the page, not even for one frame`, async ({ page }) => {
+      await page.setViewportSize({ width: from, height: 900 });
+      await settledChart(page, `/${locale}/about/leadership`);
+      await page.setViewportSize({ width: to, height: 900 });
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      expect(overflow).toBeLessThanOrEqual(1);
+    });
+  }
 });
