@@ -1,15 +1,16 @@
 @if (!empty()) {
   <p class="visually-hidden" [id]="captionId">{{ caption() }}</p>
-  <!-- Focusable (and a named region) only while the tree is wider than its column, so a keyboard
-       user can scroll it; otherwise the list is labelled by the caption directly. -->
-  <div
-    #scroller
-    class="scroller"
-    [attr.tabindex]="scrollable() ? 0 : null"
-    [attr.role]="scrollable() ? 'region' : null"
-    [attr.aria-labelledby]="scrollable() ? captionId : null"
-  >
-    <ul class="tree forest" role="list" [attr.aria-labelledby]="captionId">
+  <!-- Never a scroll region once fitted (CR-02): the whole tree is scaled into its column, compacted, or
+       drawn vertically when scaling would make it too small to read. -->
+  <div #scroller class="scroller" [class.fitted]="fitted()" [class.compact]="compact()" [class.as-list]="asList()">
+    <ul
+      #forest
+      class="tree forest"
+      role="list"
+      [attr.aria-labelledby]="captionId"
+      [style.--oc-scale]="scale()"
+      [style.margin-block-end.px]="collapse()"
+    >
       <ng-container [ngTemplateOutlet]="branch" [ngTemplateOutletContext]="{ $implicit: nodes() }" />
     </ul>
   </div>
@@ -29,7 +30,7 @@
         }
       </div>
       @if (node.children.length > 0) {
-        <ul class="tree" role="list" [attr.aria-label]="under(node)">
+        <ul class="tree" role="list" [class.leaves]="onlyLeaves(node)" [attr.aria-label]="under(node)">
           <ng-container [ngTemplateOutlet]="branch" [ngTemplateOutletContext]="{ $implicit: node.children }" />
         </ul>
       }
