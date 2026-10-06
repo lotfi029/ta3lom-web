@@ -4,7 +4,7 @@ import { PagesData } from '../../../core/pages.data';
 import { refreshAfterHydration } from '../../../core/refresh-after-hydration';
 import { SeoService, SITE_TITLE } from '../../../core/seo.service';
 import { AboutData, AboutItemKind } from '../about.data';
-import { AboutSubnav } from '../about-subnav';
+import { SectionSubnav } from '../section-subnav';
 import { Button } from '../../../shared/ui/button/button';
 import { Card } from '../../../shared/ui/card/card';
 import { PageHead } from '../../../shared/ui/page-head/page-head';
@@ -17,7 +17,7 @@ interface AboutEntry {
 
 @Component({
   selector: 'ta-identity',
-  imports: [AboutSubnav, Button, Card, PageHead, Reveal],
+  imports: [SectionSubnav, Button, Card, PageHead, Reveal],
   templateUrl: './identity.html',
   styleUrl: './identity.css',
 })

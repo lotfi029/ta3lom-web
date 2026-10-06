@@ -1,4 +1,5 @@
 import { I18nService } from '../core/i18n';
+import { ABOUT_GROUP, ABOUT_LINKS, GOVERNANCE_GROUP, GOVERNANCE_SECTIONS } from '../core/site-sections';
 
 export interface NavLink {
   label: string;
@@ -18,38 +19,28 @@ export function buildNavGroups(i18n: I18nService): NavGroup[] {
     { id: 'home', label: i18n.pick('الرئيسية', 'Home'), path: '/' },
     {
       id: 'nav-about',
-      label: i18n.pick('من نحن', 'About'),
-      links: [
-        { label: i18n.pick('الهوية والرسالة', 'Identity & mission'), path: '/about/identity' },
-        { label: i18n.pick('الهيكل الإداري', 'Administrative structure'), path: '/about/leadership' },
-        { label: i18n.pick('المواقع المرتبطة', 'Linked websites'), path: '/about/websites' },
-        { label: i18n.pick('التراخيص', 'Licences'), path: '/about/licensing' },
-      ],
+      label: i18n.pick(ABOUT_GROUP.titleAr, ABOUT_GROUP.titleEn),
+      links: ABOUT_LINKS.map((l) => ({ label: i18n.pick(l.titleAr, l.titleEn), path: l.path })),
     },
     /**
-     * The transparency cluster, promoted out of "من نحن" to a top level of its own. The first child
-     * is the section's own page: a dropdown trigger here is a <button>, not a link, so without it
-     * that page would be reachable only through the about sub-nav — the same shape the media
-     * dropdown uses.
+     * Governance (CR-02): the transparency cluster, a top level of its own, every child a
+     * documents page. Both groups come from core/site-sections.ts, which the section sub-navs and
+     * the crumbs read too, so the header and the pages can't disagree about order or names.
      *
-     * That child is labelled "نظرة عامة" and not the section name: giving it the same text as its
-     * own trigger puts two identically-named controls, with different roles and destinations, next
-     * to each other in a screen reader's elements list. The trigger already supplies the context.
+     * The first child is the group's own landing page: a dropdown trigger here is a <button>, not a
+     * link, so without it that page would be reachable only through the sub-nav — the same shape
+     * the media dropdown uses. It is labelled "اللوائح والسياسات", not the group name: two
+     * identically-named controls with different roles and destinations side by side confuse a
+     * screen reader's elements list, and the trigger already supplies the context.
      *
-     * "الهيكل الإداري" now belongs to /about/leadership (see nav-about above); this group carries
-     * its own name, الحوكمة والسياسات, which is what the prototype calls it. Paths never moved —
-     * only labels — because a URL is a contract that sitemap.xml, the prerendered output and any
-     * shared link already depend on.
+     * Paths never moved — only labels — because a URL is a contract that sitemap.xml, the
+     * prerendered output and any shared link already depend on. That's why these pages, and the new
+     * ones, live under /about/* even though they are no longer in the About group.
      */
     {
       id: 'nav-structure',
-      label: i18n.pick('الحوكمة والسياسات', 'Governance & policies'),
-      links: [
-        { label: i18n.pick('نظرة عامة', 'Overview'), path: '/about/governance' },
-        { label: i18n.pick('التقارير المالية', 'Financial reports'), path: '/about/reports' },
-        { label: i18n.pick('الجمعية العمومية', 'General assembly'), path: '/about/assembly' },
-        { label: i18n.pick('المستفيدون', 'Beneficiaries'), path: '/about/beneficiaries' },
-      ],
+      label: i18n.pick(GOVERNANCE_GROUP.titleAr, GOVERNANCE_GROUP.titleEn),
+      links: GOVERNANCE_SECTIONS.map((l) => ({ label: i18n.pick(l.titleAr, l.titleEn), path: l.path })),
     },
     { id: 'programs', label: i18n.pick('البرامج', 'Programs'), path: '/programs' },
     { id: 'videos', label: i18n.pick('الفيديو', 'Videos'), path: '/videos' },

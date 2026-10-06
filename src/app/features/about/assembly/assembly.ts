@@ -4,11 +4,12 @@ import { SeoService, SITE_TITLE } from '../../../core/seo.service';
 import { DocList, DocListItem } from '../../../shared/ui/doc-list/doc-list';
 import { AboutData, docMeta } from '../about.data';
 import { PageHead } from '../../../shared/ui/page-head/page-head';
-import { AboutSubnav } from '../about-subnav';
+import { SectionSubnav } from '../section-subnav';
+import { governanceCrumbs } from '../../../core/site-sections';
 
 @Component({
   selector: 'ta-assembly',
-  imports: [AboutSubnav, DocList, PageHead],
+  imports: [SectionSubnav, DocList, PageHead],
   templateUrl: './assembly.html',
 })
 export class Assembly {
@@ -17,11 +18,7 @@ export class Assembly {
   private readonly seo = inject(SeoService);
 
   protected readonly title = this.i18n.pick('الجمعية العمومية', 'General assembly');
-  protected readonly crumbs = [
-    { label: this.i18n.pick('الرئيسية', 'Home'), path: '/' },
-    { label: this.i18n.pick('من نحن', 'About'), path: '/about/identity' },
-    { label: this.title },
-  ];
+  protected readonly crumbs = governanceCrumbs(this.i18n, this.title);
 
   /** Not rendered — the prototype shows no lede on this page. Kept as the SEO description,
    *  which non-negotiable #4 requires every route to set. */

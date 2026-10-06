@@ -6,11 +6,12 @@ import { PageHead } from '../../../shared/ui/page-head/page-head';
 import { Stat } from '../../../shared/ui/stat/stat';
 import { Reveal } from '../../../shared/util/reveal.directive';
 import { AboutData, docMeta } from '../about.data';
-import { AboutSubnav } from '../about-subnav';
+import { SectionSubnav } from '../section-subnav';
+import { governanceCrumbs } from '../../../core/site-sections';
 
 @Component({
   selector: 'ta-reports',
-  imports: [AboutSubnav, DocList, PageHead, Reveal, Stat],
+  imports: [SectionSubnav, DocList, PageHead, Reveal, Stat],
   templateUrl: './reports.html',
 })
 export class Reports {
@@ -25,11 +26,7 @@ export class Reports {
     'التقارير السنوية والمالية المدققة للجمعية.',
     "The association's annual and audited financial reports.",
   );
-  protected readonly crumbs = [
-    { label: this.i18n.pick('الرئيسية', 'Home'), path: '/' },
-    { label: this.i18n.pick('من نحن', 'About'), path: '/about/identity' },
-    { label: this.title },
-  ];
+  protected readonly crumbs = governanceCrumbs(this.i18n, this.title);
   protected readonly emptyMessage = this.i18n.pick(
     'لا توجد تقارير منشورة في هذا القسم بعد.',
     'No published reports in this section yet.',

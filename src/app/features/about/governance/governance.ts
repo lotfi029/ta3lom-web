@@ -1,15 +1,16 @@
 import { Component, computed, inject } from '@angular/core';
 import { I18nService } from '../../../core/i18n';
+import { governanceCrumbs, sectionDef } from '../../../core/site-sections';
 import { SeoService, SITE_TITLE } from '../../../core/seo.service';
 import { DocList, DocListItem } from '../../../shared/ui/doc-list/doc-list';
 import { AboutData, docMeta } from '../about.data';
-import { AboutSubnav } from '../about-subnav';
+import { SectionSubnav } from '../section-subnav';
 import { PageHead } from '../../../shared/ui/page-head/page-head';
 import { Reveal } from '../../../shared/util/reveal.directive';
 
 @Component({
   selector: 'ta-governance',
-  imports: [AboutSubnav, DocList, PageHead, Reveal],
+  imports: [SectionSubnav, DocList, PageHead, Reveal],
   templateUrl: './governance.html',
   styleUrl: './governance.css',
 })
@@ -18,22 +19,13 @@ export class Governance {
   protected readonly data = inject(AboutData);
   private readonly seo = inject(SeoService);
 
-  protected readonly title = this.i18n.pick('الحوكمة والسياسات', 'Governance & policies');
+  private readonly def = sectionDef('governance')!;
+  protected readonly title = this.i18n.pick(this.def.titleAr, this.def.titleEn);
   /** Not rendered — the prototype shows no lede on this page. Kept as the SEO description,
    *  which non-negotiable #4 requires every route to set. */
-  private readonly metaDescription = this.i18n.pick(
-    'السياسات واللوائح المعتمدة لدى الجمعية.',
-    "The association's approved policies and bylaws.",
-  );
-  protected readonly crumbs = [
-    { label: this.i18n.pick('الرئيسية', 'Home'), path: '/' },
-    { label: this.i18n.pick('من نحن', 'About'), path: '/about/identity' },
-    { label: this.title },
-  ];
-  protected readonly emptyMessage = this.i18n.pick(
-    'لا توجد مستندات منشورة في هذا القسم بعد.',
-    'No published documents in this section yet.',
-  );
+  private readonly metaDescription = this.i18n.pick(this.def.descriptionAr, this.def.descriptionEn);
+  protected readonly crumbs = governanceCrumbs(this.i18n, this.title);
+  protected readonly emptyMessage = this.i18n.pick(this.def.emptyAr, this.def.emptyEn);
   protected readonly downloadLabel = this.i18n.pick('تحميل', 'Download');
   protected readonly licenceTitle = this.i18n.pick('بيانات الترخيص', 'Licence details');
 
