@@ -5,9 +5,9 @@
   <div class="wrap">
     <ng-template #list>
       @if (!docsResource.hasValue() && docsResource.isLoading()) {
-        <p class="state">…</p>
+        <p class="state" role="status"><span aria-hidden="true">…</span><span class="visually-hidden">{{ loadingLabel }}</span></p>
       } @else if (!docsResource.hasValue() && docsResource.error()) {
-        <p class="state">{{ loadError }}</p>
+        <p class="state" role="alert">{{ loadError }}</p>
       } @else {
         <ta-doc-list
           [items]="docs()"
@@ -21,8 +21,8 @@
       <div class="split">
         <div><ng-container [ngTemplateOutlet]="list" /></div>
 
-        <aside class="aside summary" taReveal>
-          <h2>{{ panel.heading }}</h2>
+        <aside class="aside summary" taReveal aria-labelledby="doc-panel-title">
+          <h2 id="doc-panel-title">{{ panel.heading }}</h2>
           @if (panel.kind === 'figures') {
             <div class="figures">
               @for (figure of panel.figures; track $index) {

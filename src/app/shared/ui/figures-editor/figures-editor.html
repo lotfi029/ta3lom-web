@@ -1,3 +1,4 @@
+<span class="visually-hidden" role="status" aria-live="polite">{{ announcement() }}</span>
 <div
   class="figures"
   role="group"
@@ -21,7 +22,10 @@
         [id]="uid + '-value-' + $index"
         type="text"
         class="figure-input value"
+        dir="ltr"
         maxlength="20"
+        [attr.aria-invalid]="invalid(fig) || null"
+        [attr.aria-describedby]="invalid(fig) ? uid + '-error' : null"
         [placeholder]="i18n.pick('القيمة، مثل 1,240', 'Value, e.g. 1,240')"
         [value]="fig.value"
         (input)="update($index, { value: $any($event.target).value })"
@@ -34,6 +38,8 @@
         type="text"
         class="figure-input"
         maxlength="60"
+        [attr.aria-invalid]="invalid(fig) || null"
+        [attr.aria-describedby]="invalid(fig) ? uid + '-error' : null"
         [placeholder]="i18n.pick('التسمية (عربي)', 'Label (Arabic)')"
         [value]="fig.labelAr"
         (input)="update($index, { labelAr: $any($event.target).value })"
@@ -52,23 +58,23 @@
         (input)="update($index, { labelEn: $any($event.target).value })"
       />
       @if (movable()) {
-        <button type="button" class="link-btn" [disabled]="$first" (click)="move($index, -1)">
+        <button type="button" class="link-btn" [id]="uid + '-up-' + $index" [attr.aria-disabled]="$first || null" (click)="move($index, -1)">
           {{ i18n.pick('أعلى', 'Up') }}
           <span class="visually-hidden">{{
-            i18n.pick('رقم مميز ' + ($index + 1), 'figure ' + ($index + 1))
+            i18n.pick('الرقم ' + ($index + 1), 'figure ' + ($index + 1))
           }}</span>
         </button>
-        <button type="button" class="link-btn" [disabled]="$last" (click)="move($index, 1)">
+        <button type="button" class="link-btn" [id]="uid + '-down-' + $index" [attr.aria-disabled]="$last || null" (click)="move($index, 1)">
           {{ i18n.pick('أسفل', 'Down') }}
           <span class="visually-hidden">{{
-            i18n.pick('رقم مميز ' + ($index + 1), 'figure ' + ($index + 1))
+            i18n.pick('الرقم ' + ($index + 1), 'figure ' + ($index + 1))
           }}</span>
         </button>
       }
-      <button type="button" class="link-btn danger" (click)="remove($index)">
+      <button type="button" class="link-btn danger" [id]="uid + '-remove-' + $index" (click)="remove($index)">
         {{ i18n.pick('إزالة', 'Remove') }}
         <span class="visually-hidden">{{
-          i18n.pick('رقم مميز ' + ($index + 1), 'figure ' + ($index + 1))
+          i18n.pick('الرقم ' + ($index + 1), 'figure ' + ($index + 1))
         }}</span>
       </button>
     </div>

@@ -34,3 +34,10 @@
   max-inline-size: 140px;
   flex: none;
 }
+
+/* Up at the top / Down at the bottom: aria-disabled, not disabled, so the button keeps focus
+   after the move that put it there. */
+.link-btn[aria-disabled='true'] {
+  opacity: 0.4;
+  cursor: default;
+}

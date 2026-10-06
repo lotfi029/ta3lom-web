@@ -124,7 +124,9 @@
   </div>
 </div>
 
-<h2 class="section-title">{{ activeLabel() }}</h2>
+<h2 class="section-title" tabindex="-1" #sectionTitle>{{ activeLabel() }}</h2>
+<!-- A chip swaps the list (and maybe the figures panel) without moving focus; say what changed. -->
+<p class="visually-hidden" role="status" aria-live="polite">{{ sectionStatus() }}</p>
 
 <ta-resource-state [loading]="data.list.isLoading() && !data.list.hasValue()" [error]="!!data.list.error()" (retry)="data.list.reload()">
   @if ((data.list.value()?.items ?? []).length === 0) {
@@ -165,7 +167,7 @@
 @if (activePage()?.hasSummary) {
   <section class="edbox panel" aria-labelledby="panel-title">
     <h2 class="edbox-title" id="panel-title">{{ i18n.pick('لوحة الأرقام', 'Figures panel') }}</h2>
-    <p class="field-hint">
+    <p class="field-hint" id="panel-hint">
       {{ i18n.pick('تظهر بجانب قائمة المستندات في صفحة «' + activeLabel() + '».', 'Shown beside the document list on the “' + activeLabel() + '” page.') }}
     </p>
     <form class="form edgrid" [formRoot]="panelForm" (submit)="onSavePanel()">
@@ -175,11 +177,15 @@
 
       <div class="full">
         <label class="published-toggle">
-          <input type="checkbox" [formField]="panelForm.showSummary" />
+          <input
+            type="checkbox"
+            [formField]="panelForm.showSummary"
+            [attr.aria-describedby]="data.section() === 'reports' ? 'panel-hint panel-fallback-hint' : 'panel-hint'"
+          />
           {{ i18n.pick('إظهار لوحة الأرقام', 'Show the figures panel') }}
         </label>
         @if (data.section() === 'reports') {
-          <p class="field-hint">
+          <p class="field-hint" id="panel-fallback-hint">
             {{ i18n.pick('إذا لم تُضف أرقامًا يُعرض إجمالي المستفيدين من الإحصاءات تلقائيًا.', 'With no figures added, the beneficiaries total from the statistics is shown automatically.') }}
           </p>
         }

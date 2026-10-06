@@ -84,7 +84,7 @@ describe('FiguresEditor', () => {
     const up = [...el.querySelectorAll<HTMLButtonElement>('button')].filter((b) =>
       b.textContent!.includes('أعلى'),
     );
-    expect(up[0].disabled).toBe(true);
+    expect(up[0].getAttribute('aria-disabled')).toBe('true');
     click('أسفل', 0);
     expect(host.figures().map((f) => f.value)).toEqual(['81٪', '43K']);
   });
@@ -94,5 +94,39 @@ describe('FiguresEditor', () => {
     host.error.set('أضف رقمًا واحدًا على الأقل.');
     fixture.detectChanges();
     expect(el.querySelector('[role="alert"]')!.textContent).toContain('أضف رقمًا');
+  });
+
+  it('keeps keyboard focus with the user: new row, moved figure, row after a removal', async () => {
+    const { el, host, fixture, click } = render();
+    document.body.appendChild(el);
+    host.movable.set(true);
+    fixture.detectChanges();
+
+    click('إضافة رقم');
+    await fixture.whenStable();
+    expect((document.activeElement as HTMLElement).id).toMatch(/-value-2$/);
+
+    [...el.querySelectorAll<HTMLButtonElement>('button')].filter((b) => b.textContent!.includes('أسفل'))[0].focus();
+    click('أسفل', 0);
+    await fixture.whenStable();
+    expect((document.activeElement as HTMLElement).id).toMatch(/-down-1$/);
+    expect(el.querySelector('[role="status"]')!.textContent).toContain('الموضع 2 من 3');
+
+    click('إزالة', 2);
+    await fixture.whenStable();
+    expect((document.activeElement as HTMLElement).id).toMatch(/-remove-1$/);
+    el.remove();
+  });
+
+  it('marks the blank required inputs invalid while the error is shown', () => {
+    const { el, host, fixture } = render();
+    host.figures.set([{ value: '', labelAr: 'x', labelEn: null }]);
+    host.error.set('خطأ');
+    fixture.detectChanges();
+    const [value, labelAr, labelEn] = [...el.querySelectorAll<HTMLInputElement>('.figure-row input')];
+    expect(value.getAttribute('aria-invalid')).toBe('true');
+    expect(value.getAttribute('aria-describedby')).toMatch(/-error$/);
+    expect(labelAr.getAttribute('aria-invalid')).toBe('true');
+    expect(labelEn.hasAttribute('aria-invalid')).toBe(false);
   });
 });

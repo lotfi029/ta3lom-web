@@ -45,7 +45,8 @@
   font-size: 1rem;
 }
 
-.reorder-buttons button:disabled {
+.reorder-buttons button:disabled,
+.reorder-buttons button[aria-disabled='true'] {
   opacity: 0.4;
   cursor: default;
 }

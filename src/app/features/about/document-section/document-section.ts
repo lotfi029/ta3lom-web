@@ -9,6 +9,7 @@ import { DocList, DocListItem } from '../../../shared/ui/doc-list/doc-list';
 import { PageHead } from '../../../shared/ui/page-head/page-head';
 import { Stat } from '../../../shared/ui/stat/stat';
 import { Reveal } from '../../../shared/util/reveal.directive';
+import { westernDigits } from '../../../shared/util/western-digits';
 import { AboutData, docMeta } from '../about.data';
 import { SectionSubnav } from '../section-subnav';
 
@@ -51,6 +52,7 @@ export class DocumentSectionPage {
   protected readonly crumbs = governanceCrumbs(this.i18n, this.title);
   protected readonly emptyMessage = this.i18n.pick(this.def.emptyAr, this.def.emptyEn);
   protected readonly downloadLabel = this.i18n.pick('تحميل', 'Download');
+  protected readonly loadingLabel = this.i18n.pick('جارٍ التحميل…', 'Loading…');
   protected readonly loadError = this.i18n.pick(
     'تعذر تحميل المستندات.',
     'Could not load documents.',
@@ -90,7 +92,8 @@ export class DocumentSectionPage {
         kind: 'figures',
         heading: this.i18n.pick(ar, en),
         figures: page.figures.map((f) => ({
-          value: f.value,
+          // Saved by an editor; a figure stored before the admin normalised digits still renders Western.
+          value: westernDigits(f.value),
           label: this.i18n.pick(f.labelAr, f.labelEn),
         })),
       };

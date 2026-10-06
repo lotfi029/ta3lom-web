@@ -1,4 +1,4 @@
-import { Component, inject, input, model } from '@angular/core';
+import { Component, ElementRef, Injector, afterNextRender, inject, input, model, signal } from '@angular/core';
 import { I18nService } from '../../../core/i18n';
 import { Button } from '../button/button';
 
@@ -36,10 +36,16 @@ export class FiguresEditor {
   readonly error = input<string | null>(null);
 
   protected readonly uid = `fig-${nextId++}`;
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
+  /** Moves change no text of their own, so they are said out loud (SC 4.1.3). */
+  protected readonly announcement = signal('');
 
   protected add(): void {
     if (this.figures().length >= this.max()) return;
     this.figures.set([...this.figures(), { value: '', labelAr: '', labelEn: '' }]);
+    // Straight into the new row, so a keyboard user doesn't have to hunt for it.
+    this.focusAfterRender(`#${this.uid}-value-${this.figures().length - 1}`);
   }
 
   protected update(index: number, patch: Partial<FigureRow>): void {
@@ -48,6 +54,9 @@ export class FiguresEditor {
 
   protected remove(index: number): void {
     this.figures.set(this.figures().filter((_, i) => i !== index));
+    // The pressed button is gone; focus the row that took its place, or Add when none is left.
+    const remaining = this.figures().length;
+    this.focusAfterRender(remaining ? `#${this.uid}-remove-${Math.min(index, remaining - 1)}` : '.figures-head button');
   }
 
   protected move(index: number, direction: -1 | 1): void {
@@ -56,6 +65,21 @@ export class FiguresEditor {
     if (target < 0 || target >= list.length) return;
     [list[index], list[target]] = [list[target], list[index]];
     this.figures.set(list);
+    // Rows are tracked by index, so focus would stay on the row that moved INTO this slot; follow
+    // the figure the user moved instead, on the same button, so a second press keeps moving it.
+    this.focusAfterRender(`#${this.uid}-${direction < 0 ? 'up' : 'down'}-${target}`);
+    this.announcement.set(
+      this.i18n.pick(`نُقل الرقم إلى الموضع ${target + 1} من ${list.length}.`, `Figure moved to position ${target + 1} of ${list.length}.`),
+    );
+  }
+
+  /** A row needs fixing while the list-level error is shown and its required parts are blank. */
+  protected invalid(fig: FigureRow): boolean {
+    return !!this.error() && (!fig.value.trim() || !fig.labelAr.trim());
+  }
+
+  private focusAfterRender(selector: string): void {
+    afterNextRender(() => this.host.nativeElement.querySelector<HTMLElement>(selector)?.focus(), { injector: this.injector });
   }
 
   protected label(index: number, ar: string, en: string): string {

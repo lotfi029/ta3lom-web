@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
+import { Component, ElementRef, computed, inject, linkedSignal, signal, viewChild } from '@angular/core';
 import { FormField, FormRoot, form, maxLength, required, submit } from '@angular/forms/signals';
 import { ActivatedRoute, Router } from '@angular/router';
 import {
@@ -24,6 +24,7 @@ import { ReorderList } from '../../../shared/ui/reorder-list/reorder-list';
 import { ResourceState } from '../../../shared/ui/resource-state/resource-state';
 import { Dialog } from '../../../shared/ui/dialog/dialog';
 import { MediaPickerService } from '../../../shared/ui/media-picker/media-picker.service';
+import { westernDigits } from '../../../shared/util/western-digits';
 import { StatusPill, StatusPillState } from '../../../shared/ui/status-pill/status-pill';
 
 interface DocumentFormModel {
@@ -82,6 +83,15 @@ export class Documents {
   }));
   protected readonly mediaChips: FilterChipOption[] = [{ value: 'press', label: sectionLabel(this.i18n, 'press') }];
   protected readonly activeLabel = computed(() => sectionLabel(this.i18n, this.data.section()));
+
+  private readonly sectionTitle = viewChild<ElementRef<HTMLElement>>('sectionTitle');
+  /** Only after the list for the new section has arrived — never on first load. */
+  private readonly announceSection = signal(false);
+  protected readonly sectionStatus = computed(() => {
+    if (!this.announceSection() || !this.data.list.hasValue() || this.data.list.isLoading()) return '';
+    const count = this.data.list.value()?.items.length ?? 0;
+    return this.i18n.pick(`يُعرض الآن: ${this.activeLabel()}، ${count} مستند.`, `Now showing: ${this.activeLabel()}, ${count} document(s).`);
+  });
 
   /** True while a reorder PATCH is in flight — the list blocks further moves (no double submit). */
   protected readonly reordering = signal(false);
@@ -146,6 +156,7 @@ export class Documents {
   protected selectSection(value: string): void {
     if (!isDocumentSection(value) || value === this.data.section()) return;
     this.data.section.set(value);
+    this.announceSection.set(true);
     // replaceUrl: a chip click is not a page the browser's Back button should step through.
     void this.router.navigate([], { relativeTo: this.route, queryParams: { section: value }, replaceUrl: true });
   }
@@ -189,7 +200,7 @@ export class Documents {
             // so the API's validation names it rather than it vanishing silently.
             figures: value.figures
               .filter((f) => f.value.trim() || f.labelAr.trim() || f.labelEn?.trim())
-              .map((f) => ({ value: f.value.trim(), labelAr: f.labelAr.trim(), labelEn: f.labelEn?.trim() || null })),
+              .map((f) => ({ value: westernDigits(f.value.trim()), labelAr: f.labelAr.trim(), labelEn: f.labelEn?.trim() || null })),
           });
           return undefined;
         } catch (error) {
@@ -308,7 +319,10 @@ export class Documents {
     this.deleteFlow.cancel();
   }
 
-  protected confirmDelete(): Promise<void> {
-    return this.deleteFlow.confirm();
+  protected async confirmDelete(): Promise<void> {
+    await this.deleteFlow.confirm();
+    // The dialog hands focus back to its trigger, but that Delete button left with its row; land on
+    // the section heading instead of <body>.
+    if (this.deleteTarget() === null) this.sectionTitle()?.nativeElement.focus();
   }
 }
