@@ -1,0 +1,87 @@
+<section class="panel" aria-labelledby="lic-details-title">
+  <h2 id="lic-details-title">{{ i18n.pick('بيانات الترخيص', 'Licence details') }}</h2>
+  <p class="field-hint">
+    {{ i18n.pick(
+      'تظهر في صفحة «الحوكمة» ضمن بيانات الترخيص. رقم الترخيص نفسه هو رقم الترخيص الأساسي أدناه.',
+      'Shown on the Governance page under Licence details. The licence number itself is the primary licence’s number, below.') }}
+  </p>
+
+  <form class="form edgrid" [formRoot]="detailsForm" (submit)="onSubmit()">
+    @if (bannerError(); as message) {
+      <p class="form-banner full" role="alert">{{ message }}</p>
+    }
+
+    <div class="field">
+      <label for="lic-founded">{{ i18n.pick('سنة التأسيس', 'Founding year') }} <span class="req" aria-hidden="true">*</span></label>
+      <input
+        id="lic-founded"
+        type="text"
+        inputmode="numeric"
+        dir="ltr"
+        class="mono"
+        autocomplete="off"
+        [formField]="detailsForm.founded"
+        aria-required="true"
+        [attr.aria-invalid]="!!fieldError('founded')"
+        [attr.aria-describedby]="fieldError('founded') ? 'lic-founded-error' : null"
+      />
+      <p class="field-errors" id="lic-founded-error" aria-live="polite">{{ fieldError('founded') }}</p>
+    </div>
+    <div class="field" aria-hidden="true"></div>
+
+    <div class="field">
+      <label for="lic-authority-ar">{{ i18n.pick('الجهة المشرفة (عربي)', 'Supervising body (Arabic)') }} <span class="req" aria-hidden="true">*</span></label>
+      <input
+        id="lic-authority-ar"
+        type="text"
+        [formField]="detailsForm.authorityAr"
+        aria-required="true"
+        [attr.aria-invalid]="!!fieldError('authorityAr')"
+        [attr.aria-describedby]="fieldError('authorityAr') ? 'lic-authority-ar-error' : null"
+      />
+      <p class="field-errors" id="lic-authority-ar-error" aria-live="polite">{{ fieldError('authorityAr') }}</p>
+    </div>
+    <div class="field">
+      <label for="lic-authority-en">{{ i18n.pick('الجهة المشرفة (English)', 'Supervising body (English)') }}</label>
+      <input
+        id="lic-authority-en"
+        type="text"
+        dir="ltr"
+        [formField]="detailsForm.authorityEn"
+        [attr.aria-invalid]="!!fieldError('authorityEn')"
+        [attr.aria-describedby]="fieldError('authorityEn') ? 'lic-authority-en-error' : null"
+      />
+      <p class="field-errors" id="lic-authority-en-error" aria-live="polite">{{ fieldError('authorityEn') }}</p>
+    </div>
+
+    <div class="field">
+      <label for="lic-hq-ar">{{ i18n.pick('المقر (عربي)', 'Headquarters (Arabic)') }} <span class="req" aria-hidden="true">*</span></label>
+      <input
+        id="lic-hq-ar"
+        type="text"
+        [formField]="detailsForm.hqAr"
+        aria-required="true"
+        [attr.aria-invalid]="!!fieldError('hqAr')"
+        [attr.aria-describedby]="fieldError('hqAr') ? 'lic-hq-ar-error' : null"
+      />
+      <p class="field-errors" id="lic-hq-ar-error" aria-live="polite">{{ fieldError('hqAr') }}</p>
+    </div>
+    <div class="field">
+      <label for="lic-hq-en">{{ i18n.pick('المقر (English)', 'Headquarters (English)') }}</label>
+      <input
+        id="lic-hq-en"
+        type="text"
+        dir="ltr"
+        [formField]="detailsForm.hqEn"
+        [attr.aria-invalid]="!!fieldError('hqEn')"
+        [attr.aria-describedby]="fieldError('hqEn') ? 'lic-hq-en-error' : null"
+      />
+      <p class="field-errors" id="lic-hq-en-error" aria-live="polite">{{ fieldError('hqEn') }}</p>
+    </div>
+
+    <div class="full edbox-foot">
+      <ta-button type="button" variant="ghost" size="sm" (click)="reset()">{{ i18n.pick('تراجع', 'Reset') }}</ta-button>
+      <ta-button type="submit" variant="primary" size="sm" [loading]="saving()">{{ i18n.pick('حفظ بيانات الترخيص', 'Save licence details') }}</ta-button>
+    </div>
+  </form>
+</section>

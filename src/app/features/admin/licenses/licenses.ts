@@ -17,6 +17,7 @@ import { MediaPickerService } from '../../../shared/ui/media-picker/media-picker
 import { ReorderList } from '../../../shared/ui/reorder-list/reorder-list';
 import { ResourceState } from '../../../shared/ui/resource-state/resource-state';
 import { StatusPill } from '../../../shared/ui/status-pill/status-pill';
+import { LicenceDetailsCard } from './licence-details-card/licence-details-card';
 
 interface LicenseFormModel {
   titleAr: string;
@@ -48,7 +49,7 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
  */
 @Component({
   selector: 'ta-admin-licenses',
-  imports: [AdminPageHeader, Button, Dialog, FormField, FormRoot, ReorderList, ResourceState, StatusPill],
+  imports: [AdminPageHeader, Button, Dialog, FormField, FormRoot, LicenceDetailsCard, ReorderList, ResourceState, StatusPill],
   templateUrl: './licenses.html',
   styleUrls: ['../admin-crud.css', './licenses.css'],
 })
