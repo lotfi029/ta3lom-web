@@ -2,8 +2,8 @@
 <!--
   ta3lom.sa — web-root fallback. Copied to dist/ta3lom/browser/index.html by scripts/postbuild.mjs.
 
-  NORMALLY NEVER SERVED. deploy/.htaccess sends the bare domain to /ar/ or /en/ (302, by
-  Accept-Language) before the server looks for an index. This page exists for the day that does not
+  NORMALLY NEVER SERVED. deploy/.htaccess (and docker/nginx.conf) sends the bare domain to /ar/
+  (302) before the server looks for an index. This page exists for the day that does not
   happen — .htaccess lost in a deploy, or mod_rewrite not running — when a web root with no index
   answers a bare "403 Forbidden" to every visitor who types the domain.
 

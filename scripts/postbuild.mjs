@@ -17,8 +17,8 @@
  *     readers, some bookmark and link-preview tools) request by convention — no rule in
  *     deploy/.htaccess serves that path otherwise.
  *   - deploy/.htaccess (checked into the repo, not generated) is copied to the dist root,
- *     where Hostinger's static hosting reads it. It redirects the bare domain to /ar/ or /en/
- *     by Accept-Language (x-default is /ar/, per sitemap.xml) and 301s the handful of known
+ *     where Hostinger's static hosting reads it. It redirects the bare domain to /ar/ for every
+ *     visitor (x-default is /ar/, per sitemap.xml) and 301s the handful of known
  *     retired WordPress/WooCommerce paths (FR-04) — see that file's own header comment for
  *     what it does and does not cover.
  *   - deploy/index.html is copied to the dist root too: a static, script-free page linking to
