@@ -31,7 +31,7 @@ describe('buildNavGroups', () => {
     expect(g.links![0]).toEqual({ label: 'اللوائح والسياسات', path: '/about/governance' });
   });
 
-  it('carries the five new documents pages and no beneficiaries in the governance group', () => {
+  it('carries the six new documents pages and no beneficiaries in the governance group', () => {
     const paths = group('ar', 'nav-structure').links!.map((l) => l.path);
     expect(paths).toEqual([
       '/about/governance',
@@ -42,6 +42,7 @@ describe('buildNavGroups', () => {
       '/about/project-reports',
       '/about/committees',
       '/about/committee-decisions',
+      '/about/investor-decisions',
     ]);
     expect(paths).not.toContain('/about/beneficiaries');
   });

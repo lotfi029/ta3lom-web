@@ -95,6 +95,7 @@ const STATIC_ROUTES = [
   '/about/project-reports',
   '/about/committees',
   '/about/committee-decisions',
+  '/about/investor-decisions',
   '/about/beneficiaries',
   '/about/websites',
   '/about/licensing',

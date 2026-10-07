@@ -135,6 +135,16 @@ export const GOVERNANCE_SECTIONS: readonly DocSectionDef[] = [
     emptyAr: EMPTY_AR,
     emptyEn: EMPTY_EN,
   },
+  {
+    section: 'investor_decisions',
+    path: '/about/investor-decisions',
+    titleAr: 'قرارات المستثمرين',
+    titleEn: 'Investor decisions',
+    descriptionAr: 'القرارات الصادرة عن المستثمرين في الجمعية.',
+    descriptionEn: "Decisions issued by the association's investors.",
+    emptyAr: EMPTY_AR,
+    emptyEn: EMPTY_EN,
+  },
 ];
 
 /** Press documents live under the media centre, not governance — the admin still lists them. */

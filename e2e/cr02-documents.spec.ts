@@ -35,9 +35,10 @@ test.describe('CR-02 public', () => {
     await expect(page.locator('#nav-about a')).toHaveText(['الهوية والرسالة', 'الهيكل الإداري', 'التراخيص', 'المستفيدون', 'المواقع المرتبطة']);
     await page.getByRole('button', { name: 'الحوكمة', exact: true }).click();
     const gov = page.locator('#nav-structure a');
-    await expect(gov).toHaveCount(8);
+    await expect(gov).toHaveCount(9);
     await expect(gov.first()).toHaveText('اللوائح والسياسات');
     await expect(gov.filter({ hasText: 'المستفيدون' })).toHaveCount(0);
+    await expect(gov.last()).toHaveText('قرارات المستثمرين');
   });
 
   test('hero reads تعلّم ذاتيًا.', async ({ page }) => {
@@ -49,7 +50,7 @@ test.describe('CR-02 public', () => {
   test('a new section is prerendered, under Governance, and says it has no documents yet', async ({ page }) => {
     await page.goto('/ar/about/committees');
     await expect(page.locator('h1')).toHaveText('اللجان');
-    await expect(page.getByRole('navigation', { name: 'أقسام الحوكمة' }).locator('a')).toHaveCount(8);
+    await expect(page.getByRole('navigation', { name: 'أقسام الحوكمة' }).locator('a')).toHaveCount(9);
     await expect(page.getByRole('navigation', { name: 'أقسام من نحن' })).toHaveCount(0);
     await expect(page.getByText('لا توجد مستندات منشورة في هذا القسم بعد.')).toBeVisible();
     await expect(page.locator('aside')).toHaveCount(0);

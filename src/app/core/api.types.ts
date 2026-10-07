@@ -2049,7 +2049,7 @@ export interface components {
         };
         SectionPageDto: {
             /** @enum {string} */
-            section: "governance" | "reports" | "assembly" | "press" | "strategic_plan" | "operational_plan" | "project_reports" | "committees" | "committee_decisions";
+            section: "governance" | "reports" | "assembly" | "press" | "strategic_plan" | "operational_plan" | "project_reports" | "committees" | "committee_decisions" | "investor_decisions";
             /** @description false → no panel on the page, even on reports (public responses then carry null titles and no figures). true with figures → show them. true with no figures (reports only) → the web shows the stats total. */
             showSummary: boolean;
             summaryTitleAr: string | null;
@@ -2058,7 +2058,7 @@ export interface components {
         };
         CreateDocumentDto: {
             /** @enum {string} */
-            section: "governance" | "reports" | "assembly" | "press" | "strategic_plan" | "operational_plan" | "project_reports" | "committees" | "committee_decisions";
+            section: "governance" | "reports" | "assembly" | "press" | "strategic_plan" | "operational_plan" | "project_reports" | "committees" | "committee_decisions" | "investor_decisions";
             titleAr: string;
             titleEn?: string;
             metaAr?: string;
@@ -2070,11 +2070,11 @@ export interface components {
         ReorderDocumentsDto: {
             ids: string[];
             /** @enum {string} */
-            section: "governance" | "reports" | "assembly" | "press" | "strategic_plan" | "operational_plan" | "project_reports" | "committees" | "committee_decisions";
+            section: "governance" | "reports" | "assembly" | "press" | "strategic_plan" | "operational_plan" | "project_reports" | "committees" | "committee_decisions" | "investor_decisions";
         };
         AdminSectionPageDto: {
             /** @enum {string} */
-            section: "governance" | "reports" | "assembly" | "press" | "strategic_plan" | "operational_plan" | "project_reports" | "committees" | "committee_decisions";
+            section: "governance" | "reports" | "assembly" | "press" | "strategic_plan" | "operational_plan" | "project_reports" | "committees" | "committee_decisions" | "investor_decisions";
             /** @description false → no panel on the page, even on reports (public responses then carry null titles and no figures). true with figures → show them. true with no figures (reports only) → the web shows the stats total. */
             showSummary: boolean;
             summaryTitleAr: string | null;
@@ -2096,7 +2096,7 @@ export interface components {
         };
         UpdateDocumentDto: {
             /** @enum {string} */
-            section?: "governance" | "reports" | "assembly" | "press" | "strategic_plan" | "operational_plan" | "project_reports" | "committees" | "committee_decisions";
+            section?: "governance" | "reports" | "assembly" | "press" | "strategic_plan" | "operational_plan" | "project_reports" | "committees" | "committee_decisions" | "investor_decisions";
             titleAr?: string;
             titleEn?: string;
             metaAr?: string;
@@ -4108,7 +4108,7 @@ export interface operations {
             query?: {
                 page?: components["schemas"]["Object"];
                 size?: components["schemas"]["Object"];
-                section?: "governance" | "reports" | "assembly" | "press" | "strategic_plan" | "operational_plan" | "project_reports" | "committees" | "committee_decisions";
+                section?: "governance" | "reports" | "assembly" | "press" | "strategic_plan" | "operational_plan" | "project_reports" | "committees" | "committee_decisions" | "investor_decisions";
                 published?: boolean;
             };
             header?: never;
@@ -4130,7 +4130,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                section: "governance" | "reports" | "assembly" | "press" | "strategic_plan" | "operational_plan" | "project_reports" | "committees" | "committee_decisions";
+                section: "governance" | "reports" | "assembly" | "press" | "strategic_plan" | "operational_plan" | "project_reports" | "committees" | "committee_decisions" | "investor_decisions";
             };
             cookie?: never;
         };
@@ -4170,7 +4170,7 @@ export interface operations {
             query?: {
                 page?: components["schemas"]["Object"];
                 size?: number;
-                section?: "governance" | "reports" | "assembly" | "press" | "strategic_plan" | "operational_plan" | "project_reports" | "committees" | "committee_decisions";
+                section?: "governance" | "reports" | "assembly" | "press" | "strategic_plan" | "operational_plan" | "project_reports" | "committees" | "committee_decisions" | "investor_decisions";
                 published?: boolean;
             };
             header?: never;
@@ -4255,7 +4255,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                section: "governance" | "reports" | "assembly" | "press" | "strategic_plan" | "operational_plan" | "project_reports" | "committees" | "committee_decisions";
+                section: "governance" | "reports" | "assembly" | "press" | "strategic_plan" | "operational_plan" | "project_reports" | "committees" | "committee_decisions" | "investor_decisions";
             };
             cookie?: never;
         };

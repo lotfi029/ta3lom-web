@@ -519,7 +519,7 @@ on('GET', '/videos', (req, res, { query }) => {
 
 // CR-02: ta3lom-api's document-sections.ts — the API 400s any other key, and so does this stub, so
 // a typo in the web's section registry fails e2e instead of rendering an empty page.
-const DOC_SECTIONS = ['governance', 'reports', 'assembly', 'press', 'strategic_plan', 'operational_plan', 'project_reports', 'committees', 'committee_decisions'];
+const DOC_SECTIONS = ['governance', 'reports', 'assembly', 'press', 'strategic_plan', 'operational_plan', 'project_reports', 'committees', 'committee_decisions', 'investor_decisions'];
 const SUMMARY_SECTIONS = DOC_SECTIONS.filter((x) => x !== 'press' && x !== 'governance');
 function assertDocSection(section, field = 'section') {
   if (!DOC_SECTIONS.includes(section)) {

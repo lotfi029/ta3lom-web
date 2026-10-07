@@ -27,10 +27,10 @@ describe('SectionSubnav', () => {
     expect(el.textContent).not.toContain('التقارير المالية');
   });
 
-  it('renders the eight Governance pills under a Governance landmark', () => {
+  it('renders the nine Governance pills under a Governance landmark', () => {
     const el = render('governance');
     const links = [...el.querySelectorAll('a')];
-    expect(links).toHaveLength(8);
+    expect(links).toHaveLength(9);
     expect(links[0].textContent).toBe('اللوائح والسياسات');
     expect(el.querySelector('nav')!.getAttribute('aria-label')).toBe('أقسام الحوكمة');
     expect(el.textContent).not.toContain('المستفيدون');
