@@ -52,7 +52,12 @@ async function main() {
   const failures = [];
 
   try {
-    const context = await browser.newContext();
+    // Reduced motion: measure every page in its final state. Without it axe could catch a scroll
+    // reveal mid-fade (taReveal starts at opacity 0 and has a 1200ms failsafe, longer than the wait
+    // below) and report white text on a half-transparent box as low contrast: the flaky
+    // color-contrast failure on the org chart in /about/leadership. Every animation honours this
+    // setting (non-negotiable #8), so nothing is hidden from the check.
+    const context = await browser.newContext({ reducedMotion: 'reduce' });
     await context.addInitScript((theme) => {
       try {
         localStorage.setItem('ta-theme', theme);

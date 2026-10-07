@@ -109,6 +109,12 @@
     min-inline-size: 100%;
   }
 
+  /* Stacked roots (see the stacked rules below) have no connectors: just space between the columns
+     and the stacked boxes. Here, not with them, for stylelint's descending-specificity order. */
+  .stacked .forest {
+    gap: var(--space-3) var(--space-6);
+  }
+
   /* Scaled from the inline-start corner, where an over-wide tree is anchored. transform-origin
      has no logical keywords, hence the RTL override. */
   .fitted .forest {
@@ -190,41 +196,57 @@
     border-inline-start: var(--oc-line);
   }
 
-  /* Compact (level 1, org-chart.ts): a branch's last level stacks vertically under its parent,
-     joined by one centred line, instead of spreading out in a row. Boxes share the widest width. */
-  .compact .tree .tree.leaves {
-    flex-direction: column;
+  /* Stacked (level 1, org-chart.ts): still root → children, but every run of consecutive sibling
+     leaves shares one column, one box under another, joined by a short centred line. Placement
+     comes from org-chart.layout.ts as inline grid-column/grid-row on each <li>; the DOM is the same
+     nested list as in every other layout.
+
+     Rows: one min-content track per box of the tallest stack, then a 1fr track. A branch spans all
+     of them (`1 / -1`), and an item that crosses a flexible track is sized by that track alone, so
+     a tall subtree never stretches the leaf rows (no gaps open between stacked boxes). */
+  .stacked .tree {
+    display: grid;
+    grid-template-rows: repeat(var(--oc-rows, 1), min-content) 1fr;
+    justify-content: center;
+    align-items: start;
+  }
+
+  .stacked .tree > li:not(.branch) {
     align-items: stretch;
   }
 
-  .compact .tree .tree.leaves > li {
-    align-items: stretch;
-    padding-inline: 0;
+  /* The sibling bar is drawn by row-1 items only, trimmed by visual column (.first-col/.last-col)
+     rather than :first-child/:last-child, which no longer match the columns. The drop into each box
+     is always ::after's start border, at 50%. */
+  .stacked .tree .tree > li::before,
+  .stacked .tree .tree > li::after {
+    border: 0;
+    border-block-start: var(--oc-line);
+  }
+
+  .stacked .tree .tree > li::after {
+    border-inline-start: var(--oc-line);
+  }
+
+  .stacked .tree .tree > li.first-col::before,
+  .stacked .tree .tree > li.last-col::after {
+    border-block-start: 0;
+  }
+
+  .stacked .tree .tree > li.in-stack {
     padding-block-start: 10px;
   }
 
-  .compact .tree .tree.leaves > li:first-child {
-    padding-block-start: 0;
+  .stacked .tree .tree > li.in-stack::before {
+    display: none;
   }
 
-  .compact .tree .tree.leaves > li::before {
-    border: 0;
-  }
-
-  .compact .tree .tree.leaves > li::after {
+  .stacked .tree .tree > li.in-stack::after {
     inset-inline: 50% auto;
     inline-size: 0;
     block-size: 10px;
     border: 0;
     border-inline-start: var(--oc-line);
-  }
-
-  .compact .tree .tree.leaves > li:first-child::after {
-    display: none;
-  }
-
-  .compact .tree .tree.leaves > li > .box {
-    max-inline-size: none;
   }
 }
 

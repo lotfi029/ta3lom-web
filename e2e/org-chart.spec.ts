@@ -47,9 +47,9 @@ test.describe('CR-01 FE-5 org chart', () => {
       ['ar', 'نائب مجلس الإدارة', 'أعضاء مجلس الإدارة'],
       ['en', 'Vice Chair', 'Board members'],
     ] as const) {
-      // 1440px: wide enough for the FULL tree (CR-02 F10). Narrower, the compact layout stacks the
-      // last level vertically, and siblings that are all leaves share an x — this test would then
-      // compare nothing.
+      // 1440px: wide enough for the FULL tree (CR-02 F10). Narrower, the stacked layout puts runs of
+      // sibling leaves in one column, so two leaf siblings share an x — this test would then compare
+      // nothing.
       await page.setViewportSize({ width: 1440, height: 900 });
       await settledChart(page, `/${locale}/about/leadership`);
       const [a, b] = await boxRects(page, [vice, members]);
@@ -75,7 +75,7 @@ test.describe('CR-01 FE-5 org chart', () => {
     expect(vice.y).toBeGreaterThan(chair.y + chair.height - 1);
   });
 
-  // CR-02 F10: the whole structure is visible at every width — scaled, compacted or vertical, but
+  // CR-02 F10: the whole structure is visible at every width — scaled, stacked or vertical, but
   // never scrolled sideways, neither the page nor the chart's own box.
   for (const locale of ['ar', 'en'] as const) {
     for (const width of [1440, 1100, 820, 375, 320]) {
@@ -95,6 +95,20 @@ test.describe('CR-01 FE-5 org chart', () => {
           .toBeLessThanOrEqual(0);
       });
     }
+  }
+
+  // Root → children wherever the column is wide enough for it (>= 700px): the stacked layout must make
+  // the tree fit before the vertical list is used. Phones keep the list.
+  for (const width of [1440, 1100, 820]) {
+    test(`@${width}px the chart is a top-down graph, not the vertical list`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await settledChart(page, '/ar/about/leadership');
+      const scroller = page.locator('ta-org-chart .scroller');
+      await expect(scroller).toHaveClass(/fitted/);
+      await expect(scroller).not.toHaveClass(/as-list/);
+      const [chair, director] = await boxRects(page, ['رئيس المجلس', 'المدير التنفيذي']);
+      expect(director.y).toBeGreaterThan(chair.y + chair.height);
+    });
   }
 
   // Regression (CI on PR #28): responsive.spec resizes and reads scrollWidth in the SAME moment. The

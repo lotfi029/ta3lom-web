@@ -2,8 +2,12 @@ import { NgTemplateOutlet } from '@angular/common';
 import { Component, DestroyRef, ElementRef, afterNextRender, computed, effect, inject, input, signal, viewChild } from '@angular/core';
 import { I18nService } from '../../../core/i18n';
 import type { ChartHolder, ChartNode } from '../../util/chart-forest';
+import { ChartRow, ChartSlot, stackLeaves } from './org-chart.layout';
 
 let nextId = 0;
+
+/** The layouts map's key for the top-level row (every other row is keyed by its parent's id). */
+const ROOTS = '';
 
 /** Below this the box text drops under ~11px — the chart switches to the vertical tree instead. */
 const MIN_SCALE = 0.72;
@@ -25,8 +29,8 @@ const LIST_BREAKPOINT = 700;
  * The whole structure is always visible — it never scrolls sideways (CR-02). Layout is by CONTAINER
  * width, so the admin preview (a narrow column) behaves exactly like the public page at that width:
  *   ≥ 700px  the horizontal tree, scaled down to fit its column when it is wider than it; if that
- *            needs a scale under MIN_SCALE, the compact tree (last level stacked vertically),
- *            and if that is still too wide, the vertical tree;
+ *            needs a scale under MIN_SCALE, the stacked tree (each run of sibling leaves in one
+ *            column, org-chart.layout.ts), and if that is still too wide, the vertical tree;
  *   < 700px  the vertical indented tree — nothing scrolls at 320px.
  * Before hydration (prerendered HTML) the wide tree may still scroll; the fit is applied by the
  * browser on first render and on every resize.
@@ -52,11 +56,11 @@ export class OrgChart {
   /**
    * How the wide (≥ 700px) layout fits its column, tried in order until one fits at ≥ MIN_SCALE:
    *   0 — the full horizontal tree;
-   *   1 — compact: the last level of every branch stacked vertically under its parent;
+   *   1 — stacked: still root → children, but consecutive sibling leaves share one column;
    *   2 — the vertical indented tree (as on phones).
    */
   protected readonly level = signal<0 | 1 | 2>(0);
-  protected readonly compact = computed(() => this.level() === 1);
+  protected readonly stacked = computed(() => this.level() === 1);
   protected readonly asList = computed(() => this.level() === 2);
   protected readonly scale = signal(1);
   /** Negative block margin that removes the empty space a scaled-down tree leaves under itself
@@ -151,9 +155,26 @@ export class OrgChart {
     this.collapse.set(0);
   }
 
-  /** A branch whose children have no children of their own — stacked vertically in compact mode. */
-  protected onlyLeaves(node: ChartNode): boolean {
-    return node.children.every((child) => child.children.length === 0);
+  /** Every sibling row's stacked placement, by parent id. Inert outside level 1: the grid that reads
+   *  it exists only under `.stacked` (org-chart.css). */
+  private readonly layouts = computed(() => {
+    const map = new Map<string, ChartRow>();
+    const visit = (key: string, nodes: readonly ChartNode[]): void => {
+      map.set(key, stackLeaves(nodes));
+      for (const node of nodes) if (node.children.length > 0) visit(node.id, node.children);
+    };
+    visit(ROOTS, this.nodes());
+    return map;
+  });
+
+  protected readonly rootKey = ROOTS;
+
+  protected rows(key: string): number {
+    return this.layouts().get(key)?.rows ?? 1;
+  }
+
+  protected slot(key: string, index: number): ChartSlot | undefined {
+    return this.layouts().get(key)?.slots[index];
   }
 
   protected label(node: ChartNode): string {

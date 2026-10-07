@@ -60,14 +60,28 @@ describe('OrgChart', () => {
     expect(Array.from(el.querySelectorAll('.box-label')).map((n) => n.textContent)).toEqual(['Chair', 'نائب مجلس الإدارة', 'Board members']);
   });
 
-  it('marks branches whose children are all leaves — stacked vertically in compact mode', () => {
+  it('places every title for the stacked layout without changing the nested lists', () => {
+    const leaf = (id: string): ChartNode => ({ id, label: { ar: id, en: null }, tone: 'brand', children: [] });
     const el = render([
-      { id: 'root', label: { ar: 'الجمعية العمومية', en: null }, tone: 'neutral', children: FOREST },
+      {
+        id: 'assembly',
+        label: { ar: 'الجمعية العمومية', en: null },
+        tone: 'neutral',
+        children: [leaf('finance'), leaf('quality'), { ...FOREST[0]! }, leaf('hr')],
+      },
     ]);
-    const lists = el.querySelectorAll('ul.tree:not(.forest)');
-    // root → chair is not a leaf branch (chair has children); chair → vice/members is.
-    expect(lists[0].classList).not.toContain('leaves');
-    expect(lists[1].classList).toContain('leaves');
+    const row = el.querySelector('ul.forest > li > ul.tree') as HTMLElement;
+    expect(row.style.getPropertyValue('--oc-rows')).toBe('2');
+    const items = Array.from(row.querySelectorAll(':scope > li')) as HTMLElement[];
+    // Still one <li> per title, directly in its parent's list, in order.
+    expect(items.map((li) => li.querySelector(':scope > .box .box-label')?.textContent)).toEqual(['finance', 'quality', 'رئيس المجلس', 'hr']);
+    expect(items.map((li) => `${li.style.gridColumn}:${li.style.gridRow}`)).toEqual(['1:1', '1:2', '2:1 / -1', '3:1']);
+    expect(items.map((li) => li.className.split(' ').filter(Boolean).sort().join(','))).toEqual([
+      'first-col',
+      'first-col,in-stack',
+      'branch',
+      'last-col',
+    ]);
   });
 
   it('renders nothing for an empty forest', () => {
