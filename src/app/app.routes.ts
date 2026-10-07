@@ -72,6 +72,7 @@ export const routes: Routes = [
       { path: 'about/project-reports', ...docPage('project_reports') },
       { path: 'about/committees', ...docPage('committees') },
       { path: 'about/committee-decisions', ...docPage('committee_decisions') },
+      { path: 'about/investor-decisions', ...docPage('investor_decisions') },
       {
         path: 'about/beneficiaries',
         loadComponent: () => import('./features/about/beneficiaries/beneficiaries').then((m) => m.Beneficiaries),

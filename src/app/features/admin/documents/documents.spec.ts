@@ -43,6 +43,7 @@ const PAGES = [
   'project_reports',
   'committees',
   'committee_decisions',
+  'investor_decisions',
 ].map((s) => page(s, s !== 'governance' && s !== 'press'));
 
 interface DocumentsApi {
