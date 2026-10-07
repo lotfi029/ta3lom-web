@@ -42,19 +42,18 @@ RewriteRule ^media-center/?.*$ /ar/media/news [R=301,L]
 RewriteRule ^wp-(admin|content|includes|json)/?.*$ - [G,L]
 RewriteRule ^xmlrpc\.php$ - [G,L]
 
-# --- 2. Bare domain -> the visitor's preferred locale -----------------------------------
+# --- 2. Bare domain -> Arabic, for every visitor -----------------------------------------
 #
-# x-default in sitemap.xml already points at /ar/ (scripts/routes.mjs), so Arabic is the
-# canonical default; English is offered only when the browser's Accept-Language genuinely
-# prefers it over Arabic. This runs after the legacy-path rules above so an old WordPress
+# x-default in sitemap.xml already points at /ar/ (scripts/routes.mjs). The site opens in
+# Arabic whatever the browser's language (the association's choice); English is one click
+# away in the language switch. Same rule as docker/nginx.conf, which serves the site on the
+# VPS. This runs after the legacy-path rules above so an old WordPress
 # URL is redirected to its new equivalent's own locale-prefixed path directly, not bounced
 # through the homepage first.
 #
 # deploy/index.html also sits at the web root (copied by scripts/postbuild.mjs) as a fallback:
 # these rules answer `/` before the server looks for an index, so it is served only if this file
 # is lost or mod_rewrite is off — and without it the bare domain would answer 403 Forbidden.
-RewriteCond %{HTTP:Accept-Language} ^en [NC]
-RewriteRule ^$ /en/ [R=302,L]
 RewriteRule ^$ /ar/ [R=302,L]
 
 # --- 3. Client-rendered admin -> the locale's index.html -------------------------------
