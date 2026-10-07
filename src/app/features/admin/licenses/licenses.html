@@ -1,5 +1,7 @@
 <ta-admin-page-header [heading]="title" [description]="lede" [addLabel]="i18n.pick('+ ترخيص', '+ Licence')" (add)="startCreate()" />
 
+<ta-admin-licence-details-card />
+
 <ta-dialog [open]="isOpen()" labelledBy="lic-editor-title" (closed)="close()">
   @if (isOpen()) {
     <section class="edbox">

@@ -15,7 +15,16 @@ export type SettingValue = { value?: string } | { items?: unknown[] } | Partial<
 export type SettingsMap = Record<string, SettingValue>;
 
 export const LICENCE_NUMBER_KEY = 'licence.number';
+export const LICENCE_FOUNDED_KEY = 'licence.founded';
+export const LICENCE_AUTHORITY_KEY = 'licence.authority';
+export const LICENCE_HQ_KEY = 'licence.hq';
 export const ORG_LOCATION_KEY = 'org.location';
+
+/** `licence.authority` and `licence.hq` are stored as `{ ar, en }`; English falls back to Arabic. */
+export interface BilingualSetting {
+  ar: string;
+  en: string | null;
+}
 
 /**
  * CR-01 BE-3: the `org.location` setting's value. Hand-declared ON PURPOSE — the settings endpoint
@@ -53,6 +62,15 @@ export class SettingsData {
     return typeof value === 'string' && value.trim() ? value : null;
   });
 
+  /** FR-23: the licence details on the governance page, edited on /admin/licenses. */
+  readonly licenceFounded = computed(() => {
+    const entry = this.settings.value()?.[LICENCE_FOUNDED_KEY];
+    const value = entry && 'value' in entry ? entry.value : undefined;
+    return typeof value === 'string' && value.trim() ? value : null;
+  });
+  readonly licenceAuthority = computed(() => this.bilingual(LICENCE_AUTHORITY_KEY));
+  readonly licenceHq = computed(() => this.bilingual(LICENCE_HQ_KEY));
+
   /**
    * CR-01 FE-3: where the association is, for the contact map. Null until an admin sets it (the
    * contact page then keeps its plain "find us" block), or if what came back isn't usable numbers.
@@ -78,6 +96,12 @@ export class SettingsData {
   async saveValue(key: string, value: object): Promise<void> {
     await firstValueFrom(this.http.patch(`${this.api}/admin/settings`, { key, value }));
     this.settings.reload();
+  }
+
+  private bilingual(key: string): BilingualSetting | null {
+    const raw = this.settings.value()?.[key] as { ar?: unknown; en?: unknown } | undefined;
+    if (!raw || typeof raw.ar !== 'string' || !raw.ar.trim()) return null;
+    return { ar: raw.ar, en: typeof raw.en === 'string' && raw.en.trim() ? raw.en : null };
   }
 
   /** One editable bilingual list, e.g. `volunteer.areas`. */
