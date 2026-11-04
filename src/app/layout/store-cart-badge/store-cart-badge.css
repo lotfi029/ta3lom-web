@@ -1,0 +1,41 @@
+/* Same 44px round footprint and outline as the theme toggle and language switch beside it
+   (non-negotiable #7); the count sits in a small bubble on the glyph's inline-end corner. */
+.cart {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 44px;
+  block-size: 44px;
+  border-radius: var(--rp);
+  border: 1px solid var(--c-border);
+  color: var(--c-text);
+  text-decoration: none;
+  transition: border-color var(--dur-1) var(--ease);
+}
+
+.cart:hover {
+  border-color: var(--c-text);
+}
+
+.n {
+  position: absolute;
+  inset-block-start: -4px;
+  inset-inline-end: -4px;
+  min-inline-size: 20px;
+  block-size: 20px;
+  padding-inline: 5px;
+  border-radius: var(--rp);
+  background: var(--c-brand-strong);
+  color: var(--c-on-brand);
+  font-size: 0.7rem;
+  font-weight: 600;
+  line-height: 20px;
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cart {
+    transition: none;
+  }
+}

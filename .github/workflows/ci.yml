@@ -32,6 +32,10 @@ jobs:
       - name: Unit tests
         run: npm test
 
+      # F9: the generated .htaccess store block and nginx donate-redirect include, both flag values.
+      - name: Script tests
+        run: npm run test:scripts
+
       # scripts/stub-api.mjs stands in for ta3lom-api, which needs MySQL and is not available
       # here. It backs three separate things below: routes.mjs's prebuild fetch, the app's own
       # httpResource() calls during prerendering (via the "ci" build configuration — see

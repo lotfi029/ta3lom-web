@@ -1,6 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { I18nService } from '../../core/i18n';
+import { STORE_CONFIG, storeHomeUrl } from '../../core/store.config';
 import { SeoService, SITE_TITLE } from '../../core/seo.service';
 import { Button } from '../../shared/ui/button/button';
 import { Card } from '../../shared/ui/card/card';
@@ -138,6 +139,9 @@ export class Home {
     'Every riyal becomes learning content that reaches a student who needs it.',
   );
   protected readonly donateLabel = this.i18n.pick('المتجر', 'Store');
+  /** F9: with the store on, the donate band goes straight to it instead of through /donate. */
+  private readonly store = inject(STORE_CONFIG);
+  protected readonly storeHref = this.store.enabled ? storeHomeUrl(this.store, this.i18n.locale) : undefined;
 
   /** The section below the hero shows four, while the hero strip above takes five from the same
    *  request — so this trims rather than letting the extra card leak into a four-up grid. */

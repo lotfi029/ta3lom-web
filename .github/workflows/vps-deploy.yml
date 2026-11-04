@@ -69,6 +69,8 @@ jobs:
           build-args: |
             API_URL=${{ env.API_URL }}
             BUILD_ID=${{ github.run_id }}
+            # F9: must match environment.production.ts storeEnabled; flip both at the store's go-live.
+            STORE_ENABLED=false
           # Only master moves :latest (compose's first-boot default). A manual run from a branch
           # still builds and pushes its sha tag, for testing.
           tags: |

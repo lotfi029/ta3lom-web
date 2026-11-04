@@ -35,12 +35,14 @@ export type IconName = (typeof ICON_NAMES)[number];
  * CHANNEL_ICONS, so a "sun" channel icon would be offered and then rejected. Drawn for this repo
  * (a disc with eight rays; a crescent), 24x24, filled like the rest.
  */
-export const UI_ICON_NAMES = ['sun', 'moon'] as const;
+export const UI_ICON_NAMES = ['sun', 'moon', 'cart'] as const;
 export type UiIconName = (typeof UI_ICON_NAMES)[number];
 
 export const UI_ICON_PATHS: Record<UiIconName, string> = {
   sun: 'M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM11 1h2v3h-2zM11 20h2v3h-2zM1 11h3v2H1zM20 11h3v2h-3zM4.22 5.64l1.42-1.42 2.12 2.12-1.42 1.42zM16.24 17.66l1.42-1.42 2.12 2.12-1.42 1.42zM4.22 18.36l2.12-2.12 1.42 1.42-2.12 2.12zM16.24 6.34l2.12-2.12 1.42 1.42-2.12 2.12z',
   moon: 'M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z',
+  // F9 — the store cart badge. Material Design Icons "cart" (Apache-2.0), copied by hand.
+  cart: 'M17 18a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM1 2h3.27l.94 2H20a1 1 0 0 1 1 1c0 .17-.05.34-.12.5l-3.58 6.47c-.34.61-1 1.03-1.75 1.03H8.1l-.9 1.63-.03.12a.25.25 0 0 0 .25.25H19v2H7a2 2 0 0 1-2-2c0-.35.09-.68.24-.96l1.36-2.45L3 4H1V2zM7 18a2 2 0 1 1 0 4 2 2 0 0 1 0-4z',
 };
 
 export function isIconName(value: string | null | undefined): value is IconName {

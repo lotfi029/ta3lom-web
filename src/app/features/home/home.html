@@ -371,7 +371,11 @@
           <h2>{{ bandTitle }}</h2>
           <p>{{ bandLede }}</p>
         </div>
-        <ta-button variant="lite" routerLink="/donate">{{ donateLabel }}</ta-button>
+        @if (storeHref) {
+          <ta-button variant="lite" [href]="storeHref">{{ donateLabel }}</ta-button>
+        } @else {
+          <ta-button variant="lite" routerLink="/donate">{{ donateLabel }}</ta-button>
+        }
       </div>
     </section>
   </div>
@@ -385,7 +389,11 @@
           <h2>{{ bandTitle }}</h2>
           <p>{{ bandLede }}</p>
         </div>
-        <ta-button variant="lite" routerLink="/donate">{{ donateLabel }}</ta-button>
+        @if (storeHref) {
+          <ta-button variant="lite" [href]="storeHref">{{ donateLabel }}</ta-button>
+        } @else {
+          <ta-button variant="lite" routerLink="/donate">{{ donateLabel }}</ta-button>
+        }
       </div>
     </section>
   </div>

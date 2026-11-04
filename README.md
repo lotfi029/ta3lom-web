@@ -68,3 +68,14 @@ Two things that cost real time if forgotten:
 Read `CLAUDE.md` first, then `docs/architecture/` in this repo for module-level detail and
 `../../docs/` (this repo's siblings — architecture ADRs and the functional requirements) for the
 specification. Do not infer requirements from the code; they are written down.
+
+## Store integration (F9)
+
+The donations store (https://store.ta3lom.sa, API https://store-api.ta3lom.sa/v1) is linked behind
+one flag, `environment.storeEnabled` — in every environment file, **`false` everywhere until
+go-live**. On, it 301s `/donate` (`/ar/donate`, `/en/donate`) to the store at the web server
+(generated `.htaccess` block; nginx include from the `STORE_ENABLED` image build arg, which must
+match the flag), adds «تبرع» / "Donate" to the nav and footer, shows the guest-cart badge in the
+header, and adds the store API to the CSP's `connect-src`. Known limit: the badge shows only the
+guest cart. The full table, the go-live flip and the tests are in
+[DEPLOY.md — Store integration (F9)](DEPLOY.md#store-integration-f9).

@@ -16,7 +16,8 @@
  *     well answers the bare-domain /favicon.ico that clients which never parse the HTML (feed
  *     readers, some bookmark and link-preview tools) request by convention — no rule in
  *     deploy/.htaccess serves that path otherwise.
- *   - deploy/.htaccess (checked into the repo, not generated) is copied to the dist root,
+ *   - deploy/.htaccess (checked into the repo, not generated) is copied to the dist root (F9: with
+ *     environment.storeEnabled on, with the store rules added — scripts/lib/store.mjs),
  *     where Hostinger's static hosting reads it. It redirects the bare domain to /ar/ for every
  *     visitor (x-default is /ar/, per sitemap.xml) and 301s the handful of known
  *     retired WordPress/WooCommerce paths (FR-04) — see that file's own header comment for
@@ -46,6 +47,7 @@
  */
 import { chmodSync, copyFileSync, existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { environmentFromArgs, htaccessForStore, readStoreConfig } from './lib/store.mjs';
 
 const BROWSER_DIR = join(process.cwd(), 'dist', 'ta3lom', 'browser');
 const SOURCE_LOCALE = 'ar'; // routes.mjs's sourceLocale — its sitemap.xml/robots.txt are identical to en's
@@ -66,7 +68,15 @@ copyToRoot('sitemap.xml');
 copyToRoot('robots.txt');
 copyToRoot('favicon.ico');
 copyToRoot('favicon.svg');
-copyToRoot('.htaccess', join(process.cwd(), 'deploy'));
+// F9: the deployed .htaccess is deploy/.htaccess plus, with environment.storeEnabled on, the /donate
+// 301s and the store API in connect-src (scripts/lib/store.mjs). Flag off: an exact copy.
+{
+  const environment = environmentFromArgs();
+  const store = readStoreConfig(environment);
+  const source = readFileSync(join(process.cwd(), 'deploy', '.htaccess'), 'utf8');
+  writeFileSync(join(BROWSER_DIR, '.htaccess'), htaccessForStore(source, store));
+  console.log(`postbuild: wrote .htaccess -> dist/ta3lom/browser/.htaccess (environment ${environment}, store ${store.enabled ? 'ON' : 'off'})`);
+}
 copyToRoot('index.html', join(process.cwd(), 'deploy'));
 
 const JSACTION_BUBBLE = ['click', 'dblclick', 'focusin', 'focusout', 'submit', 'input', 'change', 'keydown', 'keyup', 'pointerdown', 'pointerup'];

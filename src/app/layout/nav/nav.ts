@@ -1,6 +1,7 @@
 import { Component, ElementRef, HostListener, OnDestroy, inject, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { I18nService } from '../../core/i18n';
+import { STORE_CONFIG } from '../../core/store.config';
 import { NavGroup, buildNavGroups } from '../nav-data';
 
 /**
@@ -42,7 +43,7 @@ export class Nav implements OnDestroy {
   private readonly i18n = inject(I18nService);
   private readonly elementRef = inject(ElementRef<HTMLElement>);
 
-  protected readonly groups: NavGroup[] = buildNavGroups(this.i18n);
+  protected readonly groups: NavGroup[] = buildNavGroups(this.i18n, inject(STORE_CONFIG));
 
   /** The one open group, whatever opened it. Never more than one. */
   private readonly activeId = signal<string | null>(null);

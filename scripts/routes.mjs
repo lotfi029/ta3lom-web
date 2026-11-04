@@ -28,6 +28,7 @@
  * build has run) and must not be hand-edited; re-run `node scripts/routes.mjs` to refresh it.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
+import { environmentFromArgs, readStoreConfig } from './lib/store.mjs';
 
 const API_URL = process.env.API_URL ?? 'http://localhost:3000';
 const SITE_ORIGIN = process.env.SITE_ORIGIN ?? 'https://ta3lom.sa';
@@ -83,7 +84,7 @@ async function apiFetch(path) {
   throw new Error(`${path} -> ${statusLine(last)}`);
 }
 
-const STATIC_ROUTES = [
+const ALL_STATIC_ROUTES = [
   '/',
   '/about/identity',
   '/about/leadership',
@@ -111,6 +112,15 @@ const STATIC_ROUTES = [
   '/contact',
   '/privacy',
 ];
+
+/**
+ * F9: with environment.storeEnabled on (`--environment=ci` for build:ci, production otherwise —
+ * the file the build compiles), /donate is a 301 to the store, so it leaves sitemap.xml, routes.txt
+ * and with them the a11y and CSP sweeps. The app still prerenders it (the `**` rule) as the
+ * fallback page for a host without the redirect.
+ */
+const STORE_ENABLED = readStoreConfig(environmentFromArgs()).enabled;
+const STATIC_ROUTES = STORE_ENABLED ? ALL_STATIC_ROUTES.filter((route) => route !== '/donate') : ALL_STATIC_ROUTES;
 
 /**
  * Videos have no slug — the API identifies them by UUID, so /videos/:id is keyed on `id`.

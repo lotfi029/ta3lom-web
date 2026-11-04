@@ -7,9 +7,11 @@
  * same build means the two can never drift, so a rebuild that changes a hash still serves a
  * matching policy.
  */
-import { readCsp } from '../scripts/lib/csp.mjs';
+import { BUILT_HTACCESS, readCsp } from '../scripts/lib/csp.mjs';
 
-const policy = readCsp();
+// The BUILT copy (run after the build): same policy as deploy/.htaccess, plus the store API in
+// connect-src when environment.storeEnabled is on (F9, scripts/lib/store.mjs).
+const policy = readCsp(BUILT_HTACCESS);
 if (policy.includes('"')) {
   console.error('gen-nginx-csp: the policy contains a double quote, which cannot be embedded in nginx config');
   process.exit(1);

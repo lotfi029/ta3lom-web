@@ -1,26 +1,32 @@
 import { Component, ElementRef, HostListener, inject, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { I18nService } from '../../core/i18n';
+import { STORE_CONFIG, storeHomeUrl } from '../../core/store.config';
 import { Button } from '../../shared/ui/button/button';
 import { LangSwitch } from '../lang-switch/lang-switch';
 import { Nav } from '../nav/nav';
+import { StoreCartBadge } from '../store-cart-badge/store-cart-badge';
 import { ThemeToggle } from '../theme-toggle/theme-toggle';
 import { NavGroup, buildNavGroups } from '../nav-data';
 
 @Component({
   selector: 'ta-header',
-  imports: [RouterLink, Nav, LangSwitch, ThemeToggle, Button],
+  imports: [RouterLink, Nav, LangSwitch, ThemeToggle, Button, StoreCartBadge],
   templateUrl: './header.html',
   styleUrl: './header.css',
 })
 export class Header {
   private readonly i18n = inject(I18nService);
+  private readonly store = inject(STORE_CONFIG);
 
   protected readonly scrolled = signal(false);
   protected readonly mobileOpen = signal(false);
   private readonly burger = viewChild<ElementRef<HTMLButtonElement>>('burger');
 
-  protected readonly groups: NavGroup[] = buildNavGroups(this.i18n);
+  protected readonly groups: NavGroup[] = buildNavGroups(this.i18n, this.store);
+  /** F9: with the store on, the CTA goes straight to it instead of through the /donate redirect. */
+  protected readonly storeEnabled = this.store.enabled;
+  protected readonly storeHref = storeHomeUrl(this.store, this.i18n.locale);
   protected readonly siteName = this.i18n.pick('تعلم', 'ta3lom');
   protected readonly siteSubtitle = this.i18n.pick('جمعية التعلم الإلكتروني', 'E-Learning Association');
   protected readonly donateLabel = this.i18n.pick('المتجر', 'Store');

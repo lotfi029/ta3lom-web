@@ -16,7 +16,11 @@
         <a routerLink="/videos">{{ videosLabel }}</a>
         <a routerLink="/media/news">{{ mediaLabel }}</a>
         <a routerLink="/partners">{{ partnersLabel }}</a>
-        <a routerLink="/donate">{{ donateLabel }}</a>
+        @if (storeEnabled) {
+          <a [href]="storeHref">{{ storeDonateLabel }}</a>
+        } @else {
+          <a routerLink="/donate">{{ donateLabel }}</a>
+        }
       </div>
 
       <div>

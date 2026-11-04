@@ -288,6 +288,13 @@ The association adds and edits its own contact details.
 
 > **FR-40 to FR-44 are blocked** pending payment provider selection and the merchant agreement.
 
+> **Moved to the store (F9).** Donations now live in the separate donations store,
+> https://store.ta3lom.sa/{ar|en}/ (its own repo and API, https://store-api.ta3lom.sa/v1). With
+> `environment.storeEnabled` on, /donate, /ar/donate and /en/donate answer 301 to the store and the
+> site links to it (README "Store integration (F9)"); FR-40 to FR-45 are then the store's to meet,
+> not this site's. The flag is off until go-live, and until then /donate is still served here as
+> before — the requirements below stay as written for that build.
+
 ### FR-40 — Donation flow *(Must)* · BR-03
 Donor selects type (one-off, monthly, waqf, Zakat) and amount from presets or a custom value, sees
 an impact statement for the chosen amount, and proceeds to the provider's hosted checkout.
