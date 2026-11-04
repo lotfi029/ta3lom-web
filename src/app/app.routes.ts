@@ -1,4 +1,5 @@
-import { Routes } from '@angular/router';
+import { Route, Routes } from '@angular/router';
+import { environment } from '../environments/environment';
 import { authGuard } from './core/auth.guard';
 import { PublicLayout } from './layout/public-layout/public-layout';
 import { PlaceholderPage, PlaceholderRouteData } from './features/placeholder/placeholder-page';
@@ -22,6 +23,18 @@ function docPage(docSection: DocumentSection) {
       import('./features/about/document-section/document-section').then((m) => m.DocumentSectionPage),
     data: { docSection },
   };
+}
+
+/**
+ * /donate. With the flag off it stays the placeholder — donations were Phase 6 and blocked (no
+ * payment provider integration exists here); do not wire it to /pages, there is no such page.
+ * F9: with `environment.storeEnabled` it is the "moved to the store" fallback, which replaces
+ * itself with https://store.ta3lom.sa/{locale}/ — the web server's 301 normally answers first.
+ */
+export function donateRoute(storeEnabled: boolean): Pick<Route, 'component' | 'loadComponent' | 'data'> {
+  return storeEnabled
+    ? { loadComponent: () => import('./features/donate/store-moved').then((m) => m.StoreMoved) }
+    : page({ titleAr: 'تبرع الآن', titleEn: 'Donate', descriptionAr: 'ادعم برامج الجمعية بتبرعك.', descriptionEn: "Support the association's programs with your donation." });
 }
 
 /**
@@ -129,9 +142,8 @@ export const routes: Routes = [
         path: 'get-involved/membership',
         loadComponent: () => import('./features/get-involved/membership/membership').then((m) => m.Membership),
       },
-      // /donate stays a placeholder — donations are Phase 6 and explicitly blocked (no payment
-      // provider integration exists yet); do not wire it to /pages, there is no such page.
-      { path: 'donate', ...page({ titleAr: 'تبرع الآن', titleEn: 'Donate', descriptionAr: 'ادعم برامج الجمعية بتبرعك.', descriptionEn: "Support the association's programs with your donation." }) },
+      // See donateRoute() above: the placeholder, or (F9, flag on) the move-to-the-store fallback.
+      { path: 'donate', ...donateRoute(environment.storeEnabled) },
       { path: 'contact', loadComponent: () => import('./features/contact/contact').then((m) => m.Contact) },
       {
         path: 'privacy',

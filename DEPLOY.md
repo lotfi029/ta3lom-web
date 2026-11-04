@@ -352,6 +352,66 @@ see "Every subsequent deploy": for now this script is what the live site depends
 
 ---
 
+## Store integration (F9)
+
+The donations store is a separate site, **https://store.ta3lom.sa/{ar|en}/**, with its own API,
+**https://store-api.ta3lom.sa/v1** (repos `ta3lom_store_web` / `ta3lom_store_api`). This site links
+to it behind ONE flag, `environment.storeEnabled`, declared in every environment file
+(`src/environments/environment.ts`, `.production.ts`, `.ci.ts`) next to `storeSiteUrl` and
+`storeApiUrl`. **It is `false` everywhere — flip it at go-live.**
+
+What the flag switches, together:
+
+| | Flag off (today) | Flag on |
+|---|---|---|
+| `/donate`, `/ar/donate`, `/en/donate` (± trailing slash) | the old placeholder page | **301** to `https://store.ta3lom.sa/{locale}/` (ar for the bare path) — `.htaccess` section 0 and nginx `donate-redirect.conf`; the app's `/donate` route becomes a "moved to the store" page that `location.replace`s to the store, for a host without those rules |
+| Main nav (desktop and drawer) | unchanged | last item «تبرع» / "Donate" → store home |
+| Header CTA «المتجر», home donate band | → `/donate` | → store home directly (the CTA is hidden from 1280px, where the nav item takes its place) |
+| Footer quick link | «المتجر» → `/donate` | «تبرع» → store home |
+| Header cart badge | not rendered | browser only, after idle: `GET {storeApiUrl}/cart/summary` with credentials; shows `lineCount` linking to `/{locale}/cart`; hidden on 0, on any error, and in prerendered HTML |
+| CSP `connect-src` | `'self' https://api.ta3lom.sa` | `+ https://store-api.ta3lom.sa` (built `.htaccess`, and nginx via `gen-nginx-csp.mjs`) |
+| sitemap.xml / routes.txt | include `/donate` | omit it (it is a redirect) |
+
+How the server side follows the flag (`scripts/lib/store.mjs`):
+
+- **Hostinger** (`npm run build`): `postbuild.mjs` writes `dist/.htaccess` from `deploy/.htaccess`;
+  with the flag on it replaces the `# @store-redirect` marker with the 301 rules and adds the store
+  API to `connect-src`. `check-deploy-output.mjs` fails the build if the deployed copy is anything
+  else. Flag off: a byte-for-byte copy, as before.
+- **VPS image**: build arg `STORE_ENABLED` (default `false`). `docker/gen-donate-redirect.mjs`
+  writes `/etc/nginx/snippets/donate-redirect.conf` — six exact-match `return 301` locations, or a
+  comment-only file — and **fails the image build if `STORE_ENABLED` disagrees with
+  `storeEnabled`** in the environment file that build compiled (`production`, or `ci` for
+  `BUILD_MODE=ci`). `docker/nginx.conf` always includes the file.
+- Builds name their environment file to the scripts like angular.json does: `build:ci` passes
+  `--environment=ci` to `routes.mjs`, `postbuild.mjs` and `check-deploy-output.mjs`.
+
+**Go-live flip** (one PR): set `storeEnabled: true` in `environment.production.ts` (and in
+`environment.ci.ts` to run the flag-on tests in CI), set `STORE_ENABLED=true` in
+`.github/workflows/vps-deploy.yml`'s build-args, merge, rebuild. Check after deploy:
+`curl -sI https://ta3lom.sa/ar/donate` → `301` to `https://store.ta3lom.sa/ar/`, and
+`curl -sI https://ta3lom.sa/ar/ | grep -i content-security` shows `https://store-api.ta3lom.sa` in
+`connect-src`. Prerequisite on the store side: its API allows credentialed CORS from
+`https://ta3lom.sa` and `https://www.ta3lom.sa`.
+
+**Tests.** `npm test` covers both flag values for the badge, nav, footer, header and the `/donate`
+route; `npm run test:scripts` covers the generated `.htaccess` block and nginx include for both
+values. `e2e/store.spec.ts` runs the half matching the build: the default (off) build checks that
+nothing about the store appears or is called; to run the "on" half, build with `storeEnabled: true`
+in `environment.ci.ts` (`npm run build:ci && npm run e2e`) — it mocks the store and its API.
+
+**Known limits.**
+- The badge shows only the **guest** cart (the store's guest-cart cookie). A donor signed in to
+  the store keeps their cart on their account, which `/cart/summary` does not see from here — for
+  them the badge shows the guest cart (usually empty, so hidden).
+- Browsers that block third-party cookies (Safari, Firefox strict mode, Chrome with third-party
+  cookies off) do not send the store's cookie on a request from ta3lom.sa, so the badge stays hidden
+  there. Nothing breaks; the store itself is unaffected.
+- The retired `/shop*` and `/endowments*` paths still 301 to `/ar/donate`, which then 301s to the
+  store: two hops.
+
+---
+
 ## What this deploy cannot verify
 
 Carried over from the shared deployment doc and stated here plainly rather than silently

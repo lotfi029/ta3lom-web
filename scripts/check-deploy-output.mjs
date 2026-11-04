@@ -18,6 +18,7 @@
  */
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { environmentFromArgs, htaccessForStore, readStoreConfig } from './lib/store.mjs';
 
 const BROWSER_DIR = join(process.cwd(), 'dist', 'ta3lom', 'browser');
 const REQUIRED = ['.htaccess', 'index.html', 'sitemap.xml', 'robots.txt', 'ar/index.html', 'en/index.html'];
@@ -36,11 +37,15 @@ for (const file of REQUIRED) {
 }
 
 // The deployed copy must be the checked-in one: postbuild copies it, nothing else may edit it.
+// F9: .htaccess is the checked-in one plus the store rules when environment.storeEnabled is on
+// (scripts/lib/store.mjs) — the same function postbuild used, so nothing else may differ.
+const store = readStoreConfig(environmentFromArgs());
 for (const file of ['.htaccess', 'index.html']) {
   const built = join(BROWSER_DIR, file);
-  const source = join(process.cwd(), 'deploy', file);
-  if (existsSync(built) && readFileSync(built, 'utf8') !== readFileSync(source, 'utf8')) {
-    problems.push(`${file} differs from deploy/${file}`);
+  const sourceText = readFileSync(join(process.cwd(), 'deploy', file), 'utf8');
+  const expected = file === '.htaccess' ? htaccessForStore(sourceText, store) : sourceText;
+  if (existsSync(built) && readFileSync(built, 'utf8') !== expected) {
+    problems.push(`${file} differs from deploy/${file}${file === '.htaccess' ? ` (store ${store.enabled ? 'on' : 'off'})` : ''}`);
   }
 }
 

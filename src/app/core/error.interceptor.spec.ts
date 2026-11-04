@@ -1,9 +1,9 @@
-import { HttpErrorResponse, HttpRequest, HttpResponse } from '@angular/common/http';
+import { HttpContext, HttpErrorResponse, HttpRequest, HttpResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { describe, expect, it, vi } from 'vitest';
 import { of, throwError } from 'rxjs';
-import { errorInterceptor } from './error.interceptor';
+import { QUIET_ERRORS, errorInterceptor } from './error.interceptor';
 import { ToastService } from './toast.service';
 
 /**
@@ -76,5 +76,23 @@ describe('errorInterceptor', () => {
     );
 
     expect(result.status).toBe(200);
+  });
+
+  it('F9: neither navigates nor toasts for a QUIET_ERRORS request (the store cart badge)', async () => {
+    const { navigateByUrl } = setup();
+    const toast = TestBed.inject(ToastService);
+    const context = new HttpContext().set(QUIET_ERRORS, true);
+    for (const status of [404, 503]) {
+      const req = new HttpRequest('GET', 'https://store-api.ta3lom.sa/v1/cart/summary', { context });
+      const next = () => throwError(() => new HttpErrorResponse({ status }));
+      const error = await TestBed.runInInjectionContext(
+        () => new Promise<unknown>((resolve) => {
+          errorInterceptor(req, next).subscribe({ error: resolve });
+        }),
+      );
+      expect((error as HttpErrorResponse).status).toBe(status);
+    }
+    expect(navigateByUrl).not.toHaveBeenCalled();
+    expect(toast.current()).toBeNull();
   });
 });

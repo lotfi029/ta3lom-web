@@ -78,12 +78,12 @@ Verification vocabulary: **unit**, **integration**, **E2E**, **a11y audit**, **m
 | FR-37 | About content management | Must | US-38 | E2E — three pages and the About items render after rebuild; SEO description required |
 | FR-38 | Leadership management | Must | US-39 | E2E — org chart renders from data; integration — member publishes with no phone number; manual review of the PDPL warning text |
 | FR-39 | Contact channel management | Must | US-40 | unit — Saudi phone formatting with `dir="ltr"`; E2E — channels propagate to footer and contact page |
-| FR-40 | Donation flow | Must | US-09 | **deferred** — payment provider not selected |
+| FR-40 | Donation flow | Must | US-09 | **deferred** — payment provider not selected · **moved to the store (F9)**: store.ta3lom.sa owns FR-40…FR-45 once `storeEnabled` is on |
 | FR-41 | Donation intent recording | Must | US-09 | **deferred** |
 | FR-42 | Settlement webhook | Must | US-09 | **deferred** — signature and idempotency tests written against the provider's sandbox |
 | FR-43 | Thank-you page | Must | US-09 | **deferred** |
 | FR-44 | Donation receipt | Should | US-45 | **deferred** |
-| FR-45 | Interim donation fallback | Must | US-10 | E2E — bank details present and the page has no dead end |
+| FR-45 | Interim donation fallback | Must | US-10 | E2E — bank details present and the page has no dead end · **moved to the store (F9)** once `storeEnabled` is on: /donate 301s to store.ta3lom.sa |
 | FR-50 | Editor login | Must | US-13 | integration — short access token, rotating refresh cookie, nothing in `localStorage` |
 | FR-51 | Session persistence | Must | US-13 | E2E — refresh does not sign the editor out |
 | FR-52 | Role separation | Should | US-20 | integration — `editor` refused the audit log, `admin` allowed |

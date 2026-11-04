@@ -11,6 +11,15 @@
 
 RewriteEngine On
 
+# --- 0. Donations store (F9) ------------------------------------------------------------
+#
+# With environment.storeEnabled on, scripts/postbuild.mjs replaces the marker line below with
+# 301s from /donate, /ar/donate and /en/donate (with or without the trailing slash) to
+# https://store.ta3lom.sa/{ar|en}/, and adds https://store-api.ta3lom.sa to connect-src in
+# section 6 (scripts/lib/store.mjs). With the flag off the deployed copy is this file unchanged
+# and the marker is just a comment. docker/nginx.conf includes the generated equivalent.
+# @store-redirect
+
 # --- 1. Retired WordPress/WooCommerce paths -> nearest new-site equivalent -------------
 #
 # FR-04: "Every URL from the WordPress site redirects to its new equivalent, or to the

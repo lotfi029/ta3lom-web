@@ -225,6 +225,22 @@
   }
 }
 
+/* F9, store on: from 1280px the desktop nav ends with «تبرع», which goes where this CTA goes (the
+   store home). Measured: the row inside the 1200px .wrap cap had no room for the nav's tenth item,
+   the CTA AND the 44px cart badge — 9px over in Arabic, 34px in English, at every width ≥ 1280. The
+   duplicate gives way; below 1280 (burger layout) the CTA stays, as the drawer is closed. */
+@media (width >= 1280px) {
+  .cta-store {
+    display: none;
+  }
+
+  /* Even so, English (the wider face) ran 5px past the 1200px box with the badge showing:
+     12px between the three groups instead of 16 clears it. Arabic keeps its spacing. */
+  :host-context([dir='ltr']) .wrap.store {
+    gap: var(--space-3);
+  }
+}
+
 /**
  * The drawer lives inside the sticky header, so it has to scroll INSIDE the viewport: with every
  * link listed it is ~1100px tall, and without a height limit the bottom links on a 667px phone were

@@ -30,6 +30,9 @@
           }
         </div>
       </div>
+    } @else if (group.href) {
+      <!-- F9: the donations store, another site — a plain link in the same tab. -->
+      <a [href]="group.href">{{ group.label }}</a>
     } @else {
       <a
         [routerLink]="group.path"
