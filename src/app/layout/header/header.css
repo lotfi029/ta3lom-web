@@ -226,11 +226,12 @@
 }
 
 /* F9, store on: the «تبرع / Donate» CTA stays at every width (the nav has no store item). English
-   (the wider face) ran 2px past the 1200px box at 1280px with the CTA and the 44px cart badge both
-   showing: 8px between the three groups instead of 16 clears it. Arabic keeps its spacing. */
+   (the wider face) ran past the 1200px box at 1280px with the CTA and the 44px cart badge both
+   showing — by 2px on CI's fonts even at an 8px gap. 4px between the three groups (the nav links
+   carry their own 8px padding) leaves room on both. Arabic keeps its spacing. */
 @media (width >= 1280px) {
   :host-context([dir='ltr']) .wrap.store {
-    gap: var(--space-2);
+    gap: var(--space-1);
   }
 }
 
