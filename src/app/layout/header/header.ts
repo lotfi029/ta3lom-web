@@ -23,7 +23,7 @@ export class Header {
   protected readonly mobileOpen = signal(false);
   private readonly burger = viewChild<ElementRef<HTMLButtonElement>>('burger');
 
-  protected readonly groups: NavGroup[] = buildNavGroups(this.i18n, this.store);
+  protected readonly groups: NavGroup[] = buildNavGroups(this.i18n);
   /** F9: with the store on, the CTA goes straight to it instead of through the /donate redirect. */
   protected readonly storeEnabled = this.store.enabled;
   protected readonly storeHref = storeHomeUrl(this.store, this.i18n.locale);

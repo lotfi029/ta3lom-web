@@ -86,15 +86,15 @@ test.describe('store integration — flag on', () => {
       expect(violations).toEqual([]);
     });
 
-    test(`${locale}: the nav links to the store`, async ({ page }) => {
+    test(`${locale}: the header's donate button links to the store at desktop width`, async ({ page }) => {
       await mockSummary(page, { body: { lineCount: 0 } });
       await page.setViewportSize({ width: 1440, height: 900 });
       await page.goto(`/${locale}/`);
       const label = locale === 'ar' ? 'تبرع' : 'Donate';
-      await expect(page.locator('ta-nav').getByRole('link', { name: label, exact: true })).toHaveAttribute(
-        'href',
-        `https://store.ta3lom.sa/${locale}/`,
-      );
+      const cta = page.locator('.hdr .acts').getByRole('link', { name: label, exact: true });
+      await expect(cta).toBeVisible();
+      await expect(cta).toHaveAttribute('href', `https://store.ta3lom.sa/${locale}/`);
+      await expect(page.locator('ta-nav').getByRole('link', { name: label, exact: true })).toHaveCount(0);
     });
 
     test(`${locale}: /donate replaces itself with the store`, async ({ page }) => {
@@ -103,7 +103,7 @@ test.describe('store integration — flag on', () => {
       await page.waitForURL(`https://store.ta3lom.sa/${locale}/`);
     });
 
-    test(`${locale}: no horizontal scroll from 320px to 1440px with the badge and the nav item`, async ({ page }) => {
+    test(`${locale}: no horizontal scroll from 320px to 1440px with the badge and the donate button`, async ({ page }) => {
       await mockSummary(page, { body: { lineCount: 12 } });
       await page.setViewportSize({ width: 320, height: 800 });
       await page.goto(`/${locale}/`);
