@@ -5,13 +5,12 @@ import { STORE_CONFIG, storeHomeUrl } from '../../core/store.config';
 import { Button } from '../../shared/ui/button/button';
 import { LangSwitch } from '../lang-switch/lang-switch';
 import { Nav } from '../nav/nav';
-import { StoreCartBadge } from '../store-cart-badge/store-cart-badge';
 import { ThemeToggle } from '../theme-toggle/theme-toggle';
 import { NavGroup, buildNavGroups } from '../nav-data';
 
 @Component({
   selector: 'ta-header',
-  imports: [RouterLink, Nav, LangSwitch, ThemeToggle, Button, StoreCartBadge],
+  imports: [RouterLink, Nav, LangSwitch, ThemeToggle, Button],
   templateUrl: './header.html',
   styleUrl: './header.css',
 })

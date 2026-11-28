@@ -20,7 +20,6 @@
            /ar/donate — and pressed from any other page it navigated the visitor away entirely.
            The home page's own two donate buttons already link here correctly. -->
       @if (storeEnabled) {
-        <ta-store-cart-badge />
         <ta-button variant="cta" size="sm" [href]="storeHref">{{ donateLabel }}</ta-button>
       } @else {
         <ta-button variant="cta" size="sm" routerLink="/donate">{{ donateLabel }}</ta-button>

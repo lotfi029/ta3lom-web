@@ -358,7 +358,9 @@ The donations store is a separate site, **https://store.ta3lom.sa/{ar|en}/**, wi
 **https://store-api.ta3lom.sa/v1** (repos `ta3lom_store_web` / `ta3lom_store_api`). This site links
 to it behind ONE flag, `environment.storeEnabled`, declared in every environment file
 (`src/environments/environment.ts`, `.production.ts`, `.ci.ts`) next to `storeSiteUrl` and
-`storeApiUrl`. **It is `true` everywhere since go-live (2026-11-28).**
+`storeApiUrl`. **It is `true` everywhere since go-live (2026-11-28).** Since 2026-11-28 `storeSiteUrl`
+is **https://store.africadawah.org** (owner's choice): every donate link and the /donate redirect go there,
+and the header no longer mounts the cart badge (it read the ta3lom store API's cart).
 
 What the flag switches, together:
 
