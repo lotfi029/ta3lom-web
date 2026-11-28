@@ -1,7 +1,9 @@
 name: VPS deploy
 
-# Builds the prerendered site into an nginx image, pushes it to GHCR, then releases it on the VPS:
-# ta3lom-deploy/deploy.sh web <sha>-<run>.
+# Builds the prerendered site into an nginx image and pushes it to GHCR as <sha>-<run> and :latest.
+# It does NOT release it on the VPS by itself (2026-11-28, owner's choice): the owner pulls the image
+# on the host (ta3lom-deploy/deploy.sh web <sha>-<run>). The deploy job runs only from a manual
+# "Run workflow" with "Release on the VPS" ticked.
 #   push to master       -> code change
 #   content-published    -> sent by ta3lom-api's rebuild service when an editor publishes
 #   03:00 UTC nightly    -> safety net (prerendered HTML is a snapshot)
@@ -21,6 +23,11 @@ on:
   schedule:
     - cron: '0 3 * * *'
   workflow_dispatch:
+    inputs:
+      release:
+        description: 'Release on the VPS after the build (otherwise only build and push the image)'
+        type: boolean
+        default: false
 
 concurrency:
   group: vps-deploy-web
@@ -82,8 +89,9 @@ jobs:
 
   deploy:
     needs: build
-    # Only master ships to production, whatever triggered the run.
-    if: vars.VPS_ENABLED == 'true' && github.ref == 'refs/heads/master'
+    # Manual only: a "Run workflow" from master with "release" ticked. Pushes, content rebuilds and
+    # the nightly run only build and push the image; the owner pulls it on the host.
+    if: github.event_name == 'workflow_dispatch' && inputs.release && vars.VPS_ENABLED == 'true' && github.ref == 'refs/heads/master'
     permissions: {}
     runs-on: ubuntu-latest
     timeout-minutes: 10
