@@ -1,5 +1,4 @@
 import { I18nService } from '../core/i18n';
-import { StoreConfig, storeHomeUrl } from '../core/store.config';
 import { ABOUT_GROUP, ABOUT_LINKS, GOVERNANCE_GROUP, GOVERNANCE_SECTIONS } from '../core/site-sections';
 
 export interface NavLink {
@@ -19,11 +18,11 @@ export interface NavGroup {
 /**
  * Shared between the desktop dropdown nav and the mobile flat menu — one source of truth.
  *
- * F9: with `store.enabled`, a last «تبرع / Donate» item links out to the donations store in the
- * visitor's language. Without a store config (or with the flag off) the nav is exactly as before.
+ * F9: the donations store has no item here — the header's «تبرع / Donate» button links to it
+ * (owner's choice, 2026-11-28: keep the header as it was, the button only renamed).
  */
-export function buildNavGroups(i18n: I18nService, store?: StoreConfig): NavGroup[] {
-  const groups: NavGroup[] = [
+export function buildNavGroups(i18n: I18nService): NavGroup[] {
+  return [
     { id: 'home', label: i18n.pick('الرئيسية', 'Home'), path: '/' },
     {
       id: 'nav-about',
@@ -72,8 +71,4 @@ export function buildNavGroups(i18n: I18nService, store?: StoreConfig): NavGroup
     },
     { id: 'contact', label: i18n.pick('تواصل', 'Contact'), path: '/contact' },
   ];
-  if (store?.enabled) {
-    groups.push({ id: 'donate', label: i18n.pick('تبرع', 'Donate'), href: storeHomeUrl(store, i18n.locale) });
-  }
-  return groups;
 }

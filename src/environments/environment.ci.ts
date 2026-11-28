@@ -18,8 +18,8 @@ export const environment = {
    * the guest-cart badge, and the CSP's connect-src gains the store API origin.
    */
   storeEnabled: true,
-  /** The donations store (store.ta3lom.sa) — links go to `${storeSiteUrl}/{ar|en}/`. */
-  storeSiteUrl: 'https://store.ta3lom.sa',
+  /** Where every donate link goes (owner's choice, 2026-11-28): `${storeSiteUrl}/{ar|en}/`. */
+  storeSiteUrl: 'https://store.africadawah.org',
   /** The store API base. Only GET /cart/summary is called, with credentials, from the badge. */
   storeApiUrl: 'https://store-api.ta3lom.sa/v1',
 };

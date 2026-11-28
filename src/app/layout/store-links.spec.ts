@@ -34,7 +34,7 @@ describe('store links in the header and footer (F9)', () => {
         { provide: LOCALE_ID, useValue: locale },
         {
           provide: STORE_CONFIG,
-          useValue: { enabled, siteUrl: 'https://store.ta3lom.sa', apiUrl: 'https://store-api.ta3lom.sa/v1' },
+          useValue: { enabled, siteUrl: 'https://store.africadawah.org', apiUrl: 'https://store-api.ta3lom.sa/v1' },
         },
       ],
     });
@@ -48,7 +48,7 @@ describe('store links in the header and footer (F9)', () => {
   describe('flag off', () => {
     it('header: no store link anywhere, the CTA still goes to /donate', () => {
       const { links } = render(Header, false);
-      expect(links().some((l) => l.href?.includes('store.ta3lom.sa'))).toBe(false);
+      expect(links().some((l) => l.href?.includes('store.africadawah.org'))).toBe(false);
       expect(links().find((l) => l.text === 'تبرع')?.href).toBe('/donate');
     });
 
@@ -60,46 +60,39 @@ describe('store links in the header and footer (F9)', () => {
     it('footer: the «تبرع» quick link stays → /donate', () => {
       const { links } = render(Footer, false);
       expect(links().find((l) => l.text === 'تبرع')?.href).toBe('/donate');
-      expect(links().some((l) => l.href?.includes('store.ta3lom.sa'))).toBe(false);
+      expect(links().some((l) => l.href?.includes('store.africadawah.org'))).toBe(false);
     });
   });
 
   describe('flag on', () => {
-    it('header: «تبرع» in the desktop nav and in the mobile drawer, to the Arabic store', () => {
-      const { el } = render(Header, true);
-      const desktop = [...el.querySelectorAll('ta-nav a')].find((a) => a.textContent?.trim() === 'تبرع');
-      const mobile = [...el.querySelectorAll('#mobile-nav a')].find((a) => a.textContent?.trim() === 'تبرع');
-      expect(desktop?.getAttribute('href')).toBe('https://store.ta3lom.sa/ar/');
-      expect(mobile?.getAttribute('href')).toBe('https://store.ta3lom.sa/ar/');
-      // Same tab: the store is the association's own site.
-      expect(desktop?.getAttribute('target')).toBeNull();
+    it('header: one «تبرع» link, the CTA button, to the Arabic store; no nav or drawer item', () => {
+      const { el, links } = render(Header, true);
+      expect(links().filter((l) => l.text === 'تبرع').map((l) => l.href)).toEqual(['https://store.africadawah.org/ar/']);
+      expect(el.querySelector('ta-nav a[href*="store.africadawah.org"]')).toBeNull();
+      expect(el.querySelector('#mobile-nav a[href*="store.africadawah.org"]')).toBeNull();
     });
 
-    it('header: the CTA goes straight to the store, and the cart badge is mounted', () => {
+    it('header: the CTA goes straight to the store, and no cart badge (it read the ta3lom store\'s cart)', () => {
       const { el, links } = render(Header, true);
-      expect(links().filter((l) => l.text === 'تبرع').every((l) => l.href === 'https://store.ta3lom.sa/ar/')).toBe(true);
-      expect(el.querySelector('ta-store-cart-badge')).not.toBeNull();
+      expect(links().filter((l) => l.text === 'تبرع').every((l) => l.href === 'https://store.africadawah.org/ar/')).toBe(true);
+      expect(el.querySelector('ta-store-cart-badge')).toBeNull();
     });
 
     it('header: English build links «Donate» to the English store', () => {
       const { links } = render(Header, true, 'en');
-      // Desktop nav, mobile drawer and the header CTA.
-      expect(links().filter((l) => l.text === 'Donate').map((l) => l.href)).toEqual([
-        'https://store.ta3lom.sa/en/',
-        'https://store.ta3lom.sa/en/',
-        'https://store.ta3lom.sa/en/',
-      ]);
+      // The header CTA only.
+      expect(links().filter((l) => l.text === 'Donate').map((l) => l.href)).toEqual(['https://store.africadawah.org/en/']);
     });
 
     it('footer: the quick link becomes «تبرع» → the store, and /donate is no longer linked', () => {
       const { links } = render(Footer, true);
-      expect(links().find((l) => l.text === 'تبرع')?.href).toBe('https://store.ta3lom.sa/ar/');
+      expect(links().find((l) => l.text === 'تبرع')?.href).toBe('https://store.africadawah.org/ar/');
       expect(links().some((l) => l.href === '/donate')).toBe(false);
     });
 
     it('footer: English build', () => {
       const { links } = render(Footer, true, 'en');
-      expect(links().find((l) => l.text === 'Donate')?.href).toBe('https://store.ta3lom.sa/en/');
+      expect(links().find((l) => l.text === 'Donate')?.href).toBe('https://store.africadawah.org/en/');
     });
   });
 });

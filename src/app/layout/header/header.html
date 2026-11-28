@@ -20,10 +20,7 @@
            /ar/donate — and pressed from any other page it navigated the visitor away entirely.
            The home page's own two donate buttons already link here correctly. -->
       @if (storeEnabled) {
-        <ta-store-cart-badge />
-        <!-- Below 1280px only: from there the desktop nav carries «تبرع» to the same place, and the
-             row has no room for both and the badge (header.css .cta-store). -->
-        <ta-button class="cta-store" variant="cta" size="sm" [href]="storeHref">{{ donateLabel }}</ta-button>
+        <ta-button variant="cta" size="sm" [href]="storeHref">{{ donateLabel }}</ta-button>
       } @else {
         <ta-button variant="cta" size="sm" routerLink="/donate">{{ donateLabel }}</ta-button>
       }

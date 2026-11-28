@@ -39,3 +39,9 @@
     transition: none;
   }
 }
+
+/* Nothing to show (an empty cart, an error, or before the summary loads): take the host out of the
+   header row too, so it doesn't cost .acts a gap and squeeze the brand. */
+:host(:empty) {
+  display: none;
+}

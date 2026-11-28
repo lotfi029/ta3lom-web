@@ -5,13 +5,12 @@ import { STORE_CONFIG, storeHomeUrl } from '../../core/store.config';
 import { Button } from '../../shared/ui/button/button';
 import { LangSwitch } from '../lang-switch/lang-switch';
 import { Nav } from '../nav/nav';
-import { StoreCartBadge } from '../store-cart-badge/store-cart-badge';
 import { ThemeToggle } from '../theme-toggle/theme-toggle';
 import { NavGroup, buildNavGroups } from '../nav-data';
 
 @Component({
   selector: 'ta-header',
-  imports: [RouterLink, Nav, LangSwitch, ThemeToggle, Button, StoreCartBadge],
+  imports: [RouterLink, Nav, LangSwitch, ThemeToggle, Button],
   templateUrl: './header.html',
   styleUrl: './header.css',
 })
@@ -23,7 +22,7 @@ export class Header {
   protected readonly mobileOpen = signal(false);
   private readonly burger = viewChild<ElementRef<HTMLButtonElement>>('burger');
 
-  protected readonly groups: NavGroup[] = buildNavGroups(this.i18n, this.store);
+  protected readonly groups: NavGroup[] = buildNavGroups(this.i18n);
   /** F9: with the store on, the CTA goes straight to it instead of through the /donate redirect. */
   protected readonly storeEnabled = this.store.enabled;
   protected readonly storeHref = storeHomeUrl(this.store, this.i18n.locale);
