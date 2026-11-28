@@ -138,7 +138,7 @@ export class Home {
     'كل ريال يتحول إلى محتوى تعليمي يصل إلى طالب يحتاجه.',
     'Every riyal becomes learning content that reaches a student who needs it.',
   );
-  protected readonly donateLabel = this.i18n.pick('المتجر', 'Store');
+  protected readonly donateLabel = this.i18n.pick('تبرع', 'Donate');
   /** F9: with the store on, the donate band goes straight to it instead of through /donate. */
   private readonly store = inject(STORE_CONFIG);
   protected readonly storeHref = this.store.enabled ? storeHomeUrl(this.store, this.i18n.locale) : undefined;

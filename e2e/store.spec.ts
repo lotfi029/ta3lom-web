@@ -5,8 +5,8 @@ import { expect, test, type Page, type Route } from '@playwright/test';
 /**
  * F9 — store integration, against the BUILT output. Which half runs follows the build: the
  * deployed .htaccess carries the /donate → store rules exactly when environment.storeEnabled was
- * on (scripts/lib/store.mjs). CI builds with the flag off; to run the "on" half, build with
- * storeEnabled: true in environment.ci.ts (README "Store integration (F9)").
+ * on (scripts/lib/store.mjs). CI builds with the flag on since go-live; to run the "off" half,
+ * build with storeEnabled: false in environment.ci.ts (README "Store integration (F9)").
  *
  * The store and its API are never reached: Playwright intercepts both origins.
  */

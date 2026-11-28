@@ -49,8 +49,7 @@ describe('store links in the header and footer (F9)', () => {
     it('header: no store link anywhere, the CTA still goes to /donate', () => {
       const { links } = render(Header, false);
       expect(links().some((l) => l.href?.includes('store.ta3lom.sa'))).toBe(false);
-      expect(links().find((l) => l.text === 'المتجر')?.href).toBe('/donate');
-      expect(links().some((l) => l.text === 'تبرع')).toBe(false);
+      expect(links().find((l) => l.text === 'تبرع')?.href).toBe('/donate');
     });
 
     it('header: renders no cart badge', () => {
@@ -58,9 +57,9 @@ describe('store links in the header and footer (F9)', () => {
       expect(el.querySelector('ta-store-cart-badge')).toBeNull();
     });
 
-    it('footer: the quick link stays «المتجر» → /donate', () => {
+    it('footer: the «تبرع» quick link stays → /donate', () => {
       const { links } = render(Footer, false);
-      expect(links().find((l) => l.text === 'المتجر')?.href).toBe('/donate');
+      expect(links().find((l) => l.text === 'تبرع')?.href).toBe('/donate');
       expect(links().some((l) => l.href?.includes('store.ta3lom.sa'))).toBe(false);
     });
   });
@@ -78,13 +77,15 @@ describe('store links in the header and footer (F9)', () => {
 
     it('header: the CTA goes straight to the store, and the cart badge is mounted', () => {
       const { el, links } = render(Header, true);
-      expect(links().find((l) => l.text === 'المتجر')?.href).toBe('https://store.ta3lom.sa/ar/');
+      expect(links().filter((l) => l.text === 'تبرع').every((l) => l.href === 'https://store.ta3lom.sa/ar/')).toBe(true);
       expect(el.querySelector('ta-store-cart-badge')).not.toBeNull();
     });
 
     it('header: English build links «Donate» to the English store', () => {
       const { links } = render(Header, true, 'en');
+      // Desktop nav, mobile drawer and the header CTA.
       expect(links().filter((l) => l.text === 'Donate').map((l) => l.href)).toEqual([
+        'https://store.ta3lom.sa/en/',
         'https://store.ta3lom.sa/en/',
         'https://store.ta3lom.sa/en/',
       ]);

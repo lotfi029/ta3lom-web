@@ -29,10 +29,10 @@ function cspOf(htaccess) {
   return directives(line[1]);
 }
 
-test('every environment file declares the store flag, off by default', () => {
+test('every environment file declares the store flag, on since go-live', () => {
   for (const env of ['production', 'ci', 'development']) {
     const store = readStoreConfig(env);
-    assert.equal(store.enabled, false, `${env}: storeEnabled must stay false until go-live`);
+    assert.equal(store.enabled, true, `${env}: storeEnabled is on since go-live`);
     assert.equal(store.siteUrl, 'https://store.ta3lom.sa');
     assert.equal(store.apiUrl, 'https://store-api.ta3lom.sa/v1');
     assert.equal(store.apiOrigin, 'https://store-api.ta3lom.sa');
@@ -108,15 +108,15 @@ test('docker/nginx.conf includes the generated file', () => {
   assert.match(readFileSync(join(ROOT, 'docker', 'nginx.conf'), 'utf8'), /^\s*include \/etc\/nginx\/snippets\/donate-redirect\.conf;$/m);
 });
 
-test('gen-donate-redirect: STORE_ENABLED=false with the flag off prints the empty include', () => {
-  const out = execFileSync(process.execPath, ['docker/gen-donate-redirect.mjs', '--store-enabled=false', '--environment=production'], { encoding: 'utf8' });
-  assert.equal(out, nginxDonateRedirect(OFF));
+test('gen-donate-redirect: STORE_ENABLED=true with the flag on prints the redirect rules', () => {
+  const out = execFileSync(process.execPath, ['docker/gen-donate-redirect.mjs', '--store-enabled=true', '--environment=production'], { encoding: 'utf8' });
+  assert.equal(out, nginxDonateRedirect(readStoreConfig('production')));
 });
 
-test('gen-donate-redirect: STORE_ENABLED=true while the environment says false fails the build', () => {
-  const run = spawnSync(process.execPath, ['docker/gen-donate-redirect.mjs', '--store-enabled=true', '--environment=ci'], { encoding: 'utf8' });
+test('gen-donate-redirect: STORE_ENABLED=false while the environment says true fails the build', () => {
+  const run = spawnSync(process.execPath, ['docker/gen-donate-redirect.mjs', '--store-enabled=false', '--environment=ci'], { encoding: 'utf8' });
   assert.notEqual(run.status, 0);
-  assert.match(run.stderr, /storeEnabled: false/);
+  assert.match(run.stderr, /storeEnabled: true/);
   const bad = spawnSync(process.execPath, ['docker/gen-donate-redirect.mjs', '--store-enabled=yes'], { encoding: 'utf8' });
   assert.notEqual(bad.status, 0);
 });
