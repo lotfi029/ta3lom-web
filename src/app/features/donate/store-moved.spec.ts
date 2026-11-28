@@ -33,7 +33,7 @@ describe('/donate (F9)', () => {
           { provide: REPLACE_LOCATION, useValue: replace },
           {
             provide: STORE_CONFIG,
-            useValue: { enabled: true, siteUrl: 'https://store.africadawah.org', apiUrl: 'https://store-api.ta3lom.sa/v1' },
+            useValue: { enabled: true, siteUrl: 'https://store.ta3lom.sa', apiUrl: 'https://store-api.ta3lom.sa/v1' },
           },
         ],
       });
@@ -44,15 +44,15 @@ describe('/donate (F9)', () => {
 
     it('replaces itself with the Arabic store, and says so with one h1 and a link', async () => {
       const { el, replace } = await render('ar');
-      expect(replace).toHaveBeenCalledWith('https://store.africadawah.org/ar/');
+      expect(replace).toHaveBeenCalledWith('https://store.ta3lom.sa/ar/');
       expect(el.querySelectorAll('h1').length).toBe(1);
       expect(el.querySelector('h1')?.textContent).toContain('متجر التبرعات');
-      expect(el.querySelector('a')?.getAttribute('href')).toBe('https://store.africadawah.org/ar/');
+      expect(el.querySelector('a')?.getAttribute('href')).toBe('https://store.ta3lom.sa/ar/');
     });
 
     it('goes to the English store from the English build', async () => {
       const { el, replace } = await render('en');
-      expect(replace).toHaveBeenCalledWith('https://store.africadawah.org/en/');
+      expect(replace).toHaveBeenCalledWith('https://store.ta3lom.sa/en/');
       expect(el.querySelector('a')?.textContent?.trim()).toBe('Go to the donations store');
     });
 
@@ -60,7 +60,7 @@ describe('/donate (F9)', () => {
       await render('ar');
       const doc = TestBed.inject(DOCUMENT);
       expect(doc.title).toContain('التبرع انتقل إلى متجر التبرعات');
-      expect(doc.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe('https://store.africadawah.org/ar/');
+      expect(doc.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe('https://store.ta3lom.sa/ar/');
     });
   });
 });
