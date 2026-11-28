@@ -33,7 +33,7 @@ test('every environment file declares the store flag, on since go-live', () => {
   for (const env of ['production', 'ci', 'development']) {
     const store = readStoreConfig(env);
     assert.equal(store.enabled, true, `${env}: storeEnabled is on since go-live`);
-    assert.equal(store.siteUrl, 'https://store.africadawah.org');
+    assert.equal(store.siteUrl, 'https://store.ta3lom.sa');
     assert.equal(store.apiUrl, 'https://store-api.ta3lom.sa/v1');
     assert.equal(store.apiOrigin, 'https://store-api.ta3lom.sa');
   }
