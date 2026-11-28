@@ -241,6 +241,14 @@
   }
 }
 
+/* F9, store on, English, 480–599px: the CTA reads "Donate", a touch wider than the old "Store",
+   and cut the subtitle by 5px at 480px (Arabic fits). Tightening .acts' gaps clears it. */
+@media (480px <= width < 600px) {
+  :host-context([dir='ltr']) .wrap.store .acts {
+    gap: var(--space-1);
+  }
+}
+
 /**
  * The drawer lives inside the sticky header, so it has to scroll INSIDE the viewport: with every
  * link listed it is ~1100px tall, and without a height limit the bottom links on a 667px phone were

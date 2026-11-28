@@ -35,12 +35,11 @@ export class Footer {
   protected readonly videosLabel = this.i18n.pick('الفيديو', 'Videos');
   protected readonly mediaLabel = this.i18n.pick('المركز الإعلامي', 'Media');
   protected readonly partnersLabel = this.i18n.pick('الشركاء', 'Partners');
-  protected readonly donateLabel = this.i18n.pick('المتجر', 'Store');
-  /** F9: with the store on, the quick link goes straight to it as «تبرع / Donate». */
+  protected readonly donateLabel = this.i18n.pick('تبرع', 'Donate');
+  /** F9: with the store on, the «تبرع / Donate» quick link goes straight to it. */
   private readonly store = inject(STORE_CONFIG);
   protected readonly storeEnabled = this.store.enabled;
   protected readonly storeHref = storeHomeUrl(this.store, this.i18n.locale);
-  protected readonly storeDonateLabel = this.i18n.pick('تبرع', 'Donate');
 
   protected readonly bylawsLabel = this.i18n.pick('اللوائح والسياسات', 'Bylaws & policies');
   protected readonly reportsLabel = this.i18n.pick('التقارير المالية', 'Financial reports');

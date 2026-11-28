@@ -358,16 +358,16 @@ The donations store is a separate site, **https://store.ta3lom.sa/{ar|en}/**, wi
 **https://store-api.ta3lom.sa/v1** (repos `ta3lom_store_web` / `ta3lom_store_api`). This site links
 to it behind ONE flag, `environment.storeEnabled`, declared in every environment file
 (`src/environments/environment.ts`, `.production.ts`, `.ci.ts`) next to `storeSiteUrl` and
-`storeApiUrl`. **It is `false` everywhere — flip it at go-live.**
+`storeApiUrl`. **It is `true` everywhere since go-live (2026-11-28).**
 
 What the flag switches, together:
 
-| | Flag off (today) | Flag on |
+| | Flag off | Flag on (live since 2026-11-28) |
 |---|---|---|
 | `/donate`, `/ar/donate`, `/en/donate` (± trailing slash) | the old placeholder page | **301** to `https://store.ta3lom.sa/{locale}/` (ar for the bare path) — `.htaccess` section 0 and nginx `donate-redirect.conf`; the app's `/donate` route becomes a "moved to the store" page that `location.replace`s to the store, for a host without those rules |
 | Main nav (desktop and drawer) | unchanged | last item «تبرع» / "Donate" → store home |
-| Header CTA «المتجر», home donate band | → `/donate` | → store home directly (the CTA is hidden from 1280px, where the nav item takes its place) |
-| Footer quick link | «المتجر» → `/donate` | «تبرع» → store home |
+| Header CTA «تبرع» / "Donate", home donate band | → `/donate` | → store home directly (the CTA is hidden from 1280px, where the nav item takes its place) |
+| Footer quick link «تبرع» | → `/donate` | → store home |
 | Header cart badge | not rendered | browser only, after idle: `GET {storeApiUrl}/cart/summary` with credentials; shows `lineCount` linking to `/{locale}/cart`; hidden on 0, on any error, and in prerendered HTML |
 | CSP `connect-src` | `'self' https://api.ta3lom.sa` | `+ https://store-api.ta3lom.sa` (built `.htaccess`, and nginx via `gen-nginx-csp.mjs`) |
 | sitemap.xml / routes.txt | include `/donate` | omit it (it is a redirect) |
@@ -386,7 +386,7 @@ How the server side follows the flag (`scripts/lib/store.mjs`):
 - Builds name their environment file to the scripts like angular.json does: `build:ci` passes
   `--environment=ci` to `routes.mjs`, `postbuild.mjs` and `check-deploy-output.mjs`.
 
-**Go-live flip** (one PR): set `storeEnabled: true` in `environment.production.ts` (and in
+**Go-live flip** (done 2026-11-28; to switch off, reverse it in one PR): set `storeEnabled: true` in `environment.production.ts` (and in
 `environment.ci.ts` to run the flag-on tests in CI), set `STORE_ENABLED=true` in
 `.github/workflows/vps-deploy.yml`'s build-args, merge, rebuild. Check after deploy:
 `curl -sI https://ta3lom.sa/ar/donate` → `301` to `https://store.ta3lom.sa/ar/`, and
