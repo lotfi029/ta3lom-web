@@ -236,8 +236,13 @@
 }
 
 /* F9, store on, English, 480–599px: the CTA reads "Donate", a touch wider than the old "Store",
-   and cut the subtitle by 5px at 480px (Arabic fits). Tightening .acts' gaps clears it. */
+   and cut the subtitle by 5px at 480px (Arabic fits). Tightening .acts' gaps only just cleared it
+   (the e2e failed now and then), so the three groups move 4px closer too. */
 @media (480px <= width < 600px) {
+  :host-context([dir='ltr']) .wrap.store {
+    gap: var(--space-3);
+  }
+
   :host-context([dir='ltr']) .wrap.store .acts {
     gap: var(--space-1);
   }
